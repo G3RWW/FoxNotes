@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-16 (every agreed feature now has at least one screen; Nature Fox light accent darkened for contrast)
+- Last updated: 2026-12-16 (layouts checked by rendering every screen; next steps in PROGRESS.md)
 
 Status key: **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
