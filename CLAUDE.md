@@ -1,0 +1,24 @@
+# FoxNotes
+
+A note-taking app that works on Obsidian vaults. Built with Tauri; Windows 11 and Android first.
+
+## Before you start
+
+- Read [FEATURES.md](FEATURES.md). It lists every feature, its status, the product decisions and the open questions. Don't re-derive or re-discuss anything it already settles.
+- The UI design lives on the design canvas linked at the top of FEATURES.md. Read only the artboards the task needs.
+
+## Keep FEATURES.md current
+
+Update FEATURES.md in the same change whenever you:
+- add, design, build or drop a feature (move it to the right status: Designed, Planned, Dropped, or Built once code exists),
+- make or change a product decision (add a row with the reason),
+- answer or add an open question.
+
+Edit the existing row rather than adding a duplicate, keep entries to one line, and update the "Last updated" date.
+
+## Rules that always apply
+
+- Never read or write the vault's `.obsidian/` folder.
+- Notes stay plain Markdown that Obsidian can open.
+- Drawings: PSD working file + flattened PNG for Obsidian. Never convert raster images to vector.
+- Copy Obsidian's ideas, not its code or look.
