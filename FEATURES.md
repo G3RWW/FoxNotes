@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-16 (added Notion views, capture, tasks, files, privacy and organise extras)
+- Last updated: 2026-12-16 (screens moved to Nature Fox theme; theme, Appearance and database view screens designed)
 
 Status key: **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -22,6 +22,7 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Drawings saved as **PSD** (layered working file) + a flattened **PNG** next to it for Obsidian | PSD opens in Photoshop, Clip Studio Paint, Krita, GIMP; Obsidian can only show the PNG |
 | Drawing effects stay as FoxNotes settings per layer; the PSD gets only layer pixels, opacity and blend mode | PSD effect support differs between apps |
 | Moodboards saved as JSON Canvas (`.canvas`) | Obsidian's open format, opens in Obsidian |
+| Database views saved as Obsidian Bases (`.base`), built from note frontmatter | Views open in Obsidian; board, gallery and calendar are FoxNotes extras that Obsidian shows as a table |
 | Raster pictures are never converted to vector; rotation only changes how they're shown | Owner requirement |
 | Copy Obsidian's ideas, never its code or look | Obsidian is proprietary |
 
@@ -121,22 +122,22 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Item | Status |
 | --- | --- |
 | Web and Windows editor screens are not interactive | Planned (owner said not now) |
-| Light theme (Settings has "Appearance" but every screen is dark) | Planned |
-| Use Doto only for logo and short headings, not note titles | Planned |
+| Themes: Nature Fox and Space Fox, each dark and light; Appearance settings and theme overview | Designed (Windows); all screens now Nature Fox dark |
+| Use Doto only for logo and short headings; note titles in Inter | Designed (all screens) |
 | Web page missing a links section (backlinks, rename, delete with undo) | Planned |
 | iOS and macOS screens | Not decided |
 | Design system with shared colour and type tokens | Not decided |
 
-## Notion views and page look (Planned)
+## Notion views and page look
 
 Notion's features taken on, except collaboration, AI, and relations, rollups and formulas.
 
 | Feature | Status |
 | --- | --- |
-| Table view of notes with properties as columns | Planned |
-| Board view, grouped by a property (e.g. `status`) | Planned |
-| Gallery view, notes as cards with a cover image | Planned |
-| Calendar view, notes placed by a date property | Planned |
+| Table view of notes with properties as columns | Designed (Windows) |
+| Board view, grouped by a property (e.g. `status`) | Designed (Windows, Android phone) |
+| Gallery view, notes as cards with a cover image | Designed (Windows) |
+| Calendar view, notes placed by a date property | Designed (Windows) |
 | Timeline view, notes placed by start and end dates | Planned |
 | Map view, notes placed by a `place` property | Planned |
 | Covers and icons, stored in frontmatter (`cover:`, `icon:`) | Planned |
