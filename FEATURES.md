@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-16 (screens moved to Nature Fox theme; theme, Appearance and database view screens designed)
+- Last updated: 2026-12-16 (Android phone screens for appearance, gallery, calendar, bookmarks, file recovery, graph, drawing, moodboard)
 
 Status key: **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -47,8 +47,8 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Command palette (Ctrl Shift P) | Designed |
 | Full-text search and empty state | Designed |
 | Tags view | Designed |
-| Bookmarks: notes, headings, saved searches (Ctrl D) | Designed (Windows) |
-| Graph view: local depth, whole vault, filters, zoom | Designed (Windows) |
+| Bookmarks: notes, headings, saved searches (Ctrl D) | Designed (Windows, Android phone) |
+| Graph view: local depth, whole vault, filters, zoom | Designed (Windows, Android phone) |
 
 ## Write
 
@@ -81,7 +81,7 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Move to folder, note actions (long-press) | Designed |
 | Delete with undo | Designed |
 | Conflict review when a note changed in Obsidian / on disk | Designed |
-| File recovery: snapshot every 5 min, kept 7 days, diff, restore (undoable), stored outside the vault | Designed (Windows) |
+| File recovery: snapshot every 5 min, kept 7 days, diff, restore (undoable), stored outside the vault | Designed (Windows, Android phone) |
 
 ## Android extras
 
@@ -96,7 +96,7 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Feature | Status |
 | --- | --- |
 | Pen input with pressure and tilt (Windows Ink, Android stylus) | Designed |
-| Tools: pen, highlighter, eraser, lasso, text box, insert picture | Designed (Windows, Android tablet) |
+| Tools: pen, highlighter, eraser, lasso, text box, insert picture | Designed (Windows, Android tablet, Android phone) |
 | Colours, pen width, pressure on/off | Designed |
 | Layers: show/hide, lock, reorder, blend mode, opacity, add | Designed (Windows, Android tablet) |
 | Per-layer effects: drop shadow, blur, colour adjust | Designed |
@@ -104,25 +104,25 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Drawing embedded in a note as PNG, "Edit layers" opens the PSD | Designed (Windows) |
 | Palm rejection: ignore touch while the pen is down | Planned |
 | Speed-based pressure when the pen reports none | Planned |
-| Android phone drawing screen | Planned |
+| Android phone drawing screen | Designed |
 
 ## Moodboard
 
 | Feature | Status |
 | --- | --- |
-| Board with raster pictures, free move, scale, rotate | Designed (Windows) |
+| Board with raster pictures, free move, scale, rotate | Designed (Windows, Android phone) |
 | Rotate controls (±15°, reset) | Designed (Windows) |
 | Text cards, link cards to notes, group frames | Designed (Windows) |
 | Colour swatches taken from the pictures | Designed (Windows) |
 | Drop images onto the board (saved to the vault's attachments folder) | Designed (Windows) |
-| Moodboard on Android tablet and phone | Planned |
+| Moodboard on Android tablet and phone | Designed (phone); tablet Planned |
 
 ## Design gaps (from the review)
 
 | Item | Status |
 | --- | --- |
 | Web and Windows editor screens are not interactive | Planned (owner said not now) |
-| Themes: Nature Fox and Space Fox, each dark and light; Appearance settings and theme overview | Designed (Windows); all screens now Nature Fox dark |
+| Themes: Nature Fox and Space Fox, each dark and light; Appearance settings and theme overview | Designed (Windows, Android phone); all screens now Nature Fox dark |
 | Use Doto only for logo and short headings; note titles in Inter | Designed (all screens) |
 | Web page missing a links section (backlinks, rename, delete with undo) | Planned |
 | iOS and macOS screens | Not decided |
@@ -136,8 +136,8 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | --- | --- |
 | Table view of notes with properties as columns | Designed (Windows) |
 | Board view, grouped by a property (e.g. `status`) | Designed (Windows, Android phone) |
-| Gallery view, notes as cards with a cover image | Designed (Windows) |
-| Calendar view, notes placed by a date property | Designed (Windows) |
+| Gallery view, notes as cards with a cover image | Designed (Windows, Android phone) |
+| Calendar view, notes placed by a date property | Designed (Windows, Android phone) |
 | Timeline view, notes placed by start and end dates | Planned |
 | Map view, notes placed by a `place` property | Planned |
 | Covers and icons, stored in frontmatter (`cover:`, `icon:`) | Planned |
