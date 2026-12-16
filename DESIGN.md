@@ -2,7 +2,7 @@
 
 The look and type every screen follows. Read this before designing or building any screen. Change it here first, then the screens.
 
-Status: **agreed** on 2026-12-16. Colours below are proposed values, checked for text contrast (all text pairs pass WCAG AA, 4.5:1).
+Status: **agreed** on 2026-12-16. Colours below are proposed values, checked for text contrast (all text pairs pass WCAG AA, 4.5:1). Nature Fox light accent darkened from #B5540F to #A84E0E so it also passes on `surface-2`.
 
 ## Themes
 
@@ -41,7 +41,7 @@ Use token names in code and design, never raw hex values.
 | `surface-2` | #F1EAE0 | Hover, selected row, inputs |
 | `text` | #1E1A16 | Primary text |
 | `text-muted` | #6B6259 | Labels, metadata |
-| `accent` | #B5540F | Buttons, links, selected state |
+| `accent` | #A84E0E | Buttons, links, selected state |
 | `accent-text` | #FFFFFF | Text on accent |
 | `border` | #E0D6C8 | Dividers and outlines |
 
