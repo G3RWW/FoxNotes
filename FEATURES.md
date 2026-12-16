@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-16 (Android phone screens for appearance, gallery, calendar, bookmarks, file recovery, graph, drawing, moodboard)
+- Last updated: 2026-12-16 (every agreed feature now has at least one screen; Nature Fox light accent darkened for contrast)
 
 Status key: **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -58,9 +58,9 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Reading mode (Ctrl E) | Designed |
 | Outline | Designed |
 | Properties panel | Designed |
-| Templates from `templates/` with `{{date}}`, `{{title}}` (Ctrl Alt T) | Designed (Windows) |
-| Slash commands (`/` writes plain Markdown) | Designed (Windows) |
-| Word count, characters, reading time, selection count | Designed (Windows) |
+| Templates from `templates/` with `{{date}}`, `{{title}}` (Ctrl Alt T) | Designed (Windows, Android phone) |
+| Slash commands (`/` writes plain Markdown) | Designed (Windows, Android phone) |
+| Word count, characters, reading time, selection count | Designed (Windows, Android phone) |
 
 ## Links
 
@@ -71,7 +71,7 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Link preview on hover | Designed |
 | Link to a missing note (create it) | Designed |
 | Backlinks | Designed |
-| Outgoing links and unlinked mentions | Designed (Windows) |
+| Outgoing links and unlinked mentions | Designed (Windows, Android phone) |
 | Rename and update links | Designed |
 
 ## Organise and safety
@@ -111,11 +111,11 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Feature | Status |
 | --- | --- |
 | Board with raster pictures, free move, scale, rotate | Designed (Windows, Android phone) |
-| Rotate controls (±15°, reset) | Designed (Windows) |
-| Text cards, link cards to notes, group frames | Designed (Windows) |
-| Colour swatches taken from the pictures | Designed (Windows) |
+| Rotate controls (±15°, reset) | Designed (Windows, Android phone, Android tablet) |
+| Text cards, link cards to notes, group frames | Designed (Windows, Android phone, Android tablet) |
+| Colour swatches taken from the pictures | Designed (Windows, Android phone, Android tablet) |
 | Drop images onto the board (saved to the vault's attachments folder) | Designed (Windows) |
-| Moodboard on Android tablet and phone | Designed (phone); tablet Planned |
+| Moodboard on Android tablet and phone | Designed |
 
 ## Design gaps (from the review)
 
@@ -126,7 +126,7 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Use Doto only for logo and short headings; note titles in Inter | Designed (all screens) |
 | Web page missing a links section (backlinks, rename, delete with undo) | Planned |
 | iOS and macOS screens | Not decided |
-| Design system with shared colour and type tokens | Not decided |
+| Design system with shared colour and type tokens | Designed (DESIGN.md tokens) |
 
 ## Notion views and page look
 
@@ -138,61 +138,61 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | Board view, grouped by a property (e.g. `status`) | Designed (Windows, Android phone) |
 | Gallery view, notes as cards with a cover image | Designed (Windows, Android phone) |
 | Calendar view, notes placed by a date property | Designed (Windows, Android phone) |
-| Timeline view, notes placed by start and end dates | Planned |
-| Map view, notes placed by a `place` property | Planned |
-| Covers and icons, stored in frontmatter (`cover:`, `icon:`) | Planned |
+| Timeline view, notes placed by start and end dates | Designed (Windows, Android phone) |
+| Map view, notes placed by a `place` property | Designed (Windows, Android phone) |
+| Covers and icons, stored in frontmatter (`cover:`, `icon:`) | Covers Designed (gallery); icons Planned |
 
-## Capture (Planned)
-
-| Feature | Status |
-| --- | --- |
-| Voice note, with optional dictation into text | Planned |
-| Scan a document with the camera into a picture or PDF in the note | Planned |
-| Clipboard to note | Planned |
-| Global capture shortcut (Windows) | Planned |
-| Web clipper: save a page as a note with its link and title | Planned |
-
-## Tasks and time (Planned)
+## Capture
 
 | Feature | Status |
 | --- | --- |
-| Checklists collected across notes into a Today view, with due dates | Planned |
-| Reminders and notifications for tasks and daily notes | Planned |
-| Natural-language dates in text ("next Monday" becomes a date property) | Planned |
+| Voice note, with optional dictation into text | Designed (Android phone) |
+| Scan a document with the camera into a picture or PDF in the note | Designed (Android phone) |
+| Clipboard to note | Designed (Windows, Android phone) |
+| Global capture shortcut (Windows) | Designed (Windows) |
+| Web clipper: save a page as a note with its link and title | Designed (Windows; Android via share) |
 
-## Files and attachments (Planned)
-
-| Feature | Status |
-| --- | --- |
-| Viewers for PDF, audio and video inside notes | Planned |
-| Export a note or the vault to PDF, HTML or zip | Planned |
-| Import from Notion export, Markdown folders and plain text | Planned |
-
-## Writing extras (Planned)
+## Tasks and time
 
 | Feature | Status |
 | --- | --- |
-| Focus mode and typewriter scrolling | Planned |
-| Code blocks with syntax highlighting | Planned |
-| LaTeX maths | Planned |
-| Tables with a grid editor | Planned |
-| Spell check in several languages | Planned |
-| Split view: several notes side by side | Planned |
+| Checklists collected across notes into a Today view, with due dates | Designed (Windows, Android phone) |
+| Reminders and notifications for tasks and daily notes | Designed (Windows, Android phone) |
+| Natural-language dates in text ("next Monday" becomes a date property) | Designed (Windows, Android phone) |
 
-## Privacy (Planned)
+## Files and attachments
 
 | Feature | Status |
 | --- | --- |
-| Lock a single note with fingerprint or Windows Hello | Planned |
-| Encrypt selected notes so they stay unreadable in the vault files | Planned |
+| Viewers for PDF, audio and video inside notes | Designed (Windows; PDF on Android phone) |
+| Export a note or the vault to PDF, HTML or zip | Designed (Windows, Android phone) |
+| Import from Notion export, Markdown folders and plain text | Designed (Windows) |
 
-## Organise extras (Planned)
+## Writing extras
 
 | Feature | Status |
 | --- | --- |
-| Saved searches as smart folders | Planned |
-| Autocomplete for tags and property values | Planned |
-| Property types: date, number, select, checkbox | Planned |
+| Focus mode and typewriter scrolling | Designed (Windows) |
+| Code blocks with syntax highlighting | Designed (Windows) |
+| LaTeX maths | Designed (Windows) |
+| Tables with a grid editor | Designed (Windows) |
+| Spell check in several languages | Designed (Windows) |
+| Split view: several notes side by side | Designed (Windows) |
+
+## Privacy
+
+| Feature | Status |
+| --- | --- |
+| Lock a single note with fingerprint or Windows Hello | Designed (Windows, Android phone) |
+| Encrypt selected notes so they stay unreadable in the vault files | Designed (Windows) |
+
+## Organise extras
+
+| Feature | Status |
+| --- | --- |
+| Saved searches as smart folders | Designed (Windows, Android phone) |
+| Autocomplete for tags and property values | Designed (Windows, Android phone) |
+| Property types: date, number, select, checkbox | Designed (Windows) |
 
 ## Dropped
 
@@ -212,4 +212,5 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 - Confirm pen pressure reaches the Tauri webview on the owner's Windows 11 PC and Android device (Wacom needs "Use Windows Ink" on).
 - How notes sync between devices: a folder-sync tool (OneDrive, Dropbox, Syncthing) or FoxNotes' own sync.
 - Where the encryption key is kept, and what happens if it's lost.
-- Phone and tablet layouts for every feature above; none of them has a screen yet.
+- Phone and tablet layouts still missing for: table view, focus mode, split view, code/maths/table editing, import, property types, icons.
+- Where map tiles come from (needs internet; which provider), and whether places can be picked offline.
