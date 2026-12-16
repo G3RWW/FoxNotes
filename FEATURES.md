@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-16
+- Last updated: 2026-12-16 (added Notion views, capture, tasks, files, privacy and organise extras)
 
 Status key: **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -16,6 +16,8 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Never touch the `.obsidian/` folder; FoxNotes keeps its own settings (bookmarks, snapshots) elsewhere | Don't break the user's Obsidian setup |
 | Built with Tauri (UI in the system webview) | Planned stack |
 | Target platforms: Windows 11 and Android first; web also designed | Devices the owner has |
+| Every feature works on every device (PC, Android phone, tablet, web). Only the controls change (shortcuts become gestures on touch) | Owner wants to work on any note from any device |
+| FoxNotes is for the owner first; sharing with others may come later | Personal app, not a product yet |
 | Linux pen pressure is not a priority | WebKitGTK reports no pen pressure; not a target |
 | Drawings saved as **PSD** (layered working file) + a flattened **PNG** next to it for Obsidian | PSD opens in Photoshop, Clip Studio Paint, Krita, GIMP; Obsidian can only show the PNG |
 | Drawing effects stay as FoxNotes settings per layer; the PSD gets only layer pixels, opacity and blend mode | PSD effect support differs between apps |
@@ -125,6 +127,72 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | iOS and macOS screens | Not decided |
 | Design system with shared colour and type tokens | Not decided |
 
+## Notion views and page look (Planned)
+
+Notion's features taken on, except collaboration, AI, and relations, rollups and formulas.
+
+| Feature | Status |
+| --- | --- |
+| Table view of notes with properties as columns | Planned |
+| Board view, grouped by a property (e.g. `status`) | Planned |
+| Gallery view, notes as cards with a cover image | Planned |
+| Calendar view, notes placed by a date property | Planned |
+| Timeline view, notes placed by start and end dates | Planned |
+| Map view, notes placed by a `place` property | Planned |
+| Covers and icons, stored in frontmatter (`cover:`, `icon:`) | Planned |
+
+## Capture (Planned)
+
+| Feature | Status |
+| --- | --- |
+| Voice note, with optional dictation into text | Planned |
+| Scan a document with the camera into a picture or PDF in the note | Planned |
+| Clipboard to note | Planned |
+| Global capture shortcut (Windows) | Planned |
+| Web clipper: save a page as a note with its link and title | Planned |
+
+## Tasks and time (Planned)
+
+| Feature | Status |
+| --- | --- |
+| Checklists collected across notes into a Today view, with due dates | Planned |
+| Reminders and notifications for tasks and daily notes | Planned |
+| Natural-language dates in text ("next Monday" becomes a date property) | Planned |
+
+## Files and attachments (Planned)
+
+| Feature | Status |
+| --- | --- |
+| Viewers for PDF, audio and video inside notes | Planned |
+| Export a note or the vault to PDF, HTML or zip | Planned |
+| Import from Notion export, Markdown folders and plain text | Planned |
+
+## Writing extras (Planned)
+
+| Feature | Status |
+| --- | --- |
+| Focus mode and typewriter scrolling | Planned |
+| Code blocks with syntax highlighting | Planned |
+| LaTeX maths | Planned |
+| Tables with a grid editor | Planned |
+| Spell check in several languages | Planned |
+| Split view: several notes side by side | Planned |
+
+## Privacy (Planned)
+
+| Feature | Status |
+| --- | --- |
+| Lock a single note with fingerprint or Windows Hello | Planned |
+| Encrypt selected notes so they stay unreadable in the vault files | Planned |
+
+## Organise extras (Planned)
+
+| Feature | Status |
+| --- | --- |
+| Saved searches as smart folders | Planned |
+| Autocomplete for tags and property values | Planned |
+| Property types: date, number, select, checkbox | Planned |
+
 ## Dropped
 
 | Idea | Why |
@@ -133,8 +201,14 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | OpenRaster (`.ora`) as the working file | Photoshop and probably Clip Studio Paint can't open it |
 | Excalidraw as the drawing format | Only shows in Obsidian with the plugin installed |
 | Obsidian Sync, Publish, community plugins | Out of scope |
+| Notion collaboration, comments, permissions, forms, publishing | Not wanted for a personal app |
+| Notion AI | Paid add-on; cloud dependency |
+| Notion relations, rollups and formulas | Complex, hard to keep compatible with Obsidian; revisit later |
 
 ## Open questions
 
 - Confirm Clip Studio Paint and Paint Tool SAI import FoxNotes PSD layers correctly (test file).
 - Confirm pen pressure reaches the Tauri webview on the owner's Windows 11 PC and Android device (Wacom needs "Use Windows Ink" on).
+- How notes sync between devices: a folder-sync tool (OneDrive, Dropbox, Syncthing) or FoxNotes' own sync.
+- Where the encryption key is kept, and what happens if it's lost.
+- Phone and tablet layouts for every feature above; none of them has a screen yet.
