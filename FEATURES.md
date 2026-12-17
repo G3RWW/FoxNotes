@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-17 (added first-launch tutorial, automatic note dates, Journal and device calendar)
+- Last updated: 2026-12-17 (performance rules; stack research in TECH.md)
 
 Status key: **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -14,7 +14,10 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | --- | --- |
 | Works on an Obsidian vault: plain `.md` files, `[[wikilinks]]`, `![[embeds]]`, YAML frontmatter, `#tags` | Notes open in both FoxNotes and Obsidian |
 | Never touch the `.obsidian/` folder; FoxNotes keeps its own settings (bookmarks, snapshots) elsewhere | Don't break the user's Obsidian setup |
-| Built with Tauri (UI in the system webview) | Planned stack |
+| Built with Tauri 2, SolidJS 2, Vite 8, TypeScript 7 and CodeMirror 6; versions and what to avoid are in [TECH.md](TECH.md) | Light, fast native shell using the system webview; researched 2026-12-17 |
+| The app must feel instant and smooth and use as few resources as possible: open to an editable note in under 1 s on PC and 1.5 s on Android, 60 fps scrolling, no typing lag, near-zero CPU when idle, small memory and installer. Budget in TECH.md; breaking it is a bug | Owner priority from the start: load time and smoothness matter most |
+| Load only what a screen needs: editor, graph, map, drawing, moodboard and exporters are loaded on first use | Keeps startup and memory low |
+| No background work while idle: file watching on desktop, re-check on resume on Android, reminders through the OS scheduler | Battery and CPU |
 | Target platforms: Windows 11 and Android first; web also designed | Devices the owner has |
 | Every feature works on every device (PC, Android phone, tablet, web). Only the controls change (shortcuts become gestures on touch) | Owner wants to work on any note from any device |
 | FoxNotes is for the owner first; sharing with others may come later | Personal app, not a product yet |
@@ -214,6 +217,11 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | Notion relations, rollups and formulas | Complex, hard to keep compatible with Obsidian; revisit later |
 
 ## Open questions
+
+- May FoxNotes read (never write) `.obsidian/app.json` and `daily-notes.json` to follow the vault's link and daily-note settings automatically? CLAUDE.md forbids reading `.obsidian/` today, so until decided these are FoxNotes settings.
+- Moodboard picture rotation has no field in JSON Canvas 1.0; it would be a FoxNotes-only key. Check that Obsidian keeps unknown keys.
+- Reading Windows calendar events needs package identity (sparse package); fallback is `.ics` import.
+- Android reminders must use inexact alarms (Play forbids exact alarms for notes apps), so they can fire a few minutes late.
 
 - Confirm Clip Studio Paint and Paint Tool SAI import FoxNotes PSD layers correctly (test file).
 - Confirm pen pressure reaches the Tauri webview on the owner's Windows 11 PC and Android device (Wacom needs "Use Windows Ink" on).

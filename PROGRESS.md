@@ -39,20 +39,54 @@ What has been done, and what to do on the next launch. Read after [FEATURES.md](
    - the calendar screens linking to the device-calendar version
    - whether Journal goes in the Android bottom bar (open question in FEATURES.md)
 
-## Next launch: do these in order
+## Stack research (2026-12-17)
 
-1. **Prove the risky parts before building the app.** Make three small throwaway tests:
-   - A minimal Tauri app that draws with a pen and logs `pointerEvent.pressure`, run on the Windows 11 PC (Wacom with Windows Ink on) and on the Android device.
-   - Write a two-layer PSD from code and open it in Photoshop, Clip Studio Paint, Paint Tool SAI and Krita; check that layers, names and blend modes survive.
-   - Write a `.base` file from code and open it in Obsidian; check that the table view shows.
-   If a test fails, update FEATURES.md and the affected screens before going further.
-2. **Answer the open questions** in FEATURES.md that block code: how notes sync between devices, and where the encryption key is kept.
-3. **Start the app:** set up the Tauri project (Windows 11 and Android targets) with the core loop first: open a vault folder, list notes, edit and autosave Markdown, follow wikilinks. Move features to **Built** in FEATURES.md as they land.
-4. **Smaller design work, any time:**
-   - Phone and tablet screens still missing: table view, focus mode, split view, code/maths/table editing, import, property types, note icons.
-   - Light-theme versions of the screens (the canvas shows Nature Fox dark; the Appearance screens show all four themes).
-   - Pick the map tile source.
-   - Palm rejection and speed-based pressure are behaviour, to settle during the pen test.
+- Researched current versions and deprecations for Tauri, Rust, Android, Windows, SolidJS, Vite, TypeScript, CodeMirror, and the Obsidian, Bases, JSON Canvas and PSD formats. The results are in [TECH.md](TECH.md), together with the performance budget.
+- The owner chose to **skip the three throwaway proof tests** (pen pressure, PSD round-trip, `.base` in Obsidian). Each one is checked when its feature is built instead.
+
+## Next launch: build plan, in order
+
+Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
+
+1. **Fresh project on the current stack.**
+   - Re-create the scaffold on Tauri 2.13, Solid 2, Vite 8, TypeScript 7 and Biome.
+   - Set up separate desktop and mobile capability files, `removeUnusedCommands`, a hidden-until-painted window, and the release profile.
+   - Bring over the hardened vault code (path rules, atomic save, tests) and `markdown-lite.ts` from the old local scaffold.
+   - Set up the Android toolchain (SDK 36, NDK) and run on the phone.
+2. **Vault core.**
+   - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
+   - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
+   - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
+3. **Editor loop.**
+   - Note list, open, edit and autosave, and conflict detection before every save.
+   - `created` / `updated` dates written automatically.
+   - Follow wikilinks; links made by selecting words with Ctrl K.
+   - Theme tokens from DESIGN.md (Nature Fox dark first).
+4. **Find and navigate.** Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
+5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
+6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
+7. **Views**: `.base` table, then board (kanban), gallery and calendar.
+8. **Heavier features**, each lazy-loaded:
+   - drawing and PSD
+   - moodboard
+   - graph
+   - map
+   - capture and share
+   - widgets
+   - locked and encrypted notes
+   - export and import
+   - device calendar
+9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
+
+Still open before step 2: how notes sync between devices, and where the encryption key lives (FEATURES.md open questions). Neither blocks steps 1–4.
+
+## Design work, any time
+
+- Phone and tablet screens still missing: table view, focus mode, split view, code/maths/table editing, import, property types, note icons.
+- Light-theme versions of the screens.
+- Connect the new tutorial, Journal and dates screens to the existing sidebars, Settings and onboarding.
+- Map tile source: PMTiles files (TECH.md).
+- Palm rejection and speed-based pressure are settled while building drawing.
 
 ## Checking the canvas layout
 
