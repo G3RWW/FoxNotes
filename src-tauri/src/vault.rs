@@ -141,6 +141,35 @@ pub fn write_note(vault: &Path, path: &str, content: &str) -> Result<(), String>
     Ok(())
 }
 
+/// The path a note gets when renamed to `name` (no `.md`), staying in its folder.
+/// Refuses names that are empty, hidden, or use characters Windows or Android forbid.
+pub fn renamed_path(from: &str, name: &str) -> Result<String, String> {
+    let name = name.trim();
+    if name.is_empty()
+        || name.starts_with('.')
+        || name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|'])
+    {
+        return Err(format!("\"{name}\" can't be a note name"));
+    }
+    Ok(match from.rsplit_once('/') {
+        Some((dir, _)) => format!("{dir}/{name}.md"),
+        None => format!("{name}.md"),
+    })
+}
+
+/// Rename a note within its folder. Refuses to replace another note; a change of case only
+/// (`note` to `Note`) is allowed, since Windows sees those as the same file.
+pub fn rename_note(vault: &Path, from: &str, to: &str) -> Result<(), String> {
+    let (src, dst) = (resolve(vault, from)?, resolve(vault, to)?);
+    if !src.is_file() {
+        return Err(format!("{from} no longer exists"));
+    }
+    if dst.exists() && !from.eq_ignore_ascii_case(to) {
+        return Err(format!("{to} already exists"));
+    }
+    fs::rename(&src, &dst).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,5 +227,35 @@ mod tests {
         assert!(write_note(&v, ".obsidian/app.md", "x").is_err());
         assert!(!v.join(".obsidian/app.md").exists());
         let _ = fs::remove_dir_all(&v);
+    }
+
+    #[test]
+    fn rename_rules() {
+        assert_eq!(renamed_path("a.md", "B").unwrap(), "B.md");
+        assert_eq!(
+            renamed_path("Projects/a.md", " Plan ").unwrap(),
+            "Projects/Plan.md"
+        );
+        for bad in ["", "  ", ".hidden", "a/b", "a:b", "what?"] {
+            assert!(
+                renamed_path("a.md", bad).is_err(),
+                "{bad:?} should be refused"
+            );
+        }
+        let dir = temp_vault("rename");
+        write_note(&dir, "a.md", "one").unwrap();
+        write_note(&dir, "b.md", "two").unwrap();
+        assert!(
+            rename_note(&dir, "a.md", "b.md").is_err(),
+            "never replaces another note"
+        );
+        assert_eq!(read_note(&dir, "b.md").unwrap(), "two");
+        rename_note(&dir, "a.md", "c.md").unwrap();
+        assert_eq!(read_note(&dir, "c.md").unwrap(), "one");
+        assert!(read_note(&dir, "a.md").is_err());
+        rename_note(&dir, "c.md", "C.md").unwrap();
+        assert!(rename_note(&dir, "missing.md", "d.md").is_err());
+        assert!(rename_note(&dir, "b.md", ".obsidian/b.md").is_err());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

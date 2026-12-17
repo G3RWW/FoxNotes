@@ -222,6 +222,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/editor/autosave.test.ts`](../../src/editor/autosave.test.ts), the test "is busy while text waits or a save runs".
 
+## Step 3, chunk 6: renaming
+
+**What was built:** the note's name sits above the text. Change it and press Enter, and the file is renamed.
+
+**Files:**
+
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): `renamed_path` and `rename_note`, with the test `rename_rules`.
+
+**The one new idea:** *check input at the border.* The name comes from you, so Rust checks it before touching any file: not empty, not hidden, none of the characters Windows forbids (`:`, `?`, `*` and others), and never the name of another note.
+
+**Look at this file:** [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs), the test `rename_rules`: the `for bad in [...]` line lists names that must be refused.
+
 ## Next
 
 Back to the [course start](README.md).
