@@ -119,6 +119,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs), the `refresh` function, then the test `index_budget_for_1000_notes`, which is how the speed was measured.
 
+## Step 2, chunk 3: noticing outside changes
+
+**What was built:** on the PC, FoxNotes can now notice when a note changes outside it, for example when you edit it in Obsidian or a sync tool brings a new version.
+
+**Files:**
+
+- [`src-tauri/src/watcher.rs`](../../src-tauri/src/watcher.rs): the watcher and its rules.
+
+**The one new idea:** *debouncing.* One save can make the system fire several events in a row. FoxNotes waits 300 ms for things to go quiet, then reports each changed note once. The same idea is used for typing later (autosave).
+
+**Look at this file:** [`src-tauri/src/watcher.rs`](../../src-tauri/src/watcher.rs), the test `note_paths_follow_the_vault_rules`: each line is one rule for what gets reported.
+
 ## Next
 
 Back to the [course start](README.md).
