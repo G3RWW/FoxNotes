@@ -69,6 +69,13 @@ impl OpenVault {
         self.with(|s| s.store.write_note(path, content))
     }
 
+    /// Rename a note to `name` in its folder and return its new path.
+    pub fn rename(&self, from: &str, name: &str) -> Result<String, String> {
+        let to = crate::vault::renamed_path(from, name)?;
+        self.with(|s| s.store.rename_note(from, &to))?;
+        Ok(to)
+    }
+
     /// Create an empty note at the vault root as `Untitled.md`, `Untitled 1.md`, ... (like
     /// Obsidian) and return its path. Never overwrites: the first name not in use wins.
     pub fn create(&self) -> Result<String, String> {
@@ -138,6 +145,11 @@ pub fn list_notes(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
 #[tauri::command]
 pub fn read_note(state: State<OpenVault>, path: String) -> Result<String, String> {
     state.read(&path)
+}
+
+#[tauri::command]
+pub fn rename_note(state: State<OpenVault>, path: String, name: String) -> Result<String, String> {
+    state.rename(&path, &name)
 }
 
 #[tauri::command]
