@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-17 (performance rules; stack research in TECH.md)
+- Last updated: 2026-12-17 (proof tests skipped; checked while building)
 
 Status key: **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -31,6 +31,7 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Every note records `created` and `updated` in its frontmatter, written in the same save as the text; old notes are never bulk-edited without a preview and undo | Obsidian has no reliable created/edited dates; file times are reset by sync tools |
 | The first-launch tutorial practises on an in-memory sample note that is never saved unless the owner taps "Keep this note" | Learning must not touch the vault |
 | Device calendar events are read-only and never copied into the vault; only a "Meeting note" the owner creates is saved | Keep the vault plain notes; no calendar sync to manage |
+| No separate proof tests for pen pressure, PSD output or `.base` files; each is checked when its feature is built | Owner's choice (2026-12-17): start building directly |
 
 ## Core
 
@@ -223,8 +224,8 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 - Reading Windows calendar events needs package identity (sparse package); fallback is `.ics` import.
 - Android reminders must use inexact alarms (Play forbids exact alarms for notes apps), so they can fire a few minutes late.
 
-- Confirm Clip Studio Paint and Paint Tool SAI import FoxNotes PSD layers correctly (test file).
-- Confirm pen pressure reaches the Tauri webview on the owner's Windows 11 PC and Android device (Wacom needs "Use Windows Ink" on).
+- Do Clip Studio Paint and Paint Tool SAI import FoxNotes PSD layers correctly? Check when PSD export is built.
+- Does pen pressure reach the Tauri webview on the owner's Windows 11 PC and Android device (Wacom needs "Use Windows Ink" on)? Check when drawing is built.
 - How notes sync between devices: a folder-sync tool (OneDrive, Dropbox, Syncthing) or FoxNotes' own sync.
 - Where the encryption key is kept, and what happens if it's lost.
 - Phone and tablet layouts still missing for: table view, focus mode, split view, code/maths/table editing, import, property types, icons.
