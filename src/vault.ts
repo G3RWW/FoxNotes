@@ -19,6 +19,7 @@ export const lastVault = () => call<string | null>("last_vault");
 export const openVault = (path: string) => call<NoteEntry[]>("open_vault", { path });
 export const listNotes = () => call<NoteEntry[]>("list_notes");
 export const readNote = (path: string) => call<string>("read_note", { path });
+export const createNote = () => call<string>("create_note");
 export const writeNote = (path: string, content: string) =>
   call<void>("write_note", { path, content });
 
