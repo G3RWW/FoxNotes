@@ -65,6 +65,22 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 **Look at this file:** [`src/App.tsx`](../../src/App.tsx). It is the whole screen.
 
 
+## Step 1, chunk 2: the Tauri shell
+
+**What was built:** the native part of the app. Running it opens a real Windows window with the Solid screen inside. The window starts hidden and appears only once the page has painted, so it never flashes white.
+
+**Files:**
+
+- [`src-tauri/tauri.conf.json`](../../src-tauri/tauri.conf.json): the app's name, its window, and the security rules (CSP) for the page.
+- [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs): the Rust side. For now it only starts Tauri.
+- [`src-tauri/capabilities/`](../../src-tauri/capabilities/): what the page is allowed to ask Rust to do, one file for Windows and one for Android. Today it is only "show the window".
+- [`src-tauri/Cargo.toml`](../../src-tauri/Cargo.toml): the Rust packages and the settings that make the release build small.
+- [`src/main.tsx`](../../src/main.tsx): now also shows the window after the first paint.
+
+**The one new idea:** *permissions by default off.* The page can only call the Rust commands its capability file lists. Everything else is removed from the app at build time (`removeUnusedCommands`), which makes it smaller and safer.
+
+**Look at this file:** [`src-tauri/capabilities/desktop.json`](../../src-tauri/capabilities/desktop.json). It is five lines, and it is the full list of what the page may do.
+
 ## Next
 
 Back to the [course start](README.md).
