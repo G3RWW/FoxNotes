@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17
+- Last updated: 2026-12-17 (build step 1, chunk 1)
 
 ## Where things stand
 
@@ -52,11 +52,17 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - On the other PC: open the FoxNotes folder and type `/pickup`. It pulls, claims the build, and starts the loop.
 - Commands live in `.claude/skills/`. Reusable old code is in `reference/old-scaffold/`.
 
+## Done 2026-12-17, build step 1, chunk 1
+
+- Front-end skeleton on the pinned stack: Solid 2.0.5, Vite 8.4.4, TypeScript 7.0.2, Biome 2.6.11, Vitest 5.1.2, Tauri API and CLI 2.13.
+- Checks that pass: `biome check`, `tsc --noEmit`, `vitest run` (2 tests), `vite build`, and the dev server serves the app.
+- Not yet: the Tauri shell and Rust (`src-tauri/`), and `cargo test`.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
 
-1. **Fresh project on the current stack.**
+1. **Fresh project on the current stack.** Chunk 1 (front end) is done. Next: chunk 2, the Tauri shell and Rust.
    - Re-create the scaffold on Tauri 2.13, Solid 2, Vite 8, TypeScript 7 and Biome.
    - Set up separate desktop and mobile capability files, `removeUnusedCommands`, a hidden-until-painted window, and the release profile.
    - Bring over the hardened vault code (path rules, atomic save, tests) and `markdown-lite.ts` from the old local scaffold.
@@ -87,6 +93,12 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 
 Still open before step 2: how notes sync between devices, and where the encryption key lives (FEATURES.md open questions). Neither blocks steps 1–4.
+
+## Waiting on owner
+
+- Android: `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` are not set on this PC. The SDK folder exists under `%LOCALAPPDATA%\Android\Sdk`. Needed for the Android build and its licences.
+- Windows build: `cl` (MSVC) is not on PATH. Needed for the Tauri Rust build. Start it from a Visual Studio developer shell, or install Build Tools.
+- Connect the Android phone (USB debugging), and decide the Android signing key (owner-only).
 
 ## Design work, any time
 
