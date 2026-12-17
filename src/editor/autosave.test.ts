@@ -16,6 +16,25 @@ describe("autosave", () => {
     expect(save).toHaveBeenCalledExactlyOnceWith("ab");
   });
 
+  it("is busy while text waits or a save runs", async () => {
+    let finish = () => {};
+    const save = vi.fn(
+      () =>
+        new Promise<void>((r) => {
+          finish = r;
+        }),
+    );
+    const autosave = createAutosave(save, 500);
+    expect(autosave.busy()).toBe(false);
+    autosave.changed("a");
+    expect(autosave.busy()).toBe(true);
+    const done = autosave.flush();
+    expect(autosave.busy()).toBe(true);
+    finish();
+    await done;
+    expect(autosave.busy()).toBe(false);
+  });
+
   it("flush saves at once and only once", async () => {
     const save = vi.fn(async () => {});
     const autosave = createAutosave(save, 500);
