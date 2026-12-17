@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 3, chunk 7)
+- Last updated: 2026-12-17 (build step 4, chunk 1)
 
 ## Where things stand
 
@@ -145,6 +145,12 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Not yet from the canvas: the custom title bar with search (step 4), folder groups, tags, the word count and backlinks bar.
 - Checked: Biome, `tsc`, Vitest (7), `vite build` (first JS 17.2 KB, CSS 14.8 KB). In the browser pane with a mocked backend: opened a vault, opened a note, typed; one save went out and the status went from edited to saved. That check found and fixed a bug where the status stayed "edited".
 
+## Done 2026-12-17, build step 4, chunk 1
+
+- Quick switcher (Ctrl P): a pop-up in the canvas pop-up style; type part of a note's name (a typo and any word order are fine), arrows to choose, Enter to open, Esc or a click outside to close. Notes in folders show the folder. Ranking is `src/switcher/rank.ts` with uFuzzy 1.0.19 (4 tests); the switcher is a lazy 5.1 KB gzip chunk, first JS 17.8 KB.
+- Accessible as a combobox: the input owns the listbox through `aria-activedescendant`.
+- Checked: Biome, `tsc`, Vitest (11), `vite build`. In the browser pane with a mocked backend: Ctrl P, typed "gardn", Enter opened "Garden plan" and closed the pop-up.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -158,12 +164,12 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
-3. **Editor loop.** Done on Windows: open and reopen a vault, edit with autosave, new note, reload on outside change, rename, and the designed main screen. Next: step 4, find and navigate (Ctrl P quick switcher first).
+3. **Editor loop.** Done on Windows: open and reopen a vault, edit with autosave, new note, reload on outside change, rename, and the designed main screen. Next: step 4, find and navigate.
    - Note list, open, edit and autosave, and conflict detection before every save.
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
-4. **Find and navigate.** Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
+4. **Find and navigate.** Chunk 1 (Ctrl P quick switcher) is done. Next: the link index in Rust (wikilinks per note), then following a wikilink with Ctrl+click and the backlinks count. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.

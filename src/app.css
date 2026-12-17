@@ -194,3 +194,100 @@ button {
   margin: 0 0 16px;
   color: var(--text);
 }
+
+/* Pop-ups (design canvas: the link pop-up on WinMain). Shadows only on floating things. */
+.scrim {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 15vh;
+}
+
+.popup {
+  width: min(480px, calc(100vw - 32px));
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.6);
+}
+
+.popup-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.popup-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 15px var(--font-ui);
+  outline: none;
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.popup-list {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.popup-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.popup-option[aria-selected="true"] {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.popup-hint {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.popup-empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--text-muted);
+}
+
+.popup-keys {
+  display: flex;
+  gap: 16px;
+  padding: 8px 12px 4px;
+}
+
+.scrim-close {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.popup {
+  position: relative;
+}
