@@ -170,6 +170,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/vault.ts`](../../src/vault.ts). Each function is one command, and `await import(...)` loads Tauri's code only when it is first needed, which keeps start-up fast.
 
+## Step 3, chunk 2: remembering your vault
+
+**What was built:** FoxNotes now remembers which vault you opened and opens it again next time, so you only pick the folder once.
+
+**Files:**
+
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `open_vault` saves the path; `last_vault` reads it back.
+- [`src/App.tsx`](../../src/App.tsx): asks for the last vault when the app starts.
+
+**The one new idea:** *the app's own folder.* Settings like "last vault" live in a folder that belongs to FoxNotes (on Windows under `%APPDATA%\app.foxnotes.notes`), never inside your vault. Your vault stays only your notes, so Obsidian never sees FoxNotes' files.
+
+**Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the `last_vault` function: three lines that read one saved value.
+
 ## Next
 
 Back to the [course start](README.md).
