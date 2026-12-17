@@ -1,0 +1,5 @@
+# LF everywhere, so Biome and rustfmt agree on every PC whatever core.autocrlf says.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
