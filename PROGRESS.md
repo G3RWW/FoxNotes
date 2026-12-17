@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 1, chunk 1)
+- Last updated: 2026-12-17 (build step 1, chunk 2)
 
 ## Where things stand
 
@@ -58,11 +58,18 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Checks that pass: `biome check`, `tsc --noEmit`, `vitest run` (2 tests), `vite build`, and the dev server serves the app.
 - Not yet: the Tauri shell and Rust (`src-tauri/`), and `cargo test`.
 
+## Done 2026-12-17, build step 1, chunk 2
+
+- Tauri 2.13.1 shell in `src-tauri/`: the window starts hidden on the dark background and shows after the first paint, so it never flashes white.
+- Separate desktop and mobile capability files with exact permissions; `removeUnusedCommands` leaves only the window-show command. Release profile as TECH.md says.
+- Placeholder app icon (an orange disc) in `src-tauri/icons/`; the real logo is an open DESIGN.md item.
+- Checks that pass: `tauri build --debug --no-bundle`, the app opens a visible FoxNotes window on Windows 11, `cargo test`, `cargo clippy`, Biome, tsc and Vitest.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
 
-1. **Fresh project on the current stack.** Chunk 1 (front end) is done. Next: chunk 2, the Tauri shell and Rust.
+1. **Fresh project on the current stack.** Chunks 1 (front end) and 2 (Tauri shell) are done. Next: chunk 3, port the vault path rules, atomic save and their tests from `reference/old-scaffold/`.
    - Re-create the scaffold on Tauri 2.13, Solid 2, Vite 8, TypeScript 7 and Biome.
    - Set up separate desktop and mobile capability files, `removeUnusedCommands`, a hidden-until-painted window, and the release profile.
    - Bring over the hardened vault code (path rules, atomic save, tests) and `markdown-lite.ts` from the old local scaffold.
@@ -97,8 +104,8 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 ## Waiting on owner
 
 - Android: `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` are not set on this PC. The SDK folder exists under `%LOCALAPPDATA%\Android\Sdk`. Needed for the Android build and its licences.
-- Windows build: `cl` (MSVC) is not on PATH. Needed for the Tauri Rust build. Start it from a Visual Studio developer shell, or install Build Tools.
 - Connect the Android phone (USB debugging), and decide the Android signing key (owner-only).
+- Confirm the app identifier `app.foxnotes.notes` (in `src-tauri/tauri.conf.json`) before the first Android release; it becomes the Android package name and cannot change afterwards.
 
 ## Design work, any time
 

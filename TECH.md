@@ -38,7 +38,7 @@ How we meet them:
 | Rust | latest stable (1.100.x *(verify)*) | `rustup update`. Crates use edition 2024 with `rust-version = "1.94"`, the minimum for Tauri plugins. |
 | Node.js | 24 LTS | Vite 8, Solid 2 and Vitest 5 need ≥ 22.12. |
 | Tauri CLI | `@tauri-apps/cli` 2.13.x | Keep it on the same minor version as the `tauri` crate. |
-| Windows | WebView2 Evergreen (built into Windows 11), MSVC Build Tools | Build with `CARGO_TARGET_DIR=C:/fn-target`, because the repo path is too long for the linker. |
+| Windows | WebView2 Evergreen (built into Windows 11), MSVC Build Tools | Build with `CARGO_TARGET_DIR=C:/fn-target`, because the repo path is too long for the linker. Rust finds the MSVC linker itself; `cl` does not need to be on PATH. |
 | Android | Android Studio (its bundled JBR as `JAVA_HOME`), SDK Platform 36, Build-Tools, Platform-Tools, Command-line Tools, NDK (latest stable), Gradle ≥ 8.13 | Set `ANDROID_HOME` and `NDK_HOME`. Install the rust targets `aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`. |
 
 ### App
@@ -114,7 +114,7 @@ Solid 2 is four weeks old, so pin exact versions.
 - **Commands are `async`** with owned arguments. Blocking file work goes in `tauri::async_runtime::spawn_blocking`. Never start a second Tokio runtime.
 - **Saving:** write a temp file, then rename it over the note. Before writing, compare the baseline mtime and hash (see docs/obsidian-compatibility.md).
 - **Capabilities:** a desktop file and a mobile file (`"platforms": ["android"]`), listing exact permissions. Set `build.removeUnusedCommands: true`.
-- **Window start:** create the window hidden with a dark `backgroundColor`, and show it when the UI has painted *(verify config keys)*. `withGlobalTauri: false`.
+- **Window start:** the window is created with `"visible": false` and `"backgroundColor": "#14110E"` in tauri.conf.json; `src/main.tsx` calls `getCurrentWindow().show()` after two animation frames. Checked on Windows 11 on 2026-12-17. `withGlobalTauri: false`.
 - **CSP:** strict (`default-src 'self'`). `style-src 'unsafe-inline'` is allowed only because CodeMirror injects styles.
 - **Release profile:** `codegen-units = 1`, `lto = true`, `opt-level = "s"`, `panic = "abort"`, `strip = true`.
 
