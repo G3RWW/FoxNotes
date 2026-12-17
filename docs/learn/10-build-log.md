@@ -81,6 +81,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/capabilities/desktop.json`](../../src-tauri/capabilities/desktop.json). It is five lines, and it is the full list of what the page may do.
 
+## Step 1, chunk 3: the vault rules
+
+**What was built:** the Rust code that decides which files FoxNotes may touch, lists your notes, and saves a note safely. Nothing on screen uses it yet; the tests prove it works.
+
+**Files:**
+
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): the rules and the save, with the tests at the bottom.
+- [`src/editor/markdown-lite.ts`](../../src/editor/markdown-lite.ts): a small Markdown language for the editor, waiting for the editor step.
+
+**The one new idea:** *atomic save.* FoxNotes never writes straight into your note. It writes a hidden temporary copy, makes sure it is on the disk, then swaps it in with one rename. If the power goes out halfway, you have either the old note or the new one, never half of each.
+
+**Look at this file:** [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs), the `write_note` function, then the test `path_rules` under it. Each line of that test is one rule, such as "never open `.obsidian/`".
+
 ## Next
 
 Back to the [course start](README.md).

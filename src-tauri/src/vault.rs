@@ -1,0 +1,184 @@
+//! Vault file rules: which paths FoxNotes may touch, listing notes, and atomic save.
+//! Ported from the first scaffold (reference/old-scaffold/vault-lib.rs).
+//! Step 2 puts these behind the `VaultStorage` trait (std::fs on Windows, SAF on Android).
+
+use std::ffi::OsStr;
+use std::fs;
+use std::io::Write;
+use std::path::{Component, Path, PathBuf};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NoteEntry {
+    /// Vault-relative path with `/` separators, e.g. `Projects/Roadmap.md`.
+    pub path: String,
+    /// File name without `.md`.
+    pub name: String,
+}
+
+fn is_hidden(name: &OsStr) -> bool {
+    name.to_string_lossy().starts_with('.')
+}
+
+fn is_md(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("md"))
+}
+
+/// Every `.md` note in the vault, sorted case-insensitively by path.
+/// Hidden folders (`.obsidian/`, `.git/`, `.trash/`) are never entered.
+pub fn list_notes(vault: &Path) -> Result<Vec<NoteEntry>, String> {
+    if !vault.is_dir() {
+        return Err(format!("not a directory: {}", vault.display()));
+    }
+    let mut out = Vec::new();
+    let mut dirs = vec![vault.to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        let entries = fs::read_dir(&dir).map_err(|e| e.to_string())?;
+        for entry in entries.filter_map(Result::ok) {
+            let name = entry.file_name();
+            if is_hidden(&name) {
+                continue;
+            }
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            let path = entry.path();
+            if kind.is_dir() {
+                dirs.push(path);
+            } else if kind.is_file() && is_md(&path) {
+                let Ok(rel) = path.strip_prefix(vault) else {
+                    continue;
+                };
+                out.push(NoteEntry {
+                    path: rel
+                        .components()
+                        .map(|c| c.as_os_str().to_string_lossy())
+                        .collect::<Vec<_>>()
+                        .join("/"),
+                    name: path
+                        .file_stem()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned(),
+                });
+            }
+        }
+    }
+    out.sort_by_key(|n| n.path.to_lowercase());
+    Ok(out)
+}
+
+/// Turn a vault-relative path into a full path to a Markdown note.
+/// Rejects absolute paths, `..`, hidden files and folders (so `.obsidian/` is never touched),
+/// non-`.md` files, and links that lead outside the vault.
+pub fn resolve(vault: &Path, path: &str) -> Result<PathBuf, String> {
+    let rel = Path::new(path);
+    if path.is_empty() || rel.is_absolute() {
+        return Err("invalid path".into());
+    }
+    let only_visible_names = rel.components().all(|c| match c {
+        Component::Normal(s) => !is_hidden(s),
+        _ => false,
+    });
+    if !only_visible_names {
+        return Err("invalid path".into());
+    }
+    if !is_md(rel) {
+        return Err("only .md notes can be opened".into());
+    }
+    let root = fs::canonicalize(vault).map_err(|e| e.to_string())?;
+    let full = root.join(rel);
+    // The note may not exist yet, so check the deepest part that does.
+    let anchor = if full.exists() {
+        full.clone()
+    } else {
+        full.parent().ok_or("invalid path")?.to_path_buf()
+    };
+    let canon = fs::canonicalize(&anchor).map_err(|e| e.to_string())?;
+    if !canon.starts_with(&root) {
+        return Err("path escapes vault".into());
+    }
+    Ok(full)
+}
+
+pub fn read_note(vault: &Path, path: &str) -> Result<String, String> {
+    fs::read_to_string(resolve(vault, path)?).map_err(|e| e.to_string())
+}
+
+/// Save a note without ever leaving a half-written file: write a hidden temp file next to it,
+/// flush it to disk, then rename it over the note.
+pub fn write_note(vault: &Path, path: &str, content: &str) -> Result<(), String> {
+    let full = resolve(vault, path)?;
+    let dir = full.parent().ok_or("invalid path")?;
+    let file_name = full.file_name().ok_or("invalid path")?.to_string_lossy();
+    let tmp = dir.join(format!(".{file_name}.foxnotes.tmp"));
+    let written = fs::File::create(&tmp)
+        .and_then(|mut f| f.write_all(content.as_bytes()).and_then(|()| f.sync_all()))
+        .and_then(|()| fs::rename(&tmp, &full));
+    if let Err(e) = written {
+        let _ = fs::remove_file(&tmp);
+        return Err(e.to_string());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_vault(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("foxnotes-test-{}-{tag}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join(".obsidian")).unwrap();
+        fs::create_dir_all(dir.join("Projects")).unwrap();
+        dir
+    }
+
+    #[test]
+    fn path_rules() {
+        let v = temp_vault("rules");
+        assert!(resolve(&v, "Note.md").is_ok());
+        assert!(resolve(&v, "Projects/Roadmap.md").is_ok());
+        assert!(resolve(&v, "notes..v2.md").is_ok());
+        assert!(resolve(&v, "Projects/UPPER.MD").is_ok());
+        assert!(resolve(&v, "../outside.md").is_err());
+        assert!(resolve(&v, "Projects/../../outside.md").is_err());
+        assert!(resolve(&v, ".obsidian/workspace.json").is_err());
+        assert!(resolve(&v, ".obsidian/x.md").is_err());
+        assert!(resolve(&v, "Projects/image.png").is_err());
+        assert!(resolve(&v, "").is_err());
+        assert!(resolve(&v, "C:/Windows/x.md").is_err());
+        let _ = fs::remove_dir_all(&v);
+    }
+
+    #[test]
+    fn write_then_read_and_list() {
+        let v = temp_vault("io");
+        write_note(&v, "Projects/Roadmap.md", "# Hi").unwrap();
+        write_note(&v, "Projects/Roadmap.md", "# Hi again").unwrap();
+        write_note(&v, "b.md", "b").unwrap();
+        assert_eq!(read_note(&v, "Projects/Roadmap.md").unwrap(), "# Hi again");
+        fs::write(v.join(".obsidian/hidden.md"), "x").unwrap();
+        fs::write(v.join("Projects/picture.png"), "x").unwrap();
+        let notes = list_notes(&v).unwrap();
+        let paths: Vec<_> = notes.iter().map(|n| n.path.as_str()).collect();
+        assert_eq!(paths, vec!["b.md", "Projects/Roadmap.md"]);
+        assert_eq!(notes[1].name, "Roadmap");
+        let leftovers: Vec<_> = fs::read_dir(v.join("Projects"))
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".foxnotes.tmp"))
+            .collect();
+        assert!(leftovers.is_empty(), "temp file left behind");
+        let _ = fs::remove_dir_all(&v);
+    }
+
+    #[test]
+    fn writing_outside_the_rules_fails_and_leaves_nothing() {
+        let v = temp_vault("deny");
+        assert!(write_note(&v, ".obsidian/app.md", "x").is_err());
+        assert!(!v.join(".obsidian/app.md").exists());
+        let _ = fs::remove_dir_all(&v);
+    }
+}
