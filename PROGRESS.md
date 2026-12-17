@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 3, chunk 4)
+- Last updated: 2026-12-17 (build step 3, chunk 5)
 
 ## Where things stand
 
@@ -126,6 +126,12 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - New note: a "New note" button creates an empty `Untitled.md` at the vault root (`Untitled 1.md`, `Untitled 2.md`... when taken, as Obsidian does), adds it to the list and opens it. The command `create_note` never overwrites a note.
 - Checks that pass: `cargo test` (10), clippy, rustfmt, Biome, `tsc`, Vitest (6), `vite build` (first JS 16.9 KB).
 
+## Done 2026-12-17, build step 3, chunk 5
+
+- The open note reloads when it changes outside FoxNotes (Obsidian, sync), keeping the cursor where it can. It never reloads while typing waits to be saved or a save is running (`autosave.busy()`), so FoxNotes' own text always wins and an older disk version can't replace newer typing. Text loaded from disk is marked so it is not saved straight back.
+- Known limit (`shortcut:` in `App.tsx`): if both sides edited, ours is kept silently; file recovery (snapshots and diff) will show the other version.
+- Checks that pass: Biome, `tsc`, Vitest (7), `vite build` (first JS 17.0 KB, editor 100.8 KB).
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -139,7 +145,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
-3. **Editor loop.** Chunks 1–4 (open a vault, reopen it, edit with autosave, new note) are done. Next: reload the open note when it changes outside FoxNotes (only if nothing is waiting to save), then rename a note from its title.
+3. **Editor loop.** Chunks 1–5 (open a vault, reopen it, edit with autosave, new note, reload on outside change) are done. Next: rename a note (its file) from the editor, then the designed sidebar and editor chrome from the canvas.
    - Note list, open, edit and autosave, and conflict detection before every save.
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
