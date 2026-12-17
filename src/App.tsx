@@ -1,6 +1,7 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { Autosave } from "./editor/autosave";
 import {
+  createNote,
   lastVault,
   listNotes,
   type NoteEntry,
@@ -76,6 +77,17 @@ export function App() {
     );
   }
 
+  async function newNote() {
+    setError("");
+    try {
+      const path = await createNote();
+      setNotes(await listNotes());
+      await openNote(path);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   // Reopen last session's vault. If it moved or was deleted, just show the button.
   // shortcut: no "vault missing" screen yet; the designed one comes with the vault switcher.
   if ("__TAURI_INTERNALS__" in window) {
@@ -125,6 +137,25 @@ export function App() {
         <Show when={notes()}>
           {(list) => (
             <>
+              <button
+                type="button"
+                onClick={newNote}
+                style={{
+                  display: "block",
+                  "margin-top": "8px",
+                  "min-height": "40px",
+                  padding: "0 16px",
+                  "border-radius": "8px",
+                  border: "1px solid var(--border)",
+                  background: "transparent",
+                  color: "var(--text)",
+                  "font-size": "14px",
+                  "font-weight": 500,
+                  cursor: "pointer",
+                }}
+              >
+                New note
+              </button>
               <p
                 style={{
                   "font-family": "'JetBrains Mono', monospace",
