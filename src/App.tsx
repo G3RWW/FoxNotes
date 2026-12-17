@@ -13,16 +13,19 @@ import {
   writeNote,
 } from "./vault";
 
-// Step 3: pick a vault, list its notes, edit one with autosave. The sidebar and editor
-// chrome from the design canvas replace this plain layout in later chunks.
+// The main Windows screen (design canvas: WinMain): notes sidebar, editor with its name and
+// save state. Search, folders, tags and backlinks come with their own build steps.
 export function App() {
   const [notes, setNotes] = createSignal<NoteEntry[] | null>(null);
   const [current, setCurrent] = createSignal<string | null>(null);
   const [error, setError] = createSignal("");
+  const [vaultName, setVaultName] = createSignal("");
+  const [saveState, setSaveState] = createSignal<"saved" | "edited" | "saving">("saved");
   let stopWatching: (() => void) | undefined;
   let editorHost!: HTMLDivElement;
   let editor: import("@codemirror/view").EditorView | undefined;
   let autosave: Autosave | undefined;
+  let edits = 0;
 
   onCleanup(() => {
     stopWatching?.();
@@ -32,6 +35,7 @@ export function App() {
 
   async function open(folder: string) {
     setNotes(await openVault(folder));
+    setVaultName(folder.split(/[\\/]/).filter(Boolean).pop() ?? folder);
     stopWatching ??= await onNotesChanged(async (paths) => {
       setNotes(await listNotes());
       const path = current();
@@ -75,12 +79,23 @@ export function App() {
       ]);
       editor?.destroy();
       const saver = createAutosave(
-        (t) => writeNote(path, t),
+        async (t) => {
+          const at = edits;
+          setSaveState("saving");
+          await writeNote(path, t);
+          // Typing during the save leaves the note edited, not saved.
+          setSaveState(edits === at ? "saved" : "edited");
+        },
         500,
         (e) => setError(`Couldn't save ${path}: ${e}`),
       );
       autosave = saver;
-      editor = createEditor(editorHost, text, (t) => saver.changed(t));
+      editor = createEditor(editorHost, text, (t) => {
+        edits++;
+        setSaveState("edited");
+        saver.changed(t);
+      });
+      setSaveState("saved");
       setCurrent(path);
     } catch (e) {
       setError(String(e));
@@ -133,147 +148,124 @@ export function App() {
       .catch(() => {});
   }
 
-  return (
-    <div
-      style={{
-        display: "flex",
-        height: "100vh",
-        background: "var(--bg)",
-        color: "var(--text)",
-        "font-family": "Inter, system-ui, sans-serif",
-      }}
+  const plus = (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linecap="round"
+      aria-hidden="true"
     >
-      <nav
-        aria-label="Notes"
-        style={{
-          width: "280px",
-          "flex-shrink": 0,
-          padding: "24px 16px",
-          "overflow-y": "auto",
-          "border-right": "1px solid var(--border)",
-        }}
-      >
-        <h1 style={{ "font-size": "28px", "font-weight": 600, margin: "0 0 16px" }}>FoxNotes</h1>
-        <button
-          type="button"
-          onClick={chooseVault}
-          style={{
-            "min-height": "40px",
-            padding: "0 16px",
-            "border-radius": "8px",
-            border: "none",
-            background: "var(--accent)",
-            color: "var(--accent-text)",
-            "font-size": "14px",
-            "font-weight": 500,
-            cursor: "pointer",
-          }}
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+
+  return (
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <span class="logo">foxnotes</span>
+          <Show when={notes()}>
+            <button
+              type="button"
+              class="round-button"
+              aria-label="New note"
+              title="New note"
+              onClick={newNote}
+            >
+              {plus}
+            </button>
+          </Show>
+        </div>
+        <nav
+          aria-label="Notes"
+          style={{ flex: 1, "min-height": 0, display: "flex", "flex-direction": "column" }}
         >
-          {notes() ? "Open another vault" : "Open vault"}
-        </button>
+          <ul class="note-list">
+            <For each={notes() ?? []}>
+              {(note) => (
+                <li>
+                  <button
+                    type="button"
+                    class="note-link"
+                    title={note.path}
+                    aria-current={current() === note.path ? "page" : undefined}
+                    onClick={() => openNote(note.path)}
+                  >
+                    {note.name}
+                  </button>
+                </li>
+              )}
+            </For>
+          </ul>
+        </nav>
         <Show when={notes()}>
           {(list) => (
-            <>
-              <button
-                type="button"
-                onClick={newNote}
-                style={{
-                  display: "block",
-                  "margin-top": "8px",
-                  "min-height": "40px",
-                  padding: "0 16px",
-                  "border-radius": "8px",
-                  border: "1px solid var(--border)",
-                  background: "transparent",
-                  color: "var(--text)",
-                  "font-size": "14px",
-                  "font-weight": 500,
-                  cursor: "pointer",
-                }}
-              >
-                New note
-              </button>
-              <p
-                style={{
-                  "font-family": "'JetBrains Mono', monospace",
-                  "font-size": "12px",
-                  "text-transform": "uppercase",
-                  color: "var(--text-muted)",
-                  margin: "24px 0 8px",
-                }}
-              >
-                {list().length} notes
+            <button
+              type="button"
+              class="meta vault-button"
+              title="Open another vault"
+              onClick={chooseVault}
+            >
+              {vaultName()} · {list().length} notes
+            </button>
+          )}
+        </Show>
+      </aside>
+      <main class="editor-pane">
+        <div class="meta editor-bar">
+          <span>{current() ?? ""}</span>
+          <span style={{ flex: 1 }} />
+          <Show when={current()}>
+            <span role="status">{saveState()}</span>
+          </Show>
+        </div>
+        <div class="editor-scroll">
+          <article class="article">
+            <Show when={error()}>
+              <p role="alert" class="error">
+                {error()}
               </p>
-              <ul style={{ "list-style": "none", margin: 0, padding: 0 }}>
-                <For each={list()}>
-                  {(note) => (
-                    <li>
-                      <button
-                        type="button"
-                        title={note.path}
-                        aria-current={current() === note.path ? "page" : undefined}
-                        onClick={() => openNote(note.path)}
-                        style={{
-                          width: "100%",
-                          "min-height": "40px",
-                          padding: "8px",
-                          "text-align": "left",
-                          border: "none",
-                          "border-radius": "8px",
-                          background: current() === note.path ? "var(--surface-2)" : "transparent",
-                          color: "var(--text)",
-                          "font-size": "15px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        {note.name}
+            </Show>
+            <Show when={!current()}>
+              <div class="empty">
+                <Show
+                  when={notes()}
+                  fallback={
+                    <>
+                      <p style={{ margin: 0 }}>Open a vault folder to see your notes.</p>
+                      <button type="button" class="primary-button" onClick={chooseVault}>
+                        Open vault
                       </button>
-                    </li>
-                  )}
-                </For>
-              </ul>
-            </>
-          )}
-        </Show>
-      </nav>
-      <main style={{ flex: 1, "min-width": 0, padding: "48px", "overflow-y": "auto" }}>
-        <Show when={error()}>
-          <p role="alert" style={{ color: "var(--text)", margin: "0 0 16px" }}>
-            {error()}
-          </p>
-        </Show>
-        <Show when={!current()}>
-          <p style={{ color: "var(--text-muted)" }}>
-            {notes() ? "Pick a note to start writing." : "Open a vault to see your notes."}
-          </p>
-        </Show>
-        <Show when={current()}>
-          {(path) => (
-            <input
-              aria-label="Note name"
-              value={noteName(path())}
-              onChange={(e) => rename(e.currentTarget)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
-              }}
-              style={{
-                display: "block",
-                width: "100%",
-                "max-width": "720px",
-                margin: "0 auto 16px",
-                padding: 0,
-                border: "none",
-                background: "transparent",
-                color: "var(--text)",
-                "font-family": "Inter, system-ui, sans-serif",
-                "font-size": "32px",
-                "font-weight": 600,
-                outline: "none",
-              }}
-            />
-          )}
-        </Show>
-        <div ref={editorHost} style={{ "max-width": "720px", margin: "0 auto" }} />
+                    </>
+                  }
+                >
+                  <p style={{ margin: 0 }}>Pick a note, or start a new one.</p>
+                  <button type="button" class="primary-button" onClick={newNote}>
+                    New note
+                  </button>
+                </Show>
+              </div>
+            </Show>
+            <Show when={current()}>
+              {(path) => (
+                <input
+                  class="note-title"
+                  aria-label="Note name"
+                  value={noteName(path())}
+                  onChange={(e) => rename(e.currentTarget)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                />
+              )}
+            </Show>
+            <div ref={editorHost} />
+          </article>
+        </div>
       </main>
     </div>
   );
