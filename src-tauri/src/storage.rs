@@ -4,7 +4,6 @@
 
 use crate::vault::{self, NoteEntry};
 use std::path::PathBuf;
-use std::time::UNIX_EPOCH;
 
 /// What the note index compares to decide whether a note changed, before reading it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,15 +51,9 @@ impl VaultStorage for FsVault {
     fn stat(&self, path: &str) -> Result<NoteStat, String> {
         let meta =
             std::fs::metadata(vault::resolve(&self.root, path)?).map_err(|e| e.to_string())?;
-        let modified_ms = meta
-            .modified()
-            .map_err(|e| e.to_string())?
-            .duration_since(UNIX_EPOCH)
-            .map_err(|e| e.to_string())?
-            .as_millis() as u64;
         Ok(NoteStat {
             size: meta.len(),
-            modified_ms,
+            modified_ms: vault::modified_ms(&meta),
         })
     }
 }

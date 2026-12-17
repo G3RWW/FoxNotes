@@ -106,6 +106,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/storage.rs`](../../src-tauri/src/storage.rs). Read the four lines inside `pub trait VaultStorage`, then see how `FsVault` fills each one in.
 
+## Step 2, chunk 2: the note index
+
+**What was built:** a list FoxNotes keeps of every note, with its size, date and a fingerprint of its text. It is saved between launches, so opening the app does not mean reading every note again.
+
+**Files:**
+
+- [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs): the index, its `refresh`, and saving and loading it.
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): the folder listing now hands over each note's size and date as it goes.
+
+**The one new idea:** *check cheaply first.* Reading every note is slow; asking the folder for each note's size and date is almost free. FoxNotes only reads a note when its size or date changed, and a *hash* (a short fingerprint of the text) tells a real edit from a file that was only touched. The first version still looked up each note separately, and measuring showed it was too slow (239 ms for 1,000 notes, budget 200 ms). Taking the size and date from the listing instead brought it to under 3 ms.
+
+**Look at this file:** [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs), the `refresh` function, then the test `index_budget_for_1000_notes`, which is how the speed was measured.
+
 ## Next
 
 Back to the [course start](README.md).
