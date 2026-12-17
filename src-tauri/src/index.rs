@@ -1,0 +1,191 @@
+//! The note index: what FoxNotes knows about every note without re-reading the vault.
+//! Kept on disk between launches (in the app's own folder, never the vault) and updated
+//! incrementally: size and modified time are compared first; a note is read and hashed
+//! only when they differ (TECH.md performance budget).
+
+use crate::storage::VaultStorage;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IndexedNote {
+    pub name: String,
+    pub size: u64,
+    pub modified_ms: u64,
+    /// blake3 of the note's text, hex. Tells a real edit from a touched timestamp.
+    pub hash: String,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NoteIndex {
+    /// Keyed by vault-relative path, e.g. `Projects/Roadmap.md`.
+    pub notes: BTreeMap<String, IndexedNote>,
+}
+
+/// What one refresh found.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct RefreshReport {
+    pub added: usize,
+    pub changed: usize,
+    pub removed: usize,
+    pub unchanged: usize,
+}
+
+impl NoteIndex {
+    pub fn refresh(&mut self, store: &dyn VaultStorage) -> Result<RefreshReport, String> {
+        let mut report = RefreshReport::default();
+        let mut next = BTreeMap::new();
+        for entry in store.list_notes()? {
+            let (size, modified_ms) = (entry.size, entry.modified_ms);
+            let old = self.notes.remove(&entry.path);
+            if let Some(old) = old
+                .as_ref()
+                .filter(|o| o.size == size && o.modified_ms == modified_ms)
+            {
+                report.unchanged += 1;
+                next.insert(entry.path, old.clone());
+                continue;
+            }
+            let hash = blake3::hash(store.read_note(&entry.path)?.as_bytes())
+                .to_hex()
+                .to_string();
+            match &old {
+                None => report.added += 1,
+                Some(o) if o.hash != hash => report.changed += 1,
+                Some(_) => report.unchanged += 1,
+            }
+            next.insert(
+                entry.path,
+                IndexedNote {
+                    name: entry.name,
+                    size,
+                    modified_ms,
+                    hash,
+                },
+            );
+        }
+        report.removed = self.notes.len();
+        self.notes = next;
+        Ok(report)
+    }
+
+    /// Load a saved index; a missing or unreadable file gives an empty index (it is only a cache).
+    pub fn load(file: &Path) -> Self {
+        std::fs::read(file)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, file: &Path) -> Result<(), String> {
+        if let Some(dir) = file.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        }
+        let tmp = file.with_extension("tmp");
+        std::fs::write(&tmp, serde_json::to_vec(self).map_err(|e| e.to_string())?)
+            .and_then(|()| std::fs::rename(&tmp, file))
+            .map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::storage::FsVault;
+    use std::fs;
+
+    #[test]
+    fn refresh_finds_added_changed_removed_and_survives_a_restart() {
+        let base = std::env::temp_dir().join(format!("foxnotes-test-{}-index", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(vault.join(".obsidian")).unwrap();
+        let store = FsVault::new(&vault).unwrap();
+        store.write_note("a.md", "one").unwrap();
+        store.write_note("b.md", "two").unwrap();
+
+        let mut index = NoteIndex::default();
+        assert_eq!(
+            index.refresh(&store).unwrap(),
+            RefreshReport {
+                added: 2,
+                ..Default::default()
+            }
+        );
+        assert_eq!(
+            index.refresh(&store).unwrap(),
+            RefreshReport {
+                unchanged: 2,
+                ..Default::default()
+            }
+        );
+
+        store.write_note("a.md", "one, edited").unwrap();
+        fs::remove_file(vault.join("b.md")).unwrap();
+        store.write_note("c.md", "three").unwrap();
+        assert_eq!(
+            index.refresh(&store).unwrap(),
+            RefreshReport {
+                added: 1,
+                changed: 1,
+                removed: 1,
+                unchanged: 0
+            }
+        );
+
+        let cache = base.join("app-data").join("index.json");
+        index.save(&cache).unwrap();
+        let mut reloaded = NoteIndex::load(&cache);
+        assert_eq!(reloaded, index);
+        assert_eq!(
+            reloaded.refresh(&store).unwrap(),
+            RefreshReport {
+                unchanged: 2,
+                ..Default::default()
+            }
+        );
+        assert!(
+            !vault.join("index.json").exists(),
+            "the index must never be written into the vault"
+        );
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_broken_cache_file_is_ignored() {
+        let file = std::env::temp_dir().join(format!(
+            "foxnotes-test-{}-bad-index.json",
+            std::process::id()
+        ));
+        fs::write(&file, "not json").unwrap();
+        assert_eq!(NoteIndex::load(&file), NoteIndex::default());
+        let _ = fs::remove_file(&file);
+    }
+    /// TECH.md budget: 1,000 notes indexed in < 1 s on first open, < 200 ms from the cache.
+    /// Run with: cargo test --release -- --ignored --nocapture index_budget
+    #[test]
+    #[ignore]
+    fn index_budget_for_1000_notes() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-budget", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        let body = "Some text with a [[link]] and #tag.\n".repeat(40);
+        for i in 0..1000 {
+            fs::write(base.join(format!("note {i}.md")), &body).unwrap();
+        }
+        let store = FsVault::new(&base).unwrap();
+        let mut index = NoteIndex::default();
+        let start = std::time::Instant::now();
+        index.refresh(&store).unwrap();
+        let first = start.elapsed();
+        let start = std::time::Instant::now();
+        index.refresh(&store).unwrap();
+        let cached = start.elapsed();
+        println!("1,000 notes: first {first:?}, cached {cached:?}");
+        assert!(first.as_millis() < 1000 && cached.as_millis() < 200);
+        let _ = fs::remove_dir_all(&base);
+    }
+}

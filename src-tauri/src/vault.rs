@@ -13,6 +13,17 @@ pub struct NoteEntry {
     pub path: String,
     /// File name without `.md`.
     pub name: String,
+    pub size: u64,
+    /// Last modified time in milliseconds since 1970.
+    pub modified_ms: u64,
+}
+
+/// Modified time in milliseconds since 1970 (0 if the system cannot say).
+pub fn modified_ms(meta: &fs::Metadata) -> u64 {
+    meta.modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_millis() as u64)
 }
 
 fn is_hidden(name: &OsStr) -> bool {
@@ -50,6 +61,10 @@ pub fn list_notes(vault: &Path) -> Result<Vec<NoteEntry>, String> {
                 let Ok(rel) = path.strip_prefix(vault) else {
                     continue;
                 };
+                // Size and date come with the folder listing, so no extra lookup per note.
+                let Ok(meta) = entry.metadata() else {
+                    continue;
+                };
                 out.push(NoteEntry {
                     path: rel
                         .components()
@@ -61,6 +76,8 @@ pub fn list_notes(vault: &Path) -> Result<Vec<NoteEntry>, String> {
                         .unwrap_or_default()
                         .to_string_lossy()
                         .into_owned(),
+                    size: meta.len(),
+                    modified_ms: modified_ms(&meta),
                 });
             }
         }
