@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-17 (open a vault built on Windows)
+- Last updated: 2026-12-17 (editor with autosave built on Windows)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -62,7 +62,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 
 | Feature | Status |
 | --- | --- |
-| Editor with autosave | Designed |
+| Editor with autosave | Built (Windows: plain Markdown editor, saves 500 ms after typing stops and on close); designed chrome to come |
 | Reading mode (Ctrl E) | Designed |
 | Outline | Designed |
 | Properties panel | Designed |

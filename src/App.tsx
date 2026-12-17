@@ -1,4 +1,5 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
+import type { Autosave } from "./editor/autosave";
 import {
   lastVault,
   listNotes,
@@ -6,15 +7,26 @@ import {
   onNotesChanged,
   openVault,
   pickVaultFolder,
+  readNote,
+  writeNote,
 } from "./vault";
 
-// Step 3, chunk 1: pick a vault folder and list its notes. The sidebar and editor from the
-// design canvas replace this plain list in the next chunks.
+// Step 3: pick a vault, list its notes, edit one with autosave. The sidebar and editor
+// chrome from the design canvas replace this plain layout in later chunks.
 export function App() {
   const [notes, setNotes] = createSignal<NoteEntry[] | null>(null);
+  const [current, setCurrent] = createSignal<string | null>(null);
   const [error, setError] = createSignal("");
   let stopWatching: (() => void) | undefined;
-  onCleanup(() => stopWatching?.());
+  let editorHost!: HTMLDivElement;
+  let editor: { destroy(): void } | undefined;
+  let autosave: Autosave | undefined;
+
+  onCleanup(() => {
+    stopWatching?.();
+    autosave?.flush();
+    editor?.destroy();
+  });
 
   async function open(folder: string) {
     setNotes(await openVault(folder));
@@ -31,6 +43,39 @@ export function App() {
     }
   }
 
+  async function openNote(path: string) {
+    setError("");
+    try {
+      await autosave?.flush();
+      const [text, { createEditor }, { createAutosave }] = await Promise.all([
+        readNote(path),
+        import("./editor/editor"),
+        import("./editor/autosave"),
+      ]);
+      editor?.destroy();
+      const saver = createAutosave(
+        (t) => writeNote(path, t),
+        500,
+        (e) => setError(`Couldn't save ${path}: ${e}`),
+      );
+      autosave = saver;
+      editor = createEditor(editorHost, text, (t) => saver.changed(t));
+      setCurrent(path);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  if ("__TAURI_INTERNALS__" in window) {
+    // Closing waits for this handler, so text typed just before closing is saved. If the save
+    // fails the window stays open with the error showing, so nothing typed is lost.
+    import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
+      getCurrentWindow().onCloseRequested(async (event) => {
+        if (autosave && !(await autosave.flush())) event.preventDefault();
+      }),
+    );
+  }
+
   // Reopen last session's vault. If it moved or was deleted, just show the button.
   // shortcut: no "vault missing" screen yet; the designed one comes with the vault switcher.
   if ("__TAURI_INTERNALS__" in window) {
@@ -40,70 +85,102 @@ export function App() {
   }
 
   return (
-    <main
+    <div
       style={{
-        "min-height": "100vh",
+        display: "flex",
+        height: "100vh",
         background: "var(--bg)",
         color: "var(--text)",
         "font-family": "Inter, system-ui, sans-serif",
-        padding: "24px",
       }}
     >
-      <h1 style={{ "font-size": "28px", "font-weight": 600, margin: "0 0 16px" }}>FoxNotes</h1>
-      <button
-        type="button"
-        onClick={chooseVault}
+      <nav
+        aria-label="Notes"
         style={{
-          "min-height": "40px",
-          padding: "0 16px",
-          "border-radius": "8px",
-          border: "none",
-          background: "var(--accent)",
-          color: "var(--accent-text)",
-          "font-size": "14px",
-          "font-weight": 500,
-          cursor: "pointer",
+          width: "280px",
+          "flex-shrink": 0,
+          padding: "24px 16px",
+          "overflow-y": "auto",
+          "border-right": "1px solid var(--border)",
         }}
       >
-        {notes() ? "Open another vault" : "Open vault"}
-      </button>
-      <Show when={error()}>
-        <p role="alert" style={{ color: "var(--text)" }}>
-          Couldn't open that folder: {error()}
-        </p>
-      </Show>
-      <Show when={notes()}>
-        {(list) => (
-          <section style={{ "margin-top": "24px" }}>
-            <p
-              style={{
-                "font-family": "'JetBrains Mono', monospace",
-                "font-size": "12px",
-                "text-transform": "uppercase",
-                color: "var(--text-muted)",
-              }}
-            >
-              {list().length} notes
-            </p>
-            <ul style={{ "list-style": "none", margin: 0, padding: 0 }}>
-              <For each={list()}>
-                {(note) => (
-                  <li
-                    title={note.path}
-                    style={{
-                      padding: "8px 0",
-                      "border-bottom": "1px solid var(--border)",
-                      "font-size": "15px",
-                    }}
-                  >
-                    {note.name}
-                  </li>
-                )}
-              </For>
-            </ul>
-          </section>
-        )}
-      </Show>
-    </main>
+        <h1 style={{ "font-size": "28px", "font-weight": 600, margin: "0 0 16px" }}>FoxNotes</h1>
+        <button
+          type="button"
+          onClick={chooseVault}
+          style={{
+            "min-height": "40px",
+            padding: "0 16px",
+            "border-radius": "8px",
+            border: "none",
+            background: "var(--accent)",
+            color: "var(--accent-text)",
+            "font-size": "14px",
+            "font-weight": 500,
+            cursor: "pointer",
+          }}
+        >
+          {notes() ? "Open another vault" : "Open vault"}
+        </button>
+        <Show when={notes()}>
+          {(list) => (
+            <>
+              <p
+                style={{
+                  "font-family": "'JetBrains Mono', monospace",
+                  "font-size": "12px",
+                  "text-transform": "uppercase",
+                  color: "var(--text-muted)",
+                  margin: "24px 0 8px",
+                }}
+              >
+                {list().length} notes
+              </p>
+              <ul style={{ "list-style": "none", margin: 0, padding: 0 }}>
+                <For each={list()}>
+                  {(note) => (
+                    <li>
+                      <button
+                        type="button"
+                        title={note.path}
+                        aria-current={current() === note.path ? "page" : undefined}
+                        onClick={() => openNote(note.path)}
+                        style={{
+                          width: "100%",
+                          "min-height": "40px",
+                          padding: "8px",
+                          "text-align": "left",
+                          border: "none",
+                          "border-radius": "8px",
+                          background: current() === note.path ? "var(--surface-2)" : "transparent",
+                          color: "var(--text)",
+                          "font-size": "15px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {note.name}
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </>
+          )}
+        </Show>
+      </nav>
+      <main style={{ flex: 1, "min-width": 0, padding: "48px", "overflow-y": "auto" }}>
+        <Show when={error()}>
+          <p role="alert" style={{ color: "var(--text)", margin: "0 0 16px" }}>
+            {error()}
+          </p>
+        </Show>
+        <Show when={!current()}>
+          <p style={{ color: "var(--text-muted)" }}>
+            {notes() ? "Pick a note to start writing." : "Open a vault to see your notes."}
+          </p>
+        </Show>
+        <div ref={editorHost} style={{ "max-width": "720px", margin: "0 auto" }} />
+      </main>
+    </div>
   );
 }
