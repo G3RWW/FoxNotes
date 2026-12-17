@@ -1,0 +1,96 @@
+//! One interface to the vault, so the rest of the app never sees paths or Android URIs (TECH.md).
+//! `FsVault` is the desktop backend over `std::fs`; the Android Storage Access Framework
+//! backend comes later in build step 2.
+
+use crate::vault::{self, NoteEntry};
+use std::path::PathBuf;
+use std::time::UNIX_EPOCH;
+
+/// What the note index compares to decide whether a note changed, before reading it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NoteStat {
+    pub size: u64,
+    /// Last modified time in milliseconds since 1970.
+    pub modified_ms: u64,
+}
+
+pub trait VaultStorage: Send + Sync {
+    fn list_notes(&self) -> Result<Vec<NoteEntry>, String>;
+    fn read_note(&self, path: &str) -> Result<String, String>;
+    fn write_note(&self, path: &str, content: &str) -> Result<(), String>;
+    fn stat(&self, path: &str) -> Result<NoteStat, String>;
+}
+
+/// A vault on the local file system (Windows, and desktop in general).
+pub struct FsVault {
+    root: PathBuf,
+}
+
+impl FsVault {
+    pub fn new(root: impl Into<PathBuf>) -> Result<Self, String> {
+        let root = root.into();
+        if !root.is_dir() {
+            return Err(format!("not a directory: {}", root.display()));
+        }
+        Ok(Self { root })
+    }
+}
+
+impl VaultStorage for FsVault {
+    fn list_notes(&self) -> Result<Vec<NoteEntry>, String> {
+        vault::list_notes(&self.root)
+    }
+
+    fn read_note(&self, path: &str) -> Result<String, String> {
+        vault::read_note(&self.root, path)
+    }
+
+    fn write_note(&self, path: &str, content: &str) -> Result<(), String> {
+        vault::write_note(&self.root, path, content)
+    }
+
+    fn stat(&self, path: &str) -> Result<NoteStat, String> {
+        let meta =
+            std::fs::metadata(vault::resolve(&self.root, path)?).map_err(|e| e.to_string())?;
+        let modified_ms = meta
+            .modified()
+            .map_err(|e| e.to_string())?
+            .duration_since(UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_millis() as u64;
+        Ok(NoteStat {
+            size: meta.len(),
+            modified_ms,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn fs_vault_works_through_the_trait() {
+        let dir =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-storage", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join(".obsidian")).unwrap();
+        let store: Box<dyn VaultStorage> = Box::new(FsVault::new(&dir).unwrap());
+
+        store.write_note("Inbox.md", "hello").unwrap();
+        assert_eq!(store.read_note("Inbox.md").unwrap(), "hello");
+        assert_eq!(store.stat("Inbox.md").unwrap().size, 5);
+        assert!(store.stat("Inbox.md").unwrap().modified_ms > 0);
+        assert_eq!(store.list_notes().unwrap().len(), 1);
+        assert!(store.read_note(".obsidian/app.md").is_err());
+        assert!(store.stat("Missing.md").is_err());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_missing_folder_is_not_a_vault() {
+        assert!(FsVault::new(std::env::temp_dir().join("foxnotes-no-such-vault")).is_err());
+    }
+}
