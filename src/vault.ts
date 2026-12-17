@@ -1,0 +1,28 @@
+// The front end's only door to the vault: the Rust commands in src-tauri/src/commands.rs.
+// Tauri modules are imported on first use, so they stay out of the first load.
+
+export type NoteEntry = { path: string; name: string; size: number; modifiedMs: number };
+
+async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<T>(command, args);
+}
+
+/** Ask for a folder; returns null if the picker was cancelled. */
+export async function pickVaultFolder(): Promise<string | null> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const picked = await open({ directory: true, title: "Open a vault folder" });
+  return typeof picked === "string" ? picked : null;
+}
+
+export const openVault = (path: string) => call<NoteEntry[]>("open_vault", { path });
+export const listNotes = () => call<NoteEntry[]>("list_notes");
+export const readNote = (path: string) => call<string>("read_note", { path });
+export const writeNote = (path: string, content: string) =>
+  call<void>("write_note", { path, content });
+
+/** Desktop: run `onChange` when notes change outside FoxNotes. Returns a function that stops listening. */
+export async function onNotesChanged(onChange: (paths: string[]) => void): Promise<() => void> {
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<string[]>("notes-changed", (e) => onChange(e.payload));
+}
