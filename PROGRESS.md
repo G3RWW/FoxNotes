@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-16
+- Last updated: 2026-12-17
 
 ## Where things stand
 
@@ -25,18 +25,15 @@ What has been done, and what to do on the next launch. Read after [FEATURES.md](
 
 ## Next launch: do these in order
 
-1. **Prove the risky parts before building the app.** Make three small throwaway tests:
-   - A minimal Tauri app that draws with a pen and logs `pointerEvent.pressure`, run on the Windows 11 PC (Wacom with Windows Ink on) and on the Android device.
-   - Write a two-layer PSD from code and open it in Photoshop, Clip Studio Paint, Paint Tool SAI and Krita; check that layers, names and blend modes survive.
-   - Write a `.base` file from code and open it in Obsidian; check that the table view shows.
-   If a test fails, update FEATURES.md and the affected screens before going further.
-2. **Answer the open questions** in FEATURES.md that block code: how notes sync between devices, and where the encryption key is kept.
-3. **Start the app:** set up the Tauri project (Windows 11 and Android targets) with the core loop first: open a vault folder, list notes, edit and autosave Markdown, follow wikilinks. Move features to **Built** in FEATURES.md as they land.
-4. **Smaller design work, any time:**
+The owner chose on 2026-12-17 to skip separate feasibility tests. Pen pressure, PSD output and `.base` files are checked when those features are built; if one fails, update FEATURES.md and the affected screens then.
+
+1. **Answer the open questions** in FEATURES.md that block code: how notes sync between devices, and where the encryption key is kept.
+2. **Start the app:** set up the Tauri project (Windows 11 and Android targets) with the core loop first: open a vault folder, list notes, edit and autosave Markdown, follow wikilinks. Move features to **Built** in FEATURES.md as they land.
+3. **Smaller design work, any time:**
    - Phone and tablet screens still missing: table view, focus mode, split view, code/maths/table editing, import, property types, note icons.
    - Light-theme versions of the screens (the canvas shows Nature Fox dark; the Appearance screens show all four themes).
    - Pick the map tile source.
-   - Palm rejection and speed-based pressure are behaviour, to settle during the pen test.
+   - Palm rejection and speed-based pressure are behaviour, to settle when drawing is built.
 
 ## Checking the canvas layout
 

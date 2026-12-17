@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-16 (layouts checked by rendering every screen; next steps in PROGRESS.md)
+- Last updated: 2026-12-17 (feasibility tests skipped; see PROGRESS.md)
 
 Status key: **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -25,6 +25,7 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Database views saved as Obsidian Bases (`.base`), built from note frontmatter | Views open in Obsidian; board, gallery and calendar are FoxNotes extras that Obsidian shows as a table |
 | Raster pictures are never converted to vector; rotation only changes how they're shown | Owner requirement |
 | Copy Obsidian's ideas, never its code or look | Obsidian is proprietary |
+| No separate feasibility tests (pen pressure, PSD output, `.base` files); problems are found while building | Owner's choice (2026-12-17); start the app directly |
 
 ## Core
 
@@ -208,8 +209,8 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 
 ## Open questions
 
-- Confirm Clip Studio Paint and Paint Tool SAI import FoxNotes PSD layers correctly (test file).
-- Confirm pen pressure reaches the Tauri webview on the owner's Windows 11 PC and Android device (Wacom needs "Use Windows Ink" on).
+- Do Clip Studio Paint and Paint Tool SAI import FoxNotes PSD layers correctly? Find out when PSD export is built.
+- Does pen pressure reach the Tauri webview on the owner's Windows 11 PC and Android device (Wacom needs "Use Windows Ink" on)? Find out when drawing is built.
 - How notes sync between devices: a folder-sync tool (OneDrive, Dropbox, Syncthing) or FoxNotes' own sync.
 - Where the encryption key is kept, and what happens if it's lost.
 - Phone and tablet layouts still missing for: table view, focus mode, split view, code/maths/table editing, import, property types, icons.
