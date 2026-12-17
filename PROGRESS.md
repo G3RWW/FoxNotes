@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 3, chunk 6)
+- Last updated: 2026-12-17 (build step 3, chunk 7)
 
 ## Where things stand
 
@@ -138,6 +138,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Links to the renamed note are not updated yet (FEATURES: "Rename and update links"); that needs the link index from step 4.
 - Checks that pass: `cargo test` (11), clippy, rustfmt, Biome, `tsc`, Vitest (7), `vite build` (first JS 17.2 KB).
 
+## Done 2026-12-17, build step 3, chunk 7
+
+- The main Windows screen now follows the design canvas (`WinMain`): Doto "foxnotes" logo and a round New note button, the note list with an accent dot on the open note, vault name and note count at the foot (click it to open another vault), a top bar with the note's path and save state (saved, edited, saving), a 40px note title and 17px body text in a 720px column. Styles moved to `src/app.css` (tokens only).
+- Fonts are bundled with `@fontsource` (Inter and JetBrains Mono variable, Doto 900), because the CSP blocks Google Fonts. Each font file loads only when used.
+- Not yet from the canvas: the custom title bar with search (step 4), folder groups, tags, the word count and backlinks bar.
+- Checked: Biome, `tsc`, Vitest (7), `vite build` (first JS 17.2 KB, CSS 14.8 KB). In the browser pane with a mocked backend: opened a vault, opened a note, typed; one save went out and the status went from edited to saved. That check found and fixed a bug where the status stayed "edited".
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -151,7 +158,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
-3. **Editor loop.** Chunks 1–6 (open a vault, reopen it, edit with autosave, new note, reload on outside change, rename) are done. Next: the designed sidebar and editor chrome from the design canvas (read only the Windows editor artboards).
+3. **Editor loop.** Done on Windows: open and reopen a vault, edit with autosave, new note, reload on outside change, rename, and the designed main screen. Next: step 4, find and navigate (Ctrl P quick switcher first).
    - Note list, open, edit and autosave, and conflict detection before every save.
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
