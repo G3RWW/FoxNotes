@@ -47,9 +47,23 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 8. Heavier features
 9. Web build and release
 
-## Step 1: fresh project (not built yet)
+## Step 1, chunk 1: the front-end skeleton
 
-The first real entry will land here after build step 1. It will point to the Tauri config, the first Rust command, and the first Solid component, and connect them to chapters 4 to 6.
+**What was built:** a Solid 2 app with Vite 8, TypeScript 7, Biome and Vitest, all versions pinned as TECH.md says. The app shows a dark screen in Nature Fox colours. The Tauri shell comes in the next chunk.
+
+**Files:**
+
+- [`package.json`](../../package.json): the pinned versions and the scripts (`dev`, `build`, `lint`, `test`).
+- [`vite.config.ts`](../../vite.config.ts): the build. It loads the Solid plugin and nothing else.
+- [`tsconfig.json`](../../tsconfig.json): tells TypeScript that `.tsx` files use Solid's JSX.
+- [`biome.json`](../../biome.json): the formatter and linter. Checks `src/` only; the old scripts in `reference/` and `tools/` are not app code.
+- [`src/main.tsx`](../../src/main.tsx): finds the `#root` element and draws the app into it.
+- [`src/theme.ts`](../../src/theme.ts): the colour names from DESIGN.md, turned into CSS variables.
+
+**The one new idea:** a *reactive* framework. In Solid, a value that changes (a signal) updates only the parts of the screen that read it. Nothing is redrawn from scratch. This is why the performance budget in TECH.md is reachable.
+
+**Look at this file:** [`src/App.tsx`](../../src/App.tsx). It is the whole screen.
+
 
 ## Next
 
