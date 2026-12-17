@@ -79,7 +79,7 @@ CodeMirror splits into small parts so you load only what you need:
 
 The grammar for Markdown comes from `@lezer/markdown`. **Lezer** is the parser CodeMirror uses: it reads text and builds a tree of "this is a heading, this is a list item".
 
-TECH.md says not to use the usual `@codemirror/lang-markdown` package, because it drags in HTML, CSS and JavaScript parsers (about 170 KB when compressed) that notes do not need. Instead the project has its own small file. This is the real code from `reference/old-scaffold/markdown-lite.ts`:
+TECH.md says not to use the usual `@codemirror/lang-markdown` package, because it drags in HTML, CSS and JavaScript parsers (about 170 KB when compressed) that notes do not need. Instead the project has its own small file. This is the real code, now in [`src/editor/markdown-lite.ts`](../../src/editor/markdown-lite.ts):
 
 ```ts
 import { Language, LanguageSupport, defineLanguageFacet } from "@codemirror/language";

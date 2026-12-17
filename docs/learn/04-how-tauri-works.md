@@ -205,7 +205,7 @@ This matches the standard Tauri 2 layout. It is a picture of the plan, not of wh
 Tauri 2 builds for desktop (Windows) and mobile (Android) from the same code.
 
 - On Windows, the Rust program is the app's `.exe`.
-- On Android, the Rust code is compiled into a library, and a thin Android app loads it. The code reaches it through a function marked with `#[cfg_attr(mobile, tauri::mobile_entry_point)]`. That line is in the old scaffold (`reference/old-scaffold/vault-lib.rs`). It means "on mobile, start here".
+- On Android, the Rust code is compiled into a library, and a thin Android app loads it. The code reaches it through a function marked with `#[cfg_attr(mobile, tauri::mobile_entry_point)]`. That line is in [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs). It means "on mobile, start here".
 - Some plugins exist only on desktop (window-state, global-shortcut). TECH.md has a Windows and Android column.
 - Android has its own file rules (chapter 6, VaultStorage).
 
@@ -213,7 +213,7 @@ Building for Android needs extra tools (chapter 7) and is planned for the end of
 
 ## Try it
 
-Open `reference/old-scaffold/vault-lib.rs` in a text editor. Find:
+The old scaffold was removed once it was ported (build step 1). To see it, run `git show df0834b:reference/old-scaffold/vault-lib.rs` in the FoxNotes folder. Find:
 
 1. every line with `#[tauri::command]`. How many commands are there? (Three: `list_notes`, `read_note`, `write_note`.)
 2. the line with `generate_handler!`. Notice it lists the same three names.

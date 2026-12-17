@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 1, chunk 2)
+- Last updated: 2026-12-17 (build step 1, chunk 3)
 
 ## Where things stand
 
@@ -50,7 +50,7 @@ The build runs as `/loop /build-loop` on one PC at a time.
 
 - Leaving a PC: type `/handoff`. It stops the loop, pushes work in progress, and writes HANDOFF.md on the `handoff` branch.
 - On the other PC: open the FoxNotes folder and type `/pickup`. It pulls, claims the build, and starts the loop.
-- Commands live in `.claude/skills/`. Reusable old code is in `reference/old-scaffold/`.
+- Commands live in `.claude/skills/`. The old scaffold was ported in build step 1 and removed.
 
 ## Done 2026-12-17, build step 1, chunk 1
 
@@ -65,16 +65,23 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Placeholder app icon (an orange disc) in `src-tauri/icons/`; the real logo is an open DESIGN.md item.
 - Checks that pass: `tauri build --debug --no-bundle`, the app opens a visible FoxNotes window on Windows 11, `cargo test`, `cargo clippy`, Biome, tsc and Vitest.
 
+## Done 2026-12-17, build step 1, chunk 3
+
+- Ported the vault rules from the first scaffold into `src-tauri/src/vault.rs`: safe path resolution (no `..`, no hidden folders such as `.obsidian/`, only `.md`, no escaping the vault), note listing, and atomic save (temp file, flush to disk, rename).
+- Ported `markdown-lite.ts` to `src/editor/` with `@codemirror/language` 6.13.1 and `@lezer/markdown` 1.8.3 pinned; not loaded until the editor step.
+- Removed `reference/old-scaffold/`.
+- Checks that pass: `cargo test` (3 tests), `cargo clippy -D warnings`, `cargo fmt --check`, Biome, tsc, Vitest (3 tests), `vite build` (first JS 11.8 KB gzip).
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
 
-1. **Fresh project on the current stack.** Chunks 1 (front end) and 2 (Tauri shell) are done. Next: chunk 3, port the vault path rules, atomic save and their tests from `reference/old-scaffold/`.
+1. **Fresh project on the current stack.** Chunks 1–3 (front end, Tauri shell, ported vault code) are done. Left for step 1: the Android toolchain and running on the phone, which waits on the owner. The build moves on to step 2 meanwhile.
    - Re-create the scaffold on Tauri 2.13, Solid 2, Vite 8, TypeScript 7 and Biome.
    - Set up separate desktop and mobile capability files, `removeUnusedCommands`, a hidden-until-painted window, and the release profile.
    - Bring over the hardened vault code (path rules, atomic save, tests) and `markdown-lite.ts` from the old local scaffold.
    - Set up the Android toolchain (SDK 36, NDK) and run on the phone.
-2. **Vault core.**
+2. **Vault core.** Next chunk: the `VaultStorage` trait with the `std::fs` backend, wrapping `vault.rs`.
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
