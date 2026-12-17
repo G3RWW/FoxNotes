@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 1, chunk 3)
+- Last updated: 2026-12-17 (build step 2, chunk 1)
 
 ## Where things stand
 
@@ -72,6 +72,11 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Removed `reference/old-scaffold/`.
 - Checks that pass: `cargo test` (3 tests), `cargo clippy -D warnings`, `cargo fmt --check`, Biome, tsc, Vitest (3 tests), `vite build` (first JS 11.8 KB gzip).
 
+## Done 2026-12-17, build step 2, chunk 1
+
+- `src-tauri/src/storage.rs`: the `VaultStorage` trait (list, read, write, stat) and `FsVault`, the desktop backend over `vault.rs`. `stat` gives size and modified time for the cached index.
+- Checks that pass: `cargo test` (5 tests), `cargo clippy -D warnings`, `cargo fmt --check`.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -81,7 +86,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Set up separate desktop and mobile capability files, `removeUnusedCommands`, a hidden-until-painted window, and the release profile.
    - Bring over the hardened vault code (path rules, atomic save, tests) and `markdown-lite.ts` from the old local scaffold.
    - Set up the Android toolchain (SDK 36, NDK) and run on the phone.
-2. **Vault core.** Next chunk: the `VaultStorage` trait with the `std::fs` backend, wrapping `vault.rs`.
+2. **Vault core.** Chunk 1 (the `VaultStorage` trait and `FsVault`) is done. Next: the cached note index on desktop. The SAF speed test waits on the Android setup ("Waiting on owner").
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
