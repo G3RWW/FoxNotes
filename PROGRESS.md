@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 2, chunk 4)
+- Last updated: 2026-12-17 (build step 2, chunk 5)
 
 ## Where things stand
 
@@ -95,6 +95,12 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Saving into a folder that does not exist yet still fails; it comes with daily notes (step 5).
 - Checks that pass: `cargo test` (10 tests), `cargo clippy -D warnings`, `cargo fmt --check`.
 
+## Done 2026-12-17, build step 2, chunk 5
+
+- `open_vault` now starts the file watcher on desktop and sends a `notes-changed` event (the changed paths) to the front end, which should then call `list_notes`. Opening another vault stops the old watcher.
+- The front end does not listen yet; step 3 adds `core:event:allow-listen` and `allow-unlisten` to the desktop capability when it does.
+- Checks that pass: `cargo test` (10 tests), `cargo clippy -D warnings`, `cargo fmt --check`.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -104,11 +110,11 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Set up separate desktop and mobile capability files, `removeUnusedCommands`, a hidden-until-painted window, and the release profile.
    - Bring over the hardened vault code (path rules, atomic save, tests) and `markdown-lite.ts` from the old local scaffold.
    - Set up the Android toolchain (SDK 36, NDK) and run on the phone.
-2. **Vault core.** Chunks 1 (the `VaultStorage` trait and `FsVault`) and 2 (the cached note index) are done. Chunk 3 (the desktop file watcher) is done too. Chunk 4 (the vault commands) is done. Next: start the watcher when a vault opens and send a `notes-changed` event to the front end; then step 3. Re-check on resume and the SAF backend wait on the Android setup. The SAF speed test waits on the Android setup ("Waiting on owner").
+2. **Vault core.** Chunks 1 (the `VaultStorage` trait and `FsVault`) and 2 (the cached note index) are done. Chunk 3 (the desktop file watcher) is done too. Desktop part done (chunks 1–5: storage, index, watcher, commands, change events). Left for Android: the SAF backend, its speed test and re-check on resume ("Waiting on owner"). Re-check on resume and the SAF backend wait on the Android setup. The SAF speed test waits on the Android setup ("Waiting on owner").
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
-3. **Editor loop.**
+3. **Editor loop.** Next chunk: open a vault folder (dialog plugin) and show its notes in a list.
    - Note list, open, edit and autosave, and conflict detection before every save.
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
