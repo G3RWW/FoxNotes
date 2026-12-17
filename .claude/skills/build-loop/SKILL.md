@@ -16,7 +16,7 @@ Run from the root of a FoxNotes checkout. Each firing:
 
 3. **One chunk.** Do ONE small chunk of the next unfinished item in PROGRESS.md "Next launch: build plan, in order" (steps 1–9). Follow CLAUDE.md, TECH.md, FEATURES.md and DESIGN.md, read from `origin/main`.
    - If `HANDOFF.md` names a work-in-progress branch, continue on it. Otherwise work in a git worktree on a new branch off `origin/main` named `build/<step>-<short-name>`.
-   - Reuse `reference/old-scaffold/` (vault path rules, atomic save, tests; `markdown-lite.ts`) when building the fresh project. Never copy a whole old scaffold.
+   - The old scaffold is already ported (`src-tauri/src/vault.rs`, `src/editor/markdown-lite.ts`). Build on those; never copy a whole old scaffold back.
    - Routine code goes to `auto-model-router:router-sonnet` workers; hard parts (Android SAF, vault core, sync) to `auto-model-router:router-opus`. Verify their output yourself.
 
 4. **Merge.** When the chunk builds and passes Biome and Vitest / `cargo test`: commit, push, open a PR, and merge it into main (owner approved merging on 2026-12-17). Update PROGRESS.md with what is done and what is next in the same PR. Also add a short lesson to `docs/learn/10-build-log.md` in the same PR, for an owner who is a beginner: what was built, which files to look at, and the one new idea it teaches, in plain words. If the chunk changes something an earlier chapter in `docs/learn/` describes as planned, update that chapter too. Then clear the WIP branch from `HANDOFF.md` on the `handoff` branch.

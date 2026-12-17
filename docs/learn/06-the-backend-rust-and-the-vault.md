@@ -2,7 +2,7 @@
 
 **What you'll learn:** just enough Rust to read the code, then two real safety ideas from the old scaffold: path rules (a note can never escape the vault) and atomic save (a crash never corrupts a note). Also why storage sits behind a `VaultStorage` idea.
 
-The code here is quoted from `reference/old-scaffold/vault-lib.rs`. That file is old code kept for reuse. Build step 1 ports it into the new project (see PROGRESS.md and the README next to it), so the final code may look a bit different.
+The code here is quoted from the first scaffold. Build step 1 ported it into [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs), which differs a little: it lists folders with the standard library instead of `walkdir`, flushes the temp file to disk before the rename, and has no Tauri commands yet (they come with step 2).
 
 ## Rust basics, only what we need
 
@@ -149,7 +149,7 @@ The last one is a thoughtful edge case: `notes..v2.md` has two dots in the file 
 
 ### Try it
 
-Read the test `path_rules` in `reference/old-scaffold/vault-lib.rs`. For each line, say before looking at the answer whether it should pass (`is_ok`) or fail (`is_err`) and why.
+Read the test `path_rules` in [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs). For each line, say before looking at the answer whether it should pass (`is_ok`) or fail (`is_err`) and why.
 
 ## Atomic save: never lose a note
 
