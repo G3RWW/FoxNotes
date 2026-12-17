@@ -19,7 +19,7 @@ Run from the root of a FoxNotes checkout. Each firing:
    - Reuse `reference/old-scaffold/` (vault path rules, atomic save, tests; `markdown-lite.ts`) when building the fresh project. Never copy a whole old scaffold.
    - Routine code goes to `auto-model-router:router-sonnet` workers; hard parts (Android SAF, vault core, sync) to `auto-model-router:router-opus`. Verify their output yourself.
 
-4. **Merge.** When the chunk builds and passes Biome and Vitest / `cargo test`: commit, push, open a PR, and merge it into main (owner approved merging on 2026-12-17). Update PROGRESS.md with what is done and what is next in the same PR. Then clear the WIP branch from `HANDOFF.md` on the `handoff` branch.
+4. **Merge.** When the chunk builds and passes Biome and Vitest / `cargo test`: commit, push, open a PR, and merge it into main (owner approved merging on 2026-12-17). Update PROGRESS.md with what is done and what is next in the same PR. Also add a short lesson to `docs/learn/10-build-log.md` in the same PR, for an owner who is a beginner: what was built, which files to look at, and the one new idea it teaches, in plain words. If the chunk changes something an earlier chapter in `docs/learn/` describes as planned, update that chapter too. Then clear the WIP branch from `HANDOFF.md` on the `handoff` branch.
 
 5. **Owner-only work.** Anything only the owner can do (installing the Android SDK/NDK or accepting licenses, connecting a phone, signing keys, the open decisions in FEATURES.md such as reading `.obsidian` or the sync method): record it under "Waiting on owner" in PROGRESS.md and move on to work that does not need it. If nothing is left that does not need it, stop the loop and report.
 
