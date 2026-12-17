@@ -131,6 +131,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/watcher.rs`](../../src-tauri/src/watcher.rs), the test `note_paths_follow_the_vault_rules`: each line is one rule for what gets reported.
 
+## Step 2, chunk 4: commands the screen can call
+
+**What was built:** four *commands*: open a vault folder, list its notes, read a note, save a note. They are the only way the screen part of FoxNotes (JavaScript) can ask the Rust part to touch your files.
+
+**Files:**
+
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): the commands and `OpenVault`, which remembers the open vault.
+- [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs): `generate_handler!` lists the four commands.
+
+**The one new idea:** *shared state behind a lock.* Two commands can arrive at the same moment. `OpenVault` keeps the open vault inside a `Mutex`, a lock that lets only one command use it at a time, so a save and a listing never trip over each other.
+
+**Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs). Each `#[tauri::command]` function is one line long; the real work is in `OpenVault` above them, which is why the test can run without opening the app.
+
 ## Next
 
 Back to the [course start](README.md).
