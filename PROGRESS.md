@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 2, chunk 3)
+- Last updated: 2026-12-17 (build step 2, chunk 4)
 
 ## Where things stand
 
@@ -89,6 +89,12 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - `src-tauri/src/watcher.rs` (desktop only): watches the vault with `notify-debouncer-full` 0.8 (300 ms debounce) and reports the changed notes as vault paths. Hidden folders such as `.obsidian/`, FoxNotes' temp files and non-`.md` files are never reported. Not built for Android.
 - Checks that pass: `cargo test` (9 tests, one watches a real temp vault), `cargo clippy -D warnings`, `cargo fmt --check`.
 
+## Done 2026-12-17, build step 2, chunk 4
+
+- `src-tauri/src/commands.rs`: Tauri commands `open_vault`, `list_notes`, `read_note`, `write_note` over `OpenVault`, which holds the open vault and its index. The index is cached per vault in the app's data folder; `list_notes` refreshes it first.
+- Saving into a folder that does not exist yet still fails; it comes with daily notes (step 5).
+- Checks that pass: `cargo test` (10 tests), `cargo clippy -D warnings`, `cargo fmt --check`.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -98,7 +104,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Set up separate desktop and mobile capability files, `removeUnusedCommands`, a hidden-until-painted window, and the release profile.
    - Bring over the hardened vault code (path rules, atomic save, tests) and `markdown-lite.ts` from the old local scaffold.
    - Set up the Android toolchain (SDK 36, NDK) and run on the phone.
-2. **Vault core.** Chunks 1 (the `VaultStorage` trait and `FsVault`) and 2 (the cached note index) are done. Chunk 3 (the desktop file watcher) is done too. Next: Tauri commands that open a vault folder, list its notes from the index, and read and save a note, so step 3 can show them. Re-check on resume and the SAF backend wait on the Android setup. The SAF speed test waits on the Android setup ("Waiting on owner").
+2. **Vault core.** Chunks 1 (the `VaultStorage` trait and `FsVault`) and 2 (the cached note index) are done. Chunk 3 (the desktop file watcher) is done too. Chunk 4 (the vault commands) is done. Next: start the watcher when a vault opens and send a `notes-changed` event to the front end; then step 3. Re-check on resume and the SAF backend wait on the Android setup. The SAF speed test waits on the Android setup ("Waiting on owner").
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.

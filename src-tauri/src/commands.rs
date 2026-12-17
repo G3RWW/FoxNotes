@@ -1,0 +1,129 @@
+//! The commands the front end calls. Thin wrappers over `OpenVault`, which holds the open
+//! vault and its cached index, so the logic is testable without a running app.
+
+use crate::index::NoteIndex;
+use crate::storage::{FsVault, VaultStorage};
+use crate::vault::NoteEntry;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::{Manager, State};
+
+struct Session {
+    store: Box<dyn VaultStorage>,
+    index: NoteIndex,
+    /// Where the index is cached, in the app's own data folder.
+    cache: PathBuf,
+}
+
+#[derive(Default)]
+pub struct OpenVault(Mutex<Option<Session>>);
+
+impl OpenVault {
+    /// Open the folder at `root` as the vault, using the index cached under `cache_dir`.
+    pub fn open(&self, root: &Path, cache_dir: &Path) -> Result<Vec<NoteEntry>, String> {
+        let id = blake3::hash(root.to_string_lossy().as_bytes()).to_hex();
+        let cache = cache_dir.join(format!("index-{}.json", &id[..16]));
+        let session = Session {
+            store: Box::new(FsVault::new(root)?),
+            index: NoteIndex::load(&cache),
+            cache,
+        };
+        *self.0.lock().map_err(|e| e.to_string())? = Some(session);
+        self.list()
+    }
+
+    /// Bring the index up to date (cheap when nothing changed) and return every note.
+    pub fn list(&self) -> Result<Vec<NoteEntry>, String> {
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            // The cache only saves time on the next launch; failing to write it is not an error.
+            let _ = s.index.save(&s.cache);
+            Ok(s.index
+                .notes
+                .iter()
+                .map(|(path, n)| NoteEntry {
+                    path: path.clone(),
+                    name: n.name.clone(),
+                    size: n.size,
+                    modified_ms: n.modified_ms,
+                })
+                .collect())
+        })
+    }
+
+    pub fn read(&self, path: &str) -> Result<String, String> {
+        self.with(|s| s.store.read_note(path))
+    }
+
+    pub fn write(&self, path: &str, content: &str) -> Result<(), String> {
+        self.with(|s| s.store.write_note(path, content))
+    }
+
+    fn with<T>(&self, f: impl FnOnce(&mut Session) -> Result<T, String>) -> Result<T, String> {
+        let mut guard = self.0.lock().map_err(|e| e.to_string())?;
+        f(guard.as_mut().ok_or("no vault is open")?)
+    }
+}
+
+#[tauri::command]
+pub fn open_vault(
+    app: tauri::AppHandle,
+    state: State<OpenVault>,
+    path: String,
+) -> Result<Vec<NoteEntry>, String> {
+    let cache_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    state.open(Path::new(&path), &cache_dir)
+}
+
+#[tauri::command]
+pub fn list_notes(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
+    state.list()
+}
+
+#[tauri::command]
+pub fn read_note(state: State<OpenVault>, path: String) -> Result<String, String> {
+    state.read(&path)
+}
+
+#[tauri::command]
+pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Result<(), String> {
+    state.write(&path, &content)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn open_list_read_write() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-commands", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (vault, data) = (base.join("vault"), base.join("data"));
+        fs::create_dir_all(vault.join(".obsidian")).unwrap();
+        fs::create_dir_all(vault.join("Projects")).unwrap();
+        fs::write(vault.join("a.md"), "one").unwrap();
+
+        let open = OpenVault::default();
+        assert!(open.list().is_err(), "nothing is open yet");
+        let notes = open.open(&vault, &data).unwrap();
+        assert_eq!(
+            notes.iter().map(|n| n.path.as_str()).collect::<Vec<_>>(),
+            ["a.md"]
+        );
+
+        open.write("Projects/b.md", "two").unwrap();
+        assert_eq!(open.read("Projects/b.md").unwrap(), "two");
+        assert_eq!(open.list().unwrap().len(), 2);
+        assert!(open.write(".obsidian/x.md", "no").is_err());
+        assert_eq!(
+            fs::read_dir(&data).unwrap().count(),
+            1,
+            "one cached index file"
+        );
+        assert!(!vault.join("index.json").exists());
+
+        let _ = fs::remove_dir_all(&base);
+    }
+}
