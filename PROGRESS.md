@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 3, chunk 1)
+- Last updated: 2026-12-17 (build step 3, chunk 2)
 
 ## Where things stand
 
@@ -108,6 +108,11 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - `.gitattributes` makes every checkout use LF. Before, `core.autocrlf` gave this PC CRLF files that Biome rejected. An old checkout picks it up file by file; `git add --renormalize .` shows nothing changes in the repo.
 - Checked: Biome, `tsc`, Vitest (3), `vite build` (first JS 16.2 KB gzip, budget 50 KB), debug app build; the app starts and shows its window. Clicking through the picker was not tested by hand.
 
+## Done 2026-12-17, build step 3, chunk 2
+
+- FoxNotes remembers the last vault (`tauri-plugin-store` 2.5.1, used from Rust only, so no front-end permission) in `settings.json` in the app data folder, and reopens it at start. If the folder is gone, the Open vault button shows instead; the designed "vault missing" screen comes with the vault switcher.
+- Checked: `cargo test` (10), clippy, rustfmt, Biome, `tsc`, Vitest (3), `vite build` (first JS 16.2 KB gzip), debug app build. Tested for real: with a seeded `lastVault`, the app reopened that vault at start and wrote its index.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -121,7 +126,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
-3. **Editor loop.** Chunk 1 (open a vault, list its notes) is done. Next: remember the last vault (`store` plugin) and reopen it at start, then the CodeMirror editor with autosave.
+3. **Editor loop.** Chunks 1 (open a vault, list its notes) and 2 (reopen the last vault) are done. Next: click a note to open it in a lazy-loaded CodeMirror editor with `markdown-lite`, then autosave.
    - Note list, open, edit and autosave, and conflict detection before every save.
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
