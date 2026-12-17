@@ -19,6 +19,7 @@ pub fn run() {
             commands::last_vault,
             commands::list_notes,
             commands::read_note,
+            commands::create_note,
             commands::write_note,
         ])
         .run(tauri::generate_context!())

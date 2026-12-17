@@ -69,6 +69,25 @@ impl OpenVault {
         self.with(|s| s.store.write_note(path, content))
     }
 
+    /// Create an empty note at the vault root as `Untitled.md`, `Untitled 1.md`, ... (like
+    /// Obsidian) and return its path. Never overwrites: the first name not in use wins.
+    pub fn create(&self) -> Result<String, String> {
+        self.with(|s| {
+            let path = (0..)
+                .map(|i| {
+                    if i == 0 {
+                        "Untitled.md".to_owned()
+                    } else {
+                        format!("Untitled {i}.md")
+                    }
+                })
+                .find(|p| s.store.stat(p).is_err())
+                .ok_or("no free name")?;
+            s.store.write_note(&path, "")?;
+            Ok(path)
+        })
+    }
+
     fn with<T>(&self, f: impl FnOnce(&mut Session) -> Result<T, String>) -> Result<T, String> {
         let mut guard = self.0.lock().map_err(|e| e.to_string())?;
         f(guard.as_mut().ok_or("no vault is open")?)
@@ -122,6 +141,11 @@ pub fn read_note(state: State<OpenVault>, path: String) -> Result<String, String
 }
 
 #[tauri::command]
+pub fn create_note(state: State<OpenVault>) -> Result<String, String> {
+    state.create()
+}
+
+#[tauri::command]
 pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Result<(), String> {
     state.write(&path, &content)
 }
@@ -153,6 +177,15 @@ mod tests {
         assert_eq!(open.read("Projects/b.md").unwrap(), "two");
         assert_eq!(open.list().unwrap().len(), 2);
         assert!(open.write(".obsidian/x.md", "no").is_err());
+
+        fs::write(vault.join("Untitled.md"), "keep").unwrap();
+        assert_eq!(open.create().unwrap(), "Untitled 1.md");
+        assert_eq!(open.create().unwrap(), "Untitled 2.md");
+        assert_eq!(
+            open.read("Untitled.md").unwrap(),
+            "keep",
+            "never overwrites"
+        );
         assert_eq!(
             fs::read_dir(&data).unwrap().count(),
             1,

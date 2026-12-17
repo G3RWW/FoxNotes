@@ -196,6 +196,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/editor/autosave.test.ts`](../../src/editor/autosave.test.ts). The third test proves that if saving fails, what you typed is kept and saved on the next try.
 
+## Step 3, chunk 4: a new note
+
+**What was built:** a "New note" button. It makes an empty note called Untitled and opens it so you can start typing.
+
+**Files:**
+
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `create` picks the first free name.
+
+**The one new idea:** *never overwrite.* Before creating `Untitled.md`, FoxNotes checks whether it already exists, and tries `Untitled 1.md`, `Untitled 2.md` and so on until a name is free. The test writes a note called Untitled first and checks it is still there afterwards.
+
+**Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the `create` function. `(0..)` counts up forever and `.find(...)` stops at the first free name.
+
 ## Next
 
 Back to the [course start](README.md).
