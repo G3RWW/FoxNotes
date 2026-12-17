@@ -15,6 +15,7 @@ export async function pickVaultFolder(): Promise<string | null> {
   return typeof picked === "string" ? picked : null;
 }
 
+export const lastVault = () => call<string | null>("last_vault");
 export const openVault = (path: string) => call<NoteEntry[]>("open_vault", { path });
 export const listNotes = () => call<NoteEntry[]>("list_notes");
 export const readNote = (path: string) => call<string>("read_note", { path });

@@ -7,6 +7,11 @@ use crate::vault::NoteEntry;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{Manager, State};
+use tauri_plugin_store::StoreExt;
+
+/// FoxNotes' own settings file, in the app data folder (never the vault).
+const SETTINGS: &str = "settings.json";
+const LAST_VAULT: &str = "lastVault";
 
 struct Session {
     store: Box<dyn VaultStorage>,
@@ -92,7 +97,18 @@ pub fn open_vault(
             .lock()
             .map_err(|e| e.to_string())? = Some(watcher);
     }
+    // Remembering the vault is a convenience; failing to save it must not fail the open.
+    if let Ok(store) = app.store(SETTINGS) {
+        store.set(LAST_VAULT, path);
+    }
     Ok(notes)
+}
+
+/// The vault opened last time, if any, so the app can reopen it at start.
+#[tauri::command]
+pub fn last_vault(app: tauri::AppHandle) -> Option<String> {
+    let value = app.store(SETTINGS).ok()?.get(LAST_VAULT)?;
+    value.as_str().map(str::to_owned)
 }
 
 #[tauri::command]
