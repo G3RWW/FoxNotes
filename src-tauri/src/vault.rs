@@ -1,5 +1,5 @@
 //! Vault file rules: which paths FoxNotes may touch, listing notes, and atomic save.
-//! Ported from the first scaffold (reference/old-scaffold/vault-lib.rs).
+//! Ported from the first scaffold.
 //! Step 2 puts these behind the `VaultStorage` trait (std::fs on Windows, SAF on Android).
 
 use std::ffi::OsStr;
@@ -7,7 +7,8 @@ use std::fs;
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct NoteEntry {
     /// Vault-relative path with `/` separators, e.g. `Projects/Roadmap.md`.
     pub path: String,
