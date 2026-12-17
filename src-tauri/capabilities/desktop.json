@@ -4,5 +4,10 @@
   "description": "Permissions for the Windows app",
   "platforms": ["windows", "macOS", "linux"],
   "windows": ["main"],
-  "permissions": ["core:window:allow-show"]
+  "permissions": [
+    "core:window:allow-show",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "dialog:allow-open"
+  ]
 }

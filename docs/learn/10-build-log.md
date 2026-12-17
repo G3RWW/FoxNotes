@@ -156,6 +156,20 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the `open_vault` function and its `emit("notes-changed", ...)` line.
 
+## Step 3, chunk 1: the first thing you can click
+
+**What was built:** an "Open vault" button. It asks Windows for a folder, opens it as the vault and lists every note. If you change notes in Obsidian while FoxNotes is open, the list updates by itself.
+
+**Files:**
+
+- [`src/vault.ts`](../../src/vault.ts): the screen's side of the commands from step 2.
+- [`src/App.tsx`](../../src/App.tsx): the button and the list.
+- [`src-tauri/capabilities/desktop.json`](../../src-tauri/capabilities/desktop.json): what the screen is allowed to ask for.
+
+**The one new idea:** *permissions.* The screen can only do what the capability file allows: show the window, listen for events, open the folder picker. Anything not listed is refused, even if someone sneaks code into the page.
+
+**Look at this file:** [`src/vault.ts`](../../src/vault.ts). Each function is one command, and `await import(...)` loads Tauri's code only when it is first needed, which keeps start-up fast.
+
 ## Next
 
 Back to the [course start](README.md).

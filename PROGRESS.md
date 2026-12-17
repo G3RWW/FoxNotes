@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 2, chunk 5)
+- Last updated: 2026-12-17 (build step 3, chunk 1)
 
 ## Where things stand
 
@@ -101,6 +101,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - The front end does not listen yet; step 3 adds `core:event:allow-listen` and `allow-unlisten` to the desktop capability when it does.
 - Checks that pass: `cargo test` (10 tests), `cargo clippy -D warnings`, `cargo fmt --check`.
 
+## Done 2026-12-17, build step 3, chunk 1
+
+- Open a vault on Windows: an "Open vault" button opens the folder picker (`tauri-plugin-dialog` 2.9.0), then the notes show as a plain list with a count. The list refreshes on `notes-changed`. `src/vault.ts` is the front end's only door to the Rust commands; Tauri modules load on first use.
+- Desktop capability now allows `dialog:allow-open`, `core:event:allow-listen` and `allow-unlisten`.
+- `.gitattributes` makes every checkout use LF. Before, `core.autocrlf` gave this PC CRLF files that Biome rejected. An old checkout picks it up file by file; `git add --renormalize .` shows nothing changes in the repo.
+- Checked: Biome, `tsc`, Vitest (3), `vite build` (first JS 16.2 KB gzip, budget 50 KB), debug app build; the app starts and shows its window. Clicking through the picker was not tested by hand.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -114,7 +121,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
-3. **Editor loop.** Next chunk: open a vault folder (dialog plugin) and show its notes in a list.
+3. **Editor loop.** Chunk 1 (open a vault, list its notes) is done. Next: remember the last vault (`store` plugin) and reopen it at start, then the CodeMirror editor with autosave.
    - Note list, open, edit and autosave, and conflict detection before every save.
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
