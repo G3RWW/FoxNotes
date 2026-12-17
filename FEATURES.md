@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-16 (layouts checked by rendering every screen; next steps in PROGRESS.md)
+- Last updated: 2026-12-17 (added first-launch tutorial, automatic note dates, Journal and device calendar)
 
 Status key: **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -25,6 +25,9 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Database views saved as Obsidian Bases (`.base`), built from note frontmatter | Views open in Obsidian; board, gallery and calendar are FoxNotes extras that Obsidian shows as a table |
 | Raster pictures are never converted to vector; rotation only changes how they're shown | Owner requirement |
 | Copy Obsidian's ideas, never its code or look | Obsidian is proprietary |
+| Every note records `created` and `updated` in its frontmatter, written in the same save as the text; old notes are never bulk-edited without a preview and undo | Obsidian has no reliable created/edited dates; file times are reset by sync tools |
+| The first-launch tutorial practises on an in-memory sample note that is never saved unless the owner taps "Keep this note" | Learning must not touch the vault |
+| Device calendar events are read-only and never copied into the vault; only a "Meeting note" the owner creates is saved | Keep the vault plain notes; no calendar sync to manage |
 
 ## Core
 
@@ -33,6 +36,7 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Open a vault folder, read and write `.md` directly | Designed |
 | Wikilinks, embeds, frontmatter, tags kept intact | Designed |
 | Launch animation, onboarding / vault picker | Designed |
+| First-launch tutorial: hands-on 5-step tour (link, @, properties, undo, find), skippable, replay from Settings | Designed (Windows, Android phone, web) |
 | Vault switcher, vault missing, folder access lost and regrant | Designed |
 | Start page, note list, folders | Designed |
 | New note, daily note | Designed |
@@ -159,6 +163,9 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | Checklists collected across notes into a Today view, with due dates | Designed (Windows, Android phone) |
 | Reminders and notifications for tasks and daily notes | Designed (Windows, Android phone) |
 | Natural-language dates in text ("next Monday" becomes a date property) | Designed (Windows, Android phone) |
+| Created and edited dates recorded automatically in every note (`created`, `updated`), shown under the title, Settings › Dates | Designed (Windows, Android phone) |
+| Journal: diary feed of daily notes, week strip, quick-add timestamped line, On this day, yesterday/tomorrow, optional mood | Designed (Windows, Android phone, web) |
+| Device calendar events on calendar days (read-only) with "Meeting note" | Designed (Windows, Android phone); build after the core app |
 
 ## Files and attachments
 
@@ -214,3 +221,5 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 - Where the encryption key is kept, and what happens if it's lost.
 - Phone and tablet layouts still missing for: table view, focus mode, split view, code/maths/table editing, import, property types, icons.
 - Where map tiles come from (needs internet; which provider), and whether places can be picked offline.
+- Whether Journal gets its own slot in the Android bottom bar (today NOTES · TAGS · VAULT), or stays reached from Home and Today.
+- Plans for the newest features: [docs/dates-journal-calendar.md](docs/dates-journal-calendar.md) and [docs/obsidian-compatibility.md](docs/obsidian-compatibility.md).
