@@ -1,5 +1,12 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
-import { listNotes, type NoteEntry, onNotesChanged, openVault, pickVaultFolder } from "./vault";
+import {
+  lastVault,
+  listNotes,
+  type NoteEntry,
+  onNotesChanged,
+  openVault,
+  pickVaultFolder,
+} from "./vault";
 
 // Step 3, chunk 1: pick a vault folder and list its notes. The sidebar and editor from the
 // design canvas replace this plain list in the next chunks.
@@ -9,16 +16,27 @@ export function App() {
   let stopWatching: (() => void) | undefined;
   onCleanup(() => stopWatching?.());
 
+  async function open(folder: string) {
+    setNotes(await openVault(folder));
+    stopWatching ??= await onNotesChanged(async () => setNotes(await listNotes()));
+  }
+
   async function chooseVault() {
     setError("");
     try {
       const folder = await pickVaultFolder();
-      if (!folder) return;
-      setNotes(await openVault(folder));
-      stopWatching ??= await onNotesChanged(async () => setNotes(await listNotes()));
+      if (folder) await open(folder);
     } catch (e) {
       setError(String(e));
     }
+  }
+
+  // Reopen last session's vault. If it moved or was deleted, just show the button.
+  // shortcut: no "vault missing" screen yet; the designed one comes with the vault switcher.
+  if ("__TAURI_INTERNALS__" in window) {
+    lastVault()
+      .then((folder) => (folder ? open(folder) : undefined))
+      .catch(() => {});
   }
 
   return (

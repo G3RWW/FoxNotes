@@ -9,12 +9,14 @@ pub mod watcher;
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_store::Builder::new().build())
         .manage(commands::OpenVault::default());
     #[cfg(desktop)]
     let builder = builder.manage(commands::Watching::default());
     builder
         .invoke_handler(tauri::generate_handler![
             commands::open_vault,
+            commands::last_vault,
             commands::list_notes,
             commands::read_note,
             commands::write_note,
