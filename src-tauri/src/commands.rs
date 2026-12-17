@@ -18,6 +18,11 @@ struct Session {
 #[derive(Default)]
 pub struct OpenVault(Mutex<Option<Session>>);
 
+/// The open vault's file watcher; replacing it stops the old one.
+#[cfg(desktop)]
+#[derive(Default)]
+pub struct Watching(Mutex<Option<crate::watcher::VaultWatcher>>);
+
 impl OpenVault {
     /// Open the folder at `root` as the vault, using the index cached under `cache_dir`.
     pub fn open(&self, root: &Path, cache_dir: &Path) -> Result<Vec<NoteEntry>, String> {
@@ -72,7 +77,22 @@ pub fn open_vault(
     path: String,
 ) -> Result<Vec<NoteEntry>, String> {
     let cache_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    state.open(Path::new(&path), &cache_dir)
+    let notes = state.open(Path::new(&path), &cache_dir)?;
+    // Desktop: tell the front end which notes changed outside FoxNotes; it then calls list_notes.
+    // Android has no watcher and re-checks on resume instead.
+    #[cfg(desktop)]
+    {
+        use tauri::Emitter;
+        let emitter = app.clone();
+        let watcher = crate::watcher::watch_vault(&path, move |paths| {
+            let _ = emitter.emit("notes-changed", paths);
+        })?;
+        *app.state::<Watching>()
+            .0
+            .lock()
+            .map_err(|e| e.to_string())? = Some(watcher);
+    }
+    Ok(notes)
 }
 
 #[tauri::command]

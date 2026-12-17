@@ -144,6 +144,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs). Each `#[tauri::command]` function is one line long; the real work is in `OpenVault` above them, which is why the test can run without opening the app.
 
+## Step 2, chunk 5: telling the screen about changes
+
+**What was built:** when you open a vault on the PC, FoxNotes starts watching it. When a note changes outside the app, the Rust part sends the screen a message called `notes-changed` with the notes that changed.
+
+**Files:**
+
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `open_vault` starts the watcher; `Watching` keeps it alive.
+
+**The one new idea:** *events go the other way.* A command is the screen asking Rust for something. An event is Rust telling the screen something without being asked. Together they make a two-way conversation.
+
+**Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the `open_vault` function and its `emit("notes-changed", ...)` line.
+
 ## Next
 
 Back to the [course start](README.md).
