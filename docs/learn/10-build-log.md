@@ -247,6 +247,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/app.css`](../../src/app.css). Find `.note-link[aria-current="page"]`: the open note gets its look from the same attribute that tells screen readers which note is open.
 
+## Step 4, chunk 1: jump to any note
+
+**What was built:** press Ctrl P, type a few letters of a note's name, press Enter. Typos and words in the wrong order still find it.
+
+**Files:**
+
+- [`src/switcher/rank.ts`](../../src/switcher/rank.ts): which notes match, best first.
+- [`src/switcher/Switcher.tsx`](../../src/switcher/Switcher.tsx): the pop-up and its keys.
+
+**The one new idea:** *fuzzy matching.* Instead of an exact search, a small library (uFuzzy) scores how well your letters fit each name, allowing one slip per word. It is only loaded the first time you press Ctrl P.
+
+**Look at this file:** [`src/switcher/rank.test.ts`](../../src/switcher/rank.test.ts): "roadmpa" still finds "FoxNotes roadmap".
+
 ## Next
 
 Back to the [course start](README.md).
