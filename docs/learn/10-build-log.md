@@ -183,6 +183,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the `last_vault` function: three lines that read one saved value.
 
+## Step 3, chunk 3: writing
+
+**What was built:** click a note and you can type in it. FoxNotes saves half a second after you stop typing, when you switch notes, and when you close the window.
+
+**Files:**
+
+- [`src/editor/editor.ts`](../../src/editor/editor.ts): the editor (CodeMirror) set up for Markdown.
+- [`src/editor/autosave.ts`](../../src/editor/autosave.ts): when to save; its test file shows each rule.
+
+**The one new idea:** *lazy loading.* The editor is big (about 100 KB). FoxNotes starts without it and fetches it the first time you open a note, so the window appears fast. Look for `import("./editor/editor")` in `App.tsx`.
+
+**Look at this file:** [`src/editor/autosave.test.ts`](../../src/editor/autosave.test.ts). The third test proves that if saving fails, what you typed is kept and saved on the next try.
+
 ## Next
 
 Back to the [course start](README.md).
