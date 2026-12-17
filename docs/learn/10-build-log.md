@@ -208,6 +208,20 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the `create` function. `(0..)` counts up forever and `.find(...)` stops at the first free name.
 
+## Step 3, chunk 5: keeping up with Obsidian
+
+**What was built:** if you edit the open note in Obsidian, FoxNotes shows the new text within a moment.
+
+**Files:**
+
+- [`src/App.tsx`](../../src/App.tsx): `reloadOpenNote` decides whether to reload.
+- [`src/editor/editor.ts`](../../src/editor/editor.ts): `replaceText` swaps in the new text.
+- [`src/editor/autosave.ts`](../../src/editor/autosave.ts): `busy()` says whether FoxNotes still has typing to save.
+
+**The one new idea:** *a race.* Your save and the "file changed" message can arrive in either order. If FoxNotes reloaded while your newest words were still being saved, it could put older text back on screen. So it only reloads when nothing of yours is waiting or being saved.
+
+**Look at this file:** [`src/editor/autosave.test.ts`](../../src/editor/autosave.test.ts), the test "is busy while text waits or a save runs".
+
 ## Next
 
 Back to the [course start](README.md).

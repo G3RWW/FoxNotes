@@ -6,6 +6,8 @@ export type Autosave = {
   changed(text: string): void;
   /** Save now if anything is waiting. Resolves to false if the save failed. */
   flush(): Promise<boolean>;
+  /** True while typing waits to be saved or a save is running. */
+  busy(): boolean;
 };
 
 export function createAutosave(
@@ -15,12 +17,14 @@ export function createAutosave(
 ): Autosave {
   let pending: string | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let saving = 0;
 
   async function flush() {
     clearTimeout(timer);
     if (pending === null) return true;
     const text = pending;
     pending = null;
+    saving++;
     try {
       await save(text);
       return true;
@@ -29,6 +33,8 @@ export function createAutosave(
       pending ??= text;
       onError(e);
       return false;
+    } finally {
+      saving--;
     }
   }
 
@@ -39,5 +45,6 @@ export function createAutosave(
       timer = setTimeout(flush, delayMs);
     },
     flush,
+    busy: () => pending !== null || saving > 0,
   };
 }

@@ -2,6 +2,7 @@
 // time a note opens, so none of this is in the first load (TECH.md budget: < 120 KB gzip).
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { Annotation } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { markdown } from "./markdown-lite";
@@ -29,6 +30,20 @@ const theme = EditorView.theme(
   { dark: true },
 );
 
+// Marks text loaded from disk, so it is not saved straight back.
+const fromDisk = Annotation.define<boolean>();
+
+/** Replace the whole text with the note as it is on disk, keeping the cursor where it can. */
+export function replaceText(view: EditorView, text: string) {
+  if (view.state.doc.toString() === text) return;
+  const head = Math.min(view.state.selection.main.head, text.length);
+  view.dispatch({
+    changes: { from: 0, to: view.state.doc.length, insert: text },
+    selection: { anchor: head },
+    annotations: fromDisk.of(true),
+  });
+}
+
 export function createEditor(parent: HTMLElement, doc: string, onChange: (text: string) => void) {
   return new EditorView({
     parent,
@@ -42,7 +57,9 @@ export function createEditor(parent: HTMLElement, doc: string, onChange: (text: 
       EditorView.contentAttributes.of({ "aria-label": "Note text" }),
       theme,
       EditorView.updateListener.of((u) => {
-        if (u.docChanged) onChange(u.state.doc.toString());
+        if (u.docChanged && !u.transactions.some((t) => t.annotation(fromDisk))) {
+          onChange(u.state.doc.toString());
+        }
       }),
     ],
   });
