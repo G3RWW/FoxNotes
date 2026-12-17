@@ -7,8 +7,10 @@ pub mod watcher;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .manage(commands::OpenVault::default())
+    let builder = tauri::Builder::default().manage(commands::OpenVault::default());
+    #[cfg(desktop)]
+    let builder = builder.manage(commands::Watching::default());
+    builder
         .invoke_handler(tauri::generate_handler![
             commands::open_vault,
             commands::list_notes,
