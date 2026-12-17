@@ -44,6 +44,14 @@ What has been done, and what to do on the next launch. Read after [FEATURES.md](
 - Researched current versions and deprecations for Tauri, Rust, Android, Windows, SolidJS, Vite, TypeScript, CodeMirror, and the Obsidian, Bases, JSON Canvas and PSD formats. The results are in [TECH.md](TECH.md), together with the performance budget.
 - The owner chose to **skip the three throwaway proof tests** (pen pressure, PSD round-trip, `.base` in Obsidian). Each one is checked when its feature is built instead.
 
+## Switching PCs
+
+The build runs as `/loop /build-loop` on one PC at a time.
+
+- Leaving a PC: type `/handoff`. It stops the loop, pushes work in progress, and writes HANDOFF.md on the `handoff` branch.
+- On the other PC: open the FoxNotes folder and type `/pickup`. It pulls, claims the build, and starts the loop.
+- Commands live in `.claude/skills/`. Reusable old code is in `reference/old-scaffold/`.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
