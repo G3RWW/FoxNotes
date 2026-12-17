@@ -94,6 +94,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs), the `write_note` function, then the test `path_rules` under it. Each line of that test is one rule, such as "never open `.obsidian/`".
 
+## Step 2, chunk 1: one door to the vault
+
+**What was built:** a single interface, `VaultStorage`, that every part of the app will use to reach your notes: list them, read one, write one, and check its size and date. Today there is one version of it, for folders on a PC.
+
+**Files:**
+
+- [`src-tauri/src/storage.rs`](../../src-tauri/src/storage.rs): the interface (a Rust *trait*) and `FsVault`, the PC version.
+
+**The one new idea:** a *trait* is a promise of what something can do, without saying how. Windows keeps notes in ordinary folders; Android hands out `content://` addresses instead. Both will keep the same promise, so the editor, search and the rest never need to know which phone or PC they run on.
+
+**Look at this file:** [`src-tauri/src/storage.rs`](../../src-tauri/src/storage.rs). Read the four lines inside `pub trait VaultStorage`, then see how `FsVault` fills each one in.
+
 ## Next
 
 Back to the [course start](README.md).
