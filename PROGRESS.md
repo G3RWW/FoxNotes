@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 3, chunk 5)
+- Last updated: 2026-12-17 (build step 3, chunk 6)
 
 ## Where things stand
 
@@ -132,6 +132,12 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Known limit (`shortcut:` in `App.tsx`): if both sides edited, ours is kept silently; file recovery (snapshots and diff) will show the other version.
 - Checks that pass: Biome, `tsc`, Vitest (7), `vite build` (first JS 17.0 KB, editor 100.8 KB).
 
+## Done 2026-12-17, build step 3, chunk 6
+
+- Rename a note: the note's name shows as a large field above the editor; change it and press Enter (or click away) to rename the file in its folder. `vault::renamed_path` refuses empty, hidden and Windows-forbidden names; `rename_note` never replaces another note but allows a case-only rename. `VaultStorage` gains `rename_note`.
+- Links to the renamed note are not updated yet (FEATURES: "Rename and update links"); that needs the link index from step 4.
+- Checks that pass: `cargo test` (11), clippy, rustfmt, Biome, `tsc`, Vitest (7), `vite build` (first JS 17.2 KB).
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -145,7 +151,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
-3. **Editor loop.** Chunks 1–5 (open a vault, reopen it, edit with autosave, new note, reload on outside change) are done. Next: rename a note (its file) from the editor, then the designed sidebar and editor chrome from the canvas.
+3. **Editor loop.** Chunks 1–6 (open a vault, reopen it, edit with autosave, new note, reload on outside change, rename) are done. Next: the designed sidebar and editor chrome from the design canvas (read only the Windows editor artboards).
    - Note list, open, edit and autosave, and conflict detection before every save.
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.

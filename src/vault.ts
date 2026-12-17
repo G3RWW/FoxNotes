@@ -20,6 +20,9 @@ export const openVault = (path: string) => call<NoteEntry[]>("open_vault", { pat
 export const listNotes = () => call<NoteEntry[]>("list_notes");
 export const readNote = (path: string) => call<string>("read_note", { path });
 export const createNote = () => call<string>("create_note");
+/** Rename a note in its folder; returns its new path. */
+export const renameNote = (path: string, name: string) =>
+  call<string>("rename_note", { path, name });
 export const writeNote = (path: string, content: string) =>
   call<void>("write_note", { path, content });
 

@@ -9,6 +9,7 @@ import {
   openVault,
   pickVaultFolder,
   readNote,
+  renameNote,
   writeNote,
 } from "./vault";
 
@@ -94,6 +95,23 @@ export function App() {
         if (autosave && !(await autosave.flush())) event.preventDefault();
       }),
     );
+  }
+
+  const noteName = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
+
+  async function rename(input: HTMLInputElement) {
+    const path = current();
+    if (!path || input.value.trim() === noteName(path)) return;
+    setError("");
+    try {
+      await autosave?.flush();
+      const newPath = await renameNote(path, input.value);
+      setNotes(await listNotes());
+      await openNote(newPath);
+    } catch (e) {
+      input.value = noteName(path);
+      setError(String(e));
+    }
   }
 
   async function newNote() {
@@ -228,6 +246,32 @@ export function App() {
           <p style={{ color: "var(--text-muted)" }}>
             {notes() ? "Pick a note to start writing." : "Open a vault to see your notes."}
           </p>
+        </Show>
+        <Show when={current()}>
+          {(path) => (
+            <input
+              aria-label="Note name"
+              value={noteName(path())}
+              onChange={(e) => rename(e.currentTarget)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+              style={{
+                display: "block",
+                width: "100%",
+                "max-width": "720px",
+                margin: "0 auto 16px",
+                padding: 0,
+                border: "none",
+                background: "transparent",
+                color: "var(--text)",
+                "font-family": "Inter, system-ui, sans-serif",
+                "font-size": "32px",
+                "font-weight": 600,
+                outline: "none",
+              }}
+            />
+          )}
         </Show>
         <div ref={editorHost} style={{ "max-width": "720px", margin: "0 auto" }} />
       </main>
