@@ -20,7 +20,7 @@ export function App() {
   const [error, setError] = createSignal("");
   let stopWatching: (() => void) | undefined;
   let editorHost!: HTMLDivElement;
-  let editor: { destroy(): void } | undefined;
+  let editor: import("@codemirror/view").EditorView | undefined;
   let autosave: Autosave | undefined;
 
   onCleanup(() => {
@@ -31,7 +31,26 @@ export function App() {
 
   async function open(folder: string) {
     setNotes(await openVault(folder));
-    stopWatching ??= await onNotesChanged(async () => setNotes(await listNotes()));
+    stopWatching ??= await onNotesChanged(async (paths) => {
+      setNotes(await listNotes());
+      const path = current();
+      if (path && paths.includes(path)) await reloadOpenNote(path);
+    });
+  }
+
+  // The open note changed on disk (Obsidian, sync, or our own save). Show the disk version,
+  // but never while FoxNotes has typing waiting or being saved: that text wins.
+  // shortcut: a real both-sides-edited conflict keeps ours silently; file recovery adds the diff.
+  async function reloadOpenNote(path: string) {
+    if (!editor || autosave?.busy()) return;
+    try {
+      const text = await readNote(path);
+      if (current() !== path || autosave?.busy()) return;
+      const { replaceText } = await import("./editor/editor");
+      replaceText(editor, text);
+    } catch {
+      // Deleted or moved outside FoxNotes: keep what is on screen; autosave recreates it on typing.
+    }
   }
 
   async function chooseVault() {
