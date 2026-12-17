@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { Autosave } from "./editor/autosave";
+import type { Switcher } from "./switcher/Switcher";
 import {
   createNote,
   lastVault,
@@ -26,6 +27,16 @@ export function App() {
   let editor: import("@codemirror/view").EditorView | undefined;
   let autosave: Autosave | undefined;
   let edits = 0;
+  // The quick switcher component, loaded on first Ctrl P; null while closed.
+  const [switcher, setSwitcher] = createSignal<typeof Switcher | null>(null);
+
+  window.addEventListener("keydown", async (e) => {
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "p" && notes()) {
+      e.preventDefault();
+      const { Switcher } = await import("./switcher/Switcher");
+      setSwitcher(() => Switcher);
+    }
+  });
 
   onCleanup(() => {
     stopWatching?.();
@@ -267,6 +278,21 @@ export function App() {
           </article>
         </div>
       </main>
+      <Show when={switcher()}>
+        {(Picker) => {
+          const Component = Picker();
+          return (
+            <Component
+              notes={notes() ?? []}
+              onClose={() => setSwitcher(null)}
+              onPick={(path) => {
+                setSwitcher(null);
+                openNote(path);
+              }}
+            />
+          );
+        }}
+      </Show>
     </div>
   );
 }
