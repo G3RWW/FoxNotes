@@ -2,11 +2,11 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-16
+- Last updated: 2026-12-17
 
 ## Where things stand
 
-- **Phase: design done, no app code yet.** Every agreed feature has at least one screen on the [design canvas](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (115 screens: Web, Windows 11, Android phone, Android tablet).
+- **Phase: design done, no app code yet.** Every agreed feature has at least one screen on the [design canvas](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (129 screens: Web, Windows 11, Android phone, Android tablet).
 - [FEATURES.md](FEATURES.md) lists each feature's status, the product decisions and the open questions.
 - [DESIGN.md](DESIGN.md) holds the two themes (Nature Fox, Space Fox; dark and light), type, spacing and contrast rules.
 - Every canvas screen renders without clipped or colliding text (checked with [tools/canvas-check](tools/canvas-check/run.sh)). Screens were not checked in a real Tauri webview or on real devices.
@@ -22,6 +22,22 @@ What has been done, and what to do on the next launch. Read after [FEATURES.md](
 7. Moved all screens to the new theme, then added the remaining screens: table, board, gallery, calendar, timeline and map views; quick capture; Today and reminders; attachments, export and import; focus mode, split view; locked notes; smart folders; tablet drawing and moodboard.
 8. Darkened the Nature Fox light accent to `#A84E0E` so it passes 4.5:1 contrast everywhere.
 9. Rendered all 115 screens in headless Chrome and fixed 11 layout faults (dialogs, timeline labels, map pins, phone tabs, keyboard, export backdrop).
+
+## Done 2026-12-17
+
+1. Added 14 screens in Nature Fox dark, in a new row "8 · Tutorial, dates and journal" on the Web, Windows 11 and Android pages:
+   - **First-launch tutorial:** a hands-on, 5-step tour on a sample note that is never saved (all three platforms).
+   - **Automatic created and edited dates:** shown under the note title, plus Settings › Dates (Windows, Android).
+   - **Journal:** a diary feed with quick-add, yesterday and tomorrow, and mood (Windows, Android, web).
+   - **Phone and Windows calendar events:** read-only, with a "Meeting note" button (Windows, Android).
+2. All 14 pass the format lint and tools/canvas-check. Only the Android screens were clicked through in their alternate states.
+3. Plans for them are in [docs/dates-journal-calendar.md](docs/dates-journal-calendar.md). The vault rules are in [docs/obsidian-compatibility.md](docs/obsidian-compatibility.md).
+4. Still to wire up on the canvas:
+   - a Journal item in the shared Windows and web sidebars
+   - Dates and "Show tutorial again" rows in the Settings screens
+   - onboarding leading into the tutorial
+   - the calendar screens linking to the device-calendar version
+   - whether Journal goes in the Android bottom bar (open question in FEATURES.md)
 
 ## Next launch: do these in order
 
