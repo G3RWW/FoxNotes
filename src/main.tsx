@@ -1,4 +1,5 @@
 import { render } from "@solidjs/web";
+import "./app.css";
 import { App } from "./App";
 import { natureFoxDark, tokensToCss } from "./theme";
 

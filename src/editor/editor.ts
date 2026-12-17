@@ -15,7 +15,7 @@ const markdownStyle = HighlightStyle.define([
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
   { tag: [tags.link, tags.url], color: "var(--accent)" },
-  { tag: tags.monospace, fontFamily: "'JetBrains Mono', monospace" },
+  { tag: tags.monospace, fontFamily: "var(--font-mono)" },
   { tag: [tags.processingInstruction, tags.meta, tags.quote], color: "var(--text-muted)" },
 ]);
 
@@ -23,7 +23,7 @@ const theme = EditorView.theme(
   {
     "&": { color: "var(--text)", backgroundColor: "transparent", fontSize: "16px", height: "100%" },
     "&.cm-focused": { outline: "none" },
-    ".cm-scroller": { fontFamily: "Inter, system-ui, sans-serif", lineHeight: "1.7" },
+    ".cm-scroller": { fontFamily: "var(--font-ui)", fontSize: "17px", lineHeight: "1.75" },
     ".cm-content": { caretColor: "var(--accent)", padding: "0" },
     ".cm-cursor": { borderLeftColor: "var(--accent)" },
   },

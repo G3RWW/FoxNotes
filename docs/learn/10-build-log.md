@@ -234,6 +234,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs), the test `rename_rules`: the `for bad in [...]` line lists names that must be refused.
 
+## Step 3, chunk 7: the designed look
+
+**What was built:** FoxNotes now looks like the main Windows screen on the design canvas: the dotted-font logo, a round + button, the note list with an orange dot on the open note, and a big title above your text.
+
+**Files:**
+
+- [`src/app.css`](../../src/app.css): all the styles, using colour tokens only.
+- [`src/App.tsx`](../../src/App.tsx): the screen's parts, using those class names.
+
+**The one new idea:** *test the screen without the app.* The page was opened in a normal browser with a pretend Rust side that answers the commands. Typing there showed the save status stuck on "edited", a bug the unit tests didn't catch. It was fixed before merging.
+
+**Look at this file:** [`src/app.css`](../../src/app.css). Find `.note-link[aria-current="page"]`: the open note gets its look from the same attribute that tells screen readers which note is open.
+
 ## Next
 
 Back to the [course start](README.md).

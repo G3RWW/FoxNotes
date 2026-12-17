@@ -49,6 +49,7 @@ How we meet them:
 | UI | SolidJS **2** | `solid-js` 2.0.x, `@solidjs/web` 2.0.x, `@solidjs/vite-plugin` 3.0.x |
 | Build | Vite 8 (Rolldown + Oxc) | 8.4.x |
 | Language | TypeScript 7 (native) | 7.0.x |
+| Fonts | Bundled with `@fontsource-variable/inter` 5.3, `@fontsource-variable/jetbrains-mono` 5.3, `@fontsource/doto` 5.3 (900 only) | The CSP blocks Google Fonts; files load only when used |
 | Editor | CodeMirror 6 + `@lezer/markdown` (GFM), without `@codemirror/lang-markdown` | view 6.44.x, state 6.7.x, language 6.13.x, commands 6.11.x, autocomplete 6.20.x, search 6.7.x, @lezer/markdown 1.8.x |
 | Lint and format | Biome | 2.6.x |
 | Tests | Vitest 5 (unit), `cargo test` (Rust), `tauri-driver` (end to end) | Vitest 5.1.x |
