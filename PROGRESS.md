@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 2, chunk 1)
+- Last updated: 2026-12-17 (build step 2, chunk 2)
 
 ## Where things stand
 
@@ -77,6 +77,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - `src-tauri/src/storage.rs`: the `VaultStorage` trait (list, read, write, stat) and `FsVault`, the desktop backend over `vault.rs`. `stat` gives size and modified time for the cached index.
 - Checks that pass: `cargo test` (5 tests), `cargo clippy -D warnings`, `cargo fmt --check`.
 
+## Done 2026-12-17, build step 2, chunk 2
+
+- `src-tauri/src/index.rs`: the cached note index. It compares size and modified time first and reads and hashes (blake3) a note only when they changed; it reports added, changed, removed and unchanged notes; it is saved as JSON in the app's own folder, never in the vault, and a broken cache file is ignored.
+- The folder listing now carries each note's size and date, so a refresh does no extra lookup per note.
+- Measured on this PC (release build, 1,000 notes): first index 283 ms (budget 1 s), cached refresh 2.6 ms (budget 200 ms). Rerun with `cargo test --release -- --ignored --nocapture index_budget`.
+- Checks that pass: `cargo test` (7 tests + the budget test), `cargo clippy -D warnings`, `cargo fmt --check`.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -86,7 +93,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Set up separate desktop and mobile capability files, `removeUnusedCommands`, a hidden-until-painted window, and the release profile.
    - Bring over the hardened vault code (path rules, atomic save, tests) and `markdown-lite.ts` from the old local scaffold.
    - Set up the Android toolchain (SDK 36, NDK) and run on the phone.
-2. **Vault core.** Chunk 1 (the `VaultStorage` trait and `FsVault`) is done. Next: the cached note index on desktop. The SAF speed test waits on the Android setup ("Waiting on owner").
+2. **Vault core.** Chunks 1 (the `VaultStorage` trait and `FsVault`) and 2 (the cached note index) are done. Next: the desktop file watcher (`notify`), which refreshes the index when notes change outside FoxNotes. The SAF speed test waits on the Android setup ("Waiting on owner").
    - The `VaultStorage` trait: `std::fs` on Windows, the Storage Access Framework on Android.
    - First measure SAF listing speed on a 2,000-note vault and choose between the community plugin and our own Kotlin plugin.
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
