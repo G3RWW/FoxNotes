@@ -18,3 +18,15 @@ export function preview(text: string) {
   const flat = body.replace(/\s+/g, " ").trim();
   return flat.length > 280 ? `${flat.slice(0, 279)}…` : flat;
 }
+
+/** A date as a daily-note name, YYYY-MM-DD, in local time. */
+export function dayName(d: Date) {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
+/** The daily-note name `days` away from `name`, or null when `name` is not a date. */
+export function shiftDay(name: string, days: number) {
+  const m = DAILY.exec(name);
+  return m ? dayName(new Date(+m[1], +m[2] - 1, +m[3] + days)) : null;
+}
