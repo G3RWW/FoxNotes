@@ -6,12 +6,13 @@
 use crate::links;
 use crate::storage::VaultStorage;
 use crate::tags;
+use crate::tasks::{self, Task};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Bumped when the cached fields change, so an old cache rebuilds instead of showing no links.
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IndexedNote {
@@ -24,6 +25,8 @@ pub struct IndexedNote {
     pub links: Vec<String>,
     /// Tags, lower case, without `#` (see `tags::tags`).
     pub tags: Vec<String>,
+    /// Open checklist items (see `tasks::open_tasks`).
+    pub tasks: Vec<Task>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,6 +78,7 @@ impl NoteIndex {
                     hash,
                     links: links::targets(&text),
                     tags: tags::tags(&text),
+                    tasks: tasks::open_tasks(&text),
                 },
             );
         }
@@ -86,6 +90,18 @@ impl NoteIndex {
     /// Notes whose text links to `name` (a note's name, not its path), by path, sorted.
     /// shortcut: a link matches on its last part, so `Folder/Name` and `Name` both count.
     /// Every tag and how many notes have it, sorted by tag.
+    /// Every open task with its note's path: dated ones first by date, then the rest by path.
+    pub fn open_tasks(&self) -> Vec<(String, Task)> {
+        let mut all: Vec<(String, Task)> = self
+            .notes
+            .iter()
+            .flat_map(|(path, n)| n.tasks.iter().map(move |t| (path.clone(), t.clone())))
+            .collect();
+        // `None` sorts first, so key on (no date, date) to put dated tasks first.
+        all.sort_by(|a, b| (a.1.due.is_none(), &a.1.due).cmp(&(b.1.due.is_none(), &b.1.due)));
+        all
+    }
+
     pub fn tags(&self) -> BTreeMap<String, usize> {
         let mut counts = BTreeMap::new();
         for tag in self.notes.values().flat_map(|n| &n.tags) {
@@ -231,6 +247,26 @@ mod tests {
         assert_eq!(index.tags().get("area"), Some(&1));
         assert_eq!(index.tagged("#Area"), ["d.md", "e.md"]);
         assert_eq!(index.tagged("area/sub"), ["d.md"]);
+        store
+            .write_note("f.md", "- [ ] later\n- [ ] soon 📅 2026-12-19")
+            .unwrap();
+        store
+            .write_note("g.md", "- [ ] sooner 📅 2026-12-18")
+            .unwrap();
+        index.refresh(&store).unwrap();
+        let order: Vec<_> = index
+            .open_tasks()
+            .into_iter()
+            .map(|(p, t)| (p, t.text))
+            .collect();
+        assert_eq!(
+            order,
+            [
+                ("g.md".to_owned(), "sooner 📅 2026-12-18".to_owned()),
+                ("f.md".to_owned(), "soon 📅 2026-12-19".to_owned()),
+                ("f.md".to_owned(), "later".to_owned()),
+            ]
+        );
         let _ = fs::remove_dir_all(&base);
     }
 
