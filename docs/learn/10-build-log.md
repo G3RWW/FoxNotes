@@ -488,6 +488,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/app.css`](../../src/app.css), the last block.
 
+## Step 6, chunk 3: the welcome screen
+
+**What was built:** the first thing you see before any vault is open: the FoxNotes logo, one line about what it is, and an Open vault button.
+
+**Files:**
+
+- [`src/App.tsx`](../../src/App.tsx): the `welcome` block.
+- [`src/app.css`](../../src/app.css): `.welcome`.
+
+**The one new idea:** *an empty state is a screen too.* When there is nothing to show yet, the app should say what it is for and offer the one next step.
+
+**Look at this file:** [`src/App.tsx`](../../src/App.tsx), search for `welcome`.
+
 ## Next
 
 Back to the [course start](README.md).
