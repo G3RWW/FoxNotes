@@ -281,20 +281,26 @@ impl OpenVault {
         self.with(|s| s.store.read_image(path))
     }
 
-    /// Save a drawing as `{name}.png` at the vault root. The name is plain ASCII (letters, digits,
+    /// Save a drawing as `{name}.{kind}` at the vault root, `kind` being `png` (flattened, for
+    /// Obsidian) or `psd` (layered working file), each checked by its file signature. The name is plain ASCII (letters, digits,
     /// space, `-`, `_`) because it travels in a request header. Never overwrites.
     /// shortcut: always the vault root; Obsidian's attachment-folder setting lives in `.obsidian`
     /// (FEATURES.md open question), so it is not read.
-    pub fn save_png(&self, name: &str, bytes: &[u8]) -> Result<String, String> {
+    pub fn save_drawing(&self, name: &str, kind: &str, bytes: &[u8]) -> Result<String, String> {
         let ok = !name.trim().is_empty()
             && name
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '_'));
-        if !ok || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        let signature: &[u8] = match kind {
+            "png" => b"\x89PNG\r\n\x1a\n",
+            "psd" => b"8BPS",
+            _ => return Err("invalid drawing".into()),
+        };
+        if !ok || !bytes.starts_with(signature) {
             return Err("invalid drawing".into());
         }
-        let path = format!("{}.png", name.trim());
-        self.with(|s| s.store.create_png(&path, bytes))?;
+        let path = format!("{}.{kind}", name.trim());
+        self.with(|s| s.store.create_drawing(&path, bytes))?;
         Ok(path)
     }
 
@@ -518,9 +524,13 @@ pub fn read_image(state: State<OpenVault>, path: String) -> Result<tauri::ipc::R
     state.image(&path).map(tauri::ipc::Response::new)
 }
 
-/// The PNG arrives as the raw request body (no JSON), its name in the `x-name` header.
+/// The file arrives as the raw request body (no JSON); its name and kind (`png` / `psd`) in the
+/// `x-name` and `x-kind` headers.
 #[tauri::command]
-pub fn save_png(state: State<OpenVault>, request: tauri::ipc::Request) -> Result<String, String> {
+pub fn save_drawing(
+    state: State<OpenVault>,
+    request: tauri::ipc::Request,
+) -> Result<String, String> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err("expected the image bytes".into());
     };
@@ -529,7 +539,12 @@ pub fn save_png(state: State<OpenVault>, request: tauri::ipc::Request) -> Result
         .get("x-name")
         .and_then(|v| v.to_str().ok())
         .ok_or("missing name")?;
-    state.save_png(name, bytes)
+    let kind = request
+        .headers()
+        .get("x-kind")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("missing kind")?;
+    state.save_drawing(name, kind, bytes)
 }
 
 #[tauri::command]
@@ -593,9 +608,24 @@ mod tests {
             "---\nstatus: done\n---\n"
         );
         let png = b"\x89PNG\r\n\x1a\nrest";
-        assert_eq!(open.save_png("Drawing 1", png).unwrap(), "Drawing 1.png");
-        assert!(open.save_png("Drawing 1", png).is_err(), "never overwrites");
-        assert!(open.save_png("../x", png).is_err() && open.save_png("x", b"not png").is_err());
+        assert_eq!(
+            open.save_drawing("Drawing 1", "png", png).unwrap(),
+            "Drawing 1.png"
+        );
+        assert!(
+            open.save_drawing("Drawing 1", "png", png).is_err(),
+            "never overwrites"
+        );
+        assert!(open.save_drawing("../x", "png", png).is_err());
+        assert!(open.save_drawing("x", "png", b"not png").is_err());
+        assert_eq!(
+            open.save_drawing("Drawing 1", "psd", b"8BPSrest").unwrap(),
+            "Drawing 1.psd"
+        );
+        assert!(
+            open.save_drawing("x", "psd", png).is_err()
+                && open.save_drawing("x", "md", png).is_err()
+        );
         fs::write(vault.join("c.md"), "[[B]] [[b]] [[c]] [[missing]]").unwrap();
         assert_eq!(
             open.graph().unwrap(),

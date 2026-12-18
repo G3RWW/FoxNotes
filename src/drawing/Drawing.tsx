@@ -3,8 +3,11 @@ import { type Layer, newLayer, undo } from "./layers";
 import { accepts, drawingName, INKS, paint, type Stroke } from "./strokes";
 
 // A drawing surface with layers (one canvas each, stacked): pen with pressure, eraser, undo, clear.
-// Save writes the visible layers, flattened, as a PNG into the vault.
-export function Drawing(props: { save: (name: string, png: ArrayBuffer) => Promise<string> }) {
+// Save writes the visible layers, flattened, as a PNG for Obsidian, and every layer as a PSD
+// working file beside it (CLAUDE.md: PSD + PNG).
+export function Drawing(props: {
+  save: (name: string, kind: "png" | "psd", bytes: ArrayBuffer) => Promise<string>;
+}) {
   let stack!: HTMLDivElement;
   const canvases = new Map<number, HTMLCanvasElement>();
   const history: number[] = [];
@@ -34,7 +37,21 @@ export function Drawing(props: { save: (name: string, png: ArrayBuffer) => Promi
       }
       const blob = await new Promise<Blob | null>((done) => flat.toBlob(done, "image/png"));
       if (!blob) throw new Error("could not make the image");
-      setStatus(`Saved ${await props.save(drawingName(new Date()), await blob.arrayBuffer())}`);
+      const name = drawingName(new Date());
+      const png = await props.save(name, "png", await blob.arrayBuffer());
+      // The PSD writer is only loaded when a drawing is saved.
+      const { writePsd } = await import("ag-psd");
+      const psd = writePsd({
+        width: flat.width,
+        height: flat.height,
+        canvas: flat,
+        children: layers().map((l) => ({
+          name: l.name,
+          hidden: !l.visible,
+          canvas: canvases.get(l.id),
+        })),
+      });
+      setStatus(`Saved ${png} and ${await props.save(name, "psd", psd)}`);
     } catch (e) {
       setStatus(String(e));
     }
@@ -187,7 +204,7 @@ export function Drawing(props: { save: (name: string, png: ArrayBuffer) => Promi
           Clear
         </button>
         <button type="button" class="bar-button accent" disabled={count() === 0} onClick={save}>
-          Save PNG
+          Save
         </button>
         <span class="meta" role="status">
           {status()}

@@ -44,10 +44,10 @@ export const setProperty = (path: string, key: string, from: string, to: string)
   call<void>("set_property", { path, key, from, to });
 /** An image in the vault as raw bytes (gallery covers). */
 export const readImage = (path: string) => call<ArrayBuffer>("read_image", { path });
-/** Save a new drawing as `{name}.png` at the vault root; the bytes go raw, not as JSON. */
-export async function savePng(name: string, png: ArrayBuffer): Promise<string> {
+/** Save a new drawing as `{name}.png` or `{name}.psd` at the vault root; the bytes go raw. */
+export async function saveDrawing(name: string, kind: "png" | "psd", bytes: ArrayBuffer) {
   const { invoke } = await import("@tauri-apps/api/core");
-  return invoke<string>("save_png", png, { headers: { "x-name": name } });
+  return invoke<string>("save_drawing", bytes, { headers: { "x-name": name, "x-kind": kind } });
 }
 /** Links between existing notes as [from, to] path pairs, for the graph view. */
 export const linkGraph = () => call<[string, string][]>("link_graph");
