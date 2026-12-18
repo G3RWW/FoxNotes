@@ -5,6 +5,7 @@ import type { Journal } from "./journal/Journal";
 import type { Search } from "./switcher/Search";
 import type { Switcher } from "./switcher/Switcher";
 import {
+  appendDaily,
   backlinks,
   createNote,
   dailyNote,
@@ -545,6 +546,10 @@ export function App() {
                   read={readNote}
                   onOpen={(path) => openNote(path)}
                   onToday={openToday}
+                  onAdd={async (line) => {
+                    await appendDaily(dayName(new Date()), line);
+                    setNotes(await listNotes());
+                  }}
                 />
               );
             }}

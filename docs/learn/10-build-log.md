@@ -412,6 +412,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/journal/entries.test.ts`](../../src/journal/entries.test.ts), the test about months and years.
 
+## Step 5, chunk 4: jot a line
+
+**What was built:** at the bottom of the Journal you can type a quick line. It is added to today's note with the time, like `- 14:03 Had coffee with Ana`, without opening the editor.
+
+**Files:**
+
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `append_daily`.
+- [`src/journal/Journal.tsx`](../../src/journal/Journal.tsx): the bar.
+
+**The one new idea:** *an error is not an empty file.* If reading today's note fails for some odd reason, treating it as empty would replace your whole day with one line. So only a note that truly does not exist starts empty; any other error stops.
+
+**Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), `append_daily`.
+
 ## Next
 
 Back to the [course start](README.md).

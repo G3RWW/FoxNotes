@@ -33,6 +33,7 @@ pub fn run() {
             commands::delete_note,
             commands::write_note,
             commands::daily_note,
+            commands::append_daily,
         ])
         .run(tauri::generate_context!())
         .expect("FoxNotes failed to start");
