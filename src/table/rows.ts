@@ -28,12 +28,16 @@ export function toBase(
   name: string,
   cols: string[],
   sort: { key: string; ascending: boolean },
+  layout: Layout = "",
 ): string {
   const q = JSON.stringify;
   const lines = [
     "views:",
-    "  - type: table",
+    `  - type: ${layout === "gallery" ? "cards" : "table"}`,
     `    name: ${q(name)}`,
+    ...(layout.startsWith("board:") || layout.startsWith("calendar:")
+      ? [`    foxnotes-layout: ${q(layout)}`]
+      : []),
     "    order:",
     "      - file.name",
   ];
@@ -48,7 +52,16 @@ export function toBase(
   return `${lines.join("\n")}\n`;
 }
 
-export type View = { cols: string[]; sort: { key: string; ascending: boolean } };
+/**
+ * How FoxNotes draws a view: "" table, "gallery" (Obsidian's `cards`), "board:<key>" or
+ * "calendar:<key>". Board and calendar are FoxNotes extras kept in a `foxnotes-layout` key on a
+ * `table` view, so Obsidian still has a table to show.
+ * shortcut: whether Obsidian keeps unknown view keys is an open TECH.md question; check before
+ * relying on a board saved here surviving an edit in Obsidian.
+ */
+export type Layout = string;
+
+export type View = { cols: string[]; sort: { key: string; ascending: boolean }; layout: Layout };
 
 /**
  * The first view of a `.base` file: its `order` columns (without `file.name`) and first sort.
@@ -56,7 +69,7 @@ export type View = { cols: string[]; sort: { key: string; ascending: boolean } }
  * formulas and other views are ignored until a YAML parser is added for views.
  */
 export function fromBase(text: string): View {
-  const view: View = { cols: [], sort: { key: "", ascending: true } };
+  const view: View = { cols: [], sort: { key: "", ascending: true }, layout: "" };
   const unquote = (v: string) => {
     const t = v.trim();
     if (t.startsWith('"')) {
@@ -71,7 +84,14 @@ export function fromBase(text: string): View {
   let section = "";
   let views = 0;
   for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
-    if (/^\s*- type:/.test(line) && ++views > 1) break;
+    const type = /^\s*- type:\s*(\w+)/.exec(line);
+    if (type && ++views > 1) break;
+    if (type?.[1] === "cards") view.layout = "gallery";
+    const extra = /^\s*foxnotes-layout:\s*(.+)$/.exec(line);
+    if (extra) {
+      view.layout = unquote(extra[1]);
+      continue;
+    }
     const key = /^\s*(order|sort|filters|properties|formulas):\s*$/.exec(line);
     if (key) {
       section = key[1];

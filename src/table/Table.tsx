@@ -14,10 +14,10 @@ import {
   toBase,
 } from "./rows";
 
-// Layout value for the gallery; a control character, so no property name can clash with it.
-const GALLERY = "\u0001gallery";
-// Calendar layouts are this prefix plus the date property's name.
-const CALENDAR = "\u0002";
+// Layout values (see `Layout` in rows.ts): "", "gallery", "board:<key>", "calendar:<key>".
+const GALLERY = "gallery";
+const CALENDAR = "calendar:";
+const BOARD = "board:";
 
 // Every note as a row and its frontmatter properties as columns. Click a header to sort.
 export function Table(props: {
@@ -42,7 +42,7 @@ export function Table(props: {
   });
   // A card moved to another board column: write the new value into the note, then reload.
   async function move(path: string, to: string) {
-    const key = board();
+    const key = board().slice(BOARD.length);
     const from = rows()?.find((r) => r.path === path)?.props[key] ?? "";
     if (from === to) return;
     setFailed("");
@@ -68,6 +68,7 @@ export function Table(props: {
     try {
       const view = fromBase(await props.read(path));
       setPicked({ path, cols: view.cols });
+      setBoard(view.layout);
       setSort(view.sort);
     } catch (e) {
       setFailed(String(e));
@@ -94,7 +95,7 @@ export function Table(props: {
     ) as HTMLInputElement;
     setFailed("");
     try {
-      setSaved(await props.save(input.value, toBase(input.value.trim(), cols(), sort())));
+      setSaved(await props.save(input.value, toBase(input.value.trim(), cols(), sort(), board())));
       loadViews();
       input.value = "";
     } catch (err) {
@@ -159,7 +160,7 @@ export function Table(props: {
           <For each={dateColumns(rows() ?? [], cols())}>
             {(key) => <option value={CALENDAR + key}>Calendar by {key}</option>}
           </For>
-          <For each={cols()}>{(key) => <option value={key}>Board by {key}</option>}</For>
+          <For each={cols()}>{(key) => <option value={BOARD + key}>Board by {key}</option>}</For>
         </select>
       </label>
       <Show when={rows() && board() === GALLERY}>
@@ -212,7 +213,7 @@ export function Table(props: {
                 <span class="meta">{+day.slice(8)}</span>
                 <For
                   each={sorted().filter(
-                    (r) => (r.props[board().slice(1)] ?? "").slice(0, 10) === day,
+                    (r) => (r.props[board().slice(CALENDAR.length)] ?? "").slice(0, 10) === day,
                   )}
                 >
                   {(row) => (
@@ -230,9 +231,9 @@ export function Table(props: {
           </For>
         </div>
       </Show>
-      <Show when={rows() && board() && board() !== GALLERY && !board().startsWith(CALENDAR)}>
+      <Show when={rows() && board().startsWith(BOARD)}>
         <div class="board">
-          <For each={groupRows(sorted(), board())}>
+          <For each={groupRows(sorted(), board().slice(BOARD.length))}>
             {([value, items]) => (
               <section
                 class="board-column"
@@ -268,7 +269,9 @@ export function Table(props: {
                         value={value}
                         onChange={(e) => move(row.path, e.currentTarget.value)}
                       >
-                        <For each={groupRows(sorted(), board()).map(([v]) => v)}>
+                        <For
+                          each={groupRows(sorted(), board().slice(BOARD.length)).map(([v]) => v)}
+                        >
                           {(v) => <option value={v}>{v || "No value"}</option>}
                         </For>
                       </select>
