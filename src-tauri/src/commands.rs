@@ -167,6 +167,14 @@ impl OpenVault {
         })
     }
 
+    /// Every note's frontmatter properties, read fresh, for table views.
+    pub fn properties(&self) -> Result<Vec<(String, Properties)>, String> {
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            Ok(s.index.properties())
+        })
+    }
+
     /// Tick the open task on `line` of `path` (`- [ ]` becomes `- [x]`). Refused when that line no
     /// longer holds the same open task, so an edit made elsewhere never gets the wrong line ticked.
     pub fn complete_task(&self, path: &str, line: usize, text: &str) -> Result<(), String> {
@@ -290,6 +298,9 @@ impl OpenVault {
     }
 }
 
+/// A note's frontmatter properties as display text.
+pub type Properties = std::collections::BTreeMap<String, String>;
+
 #[tauri::command]
 pub fn open_vault(
     app: tauri::AppHandle,
@@ -344,6 +355,11 @@ pub fn delete_note(state: State<OpenVault>, path: String) -> Result<String, Stri
 #[tauri::command]
 pub fn open_tasks(state: State<OpenVault>) -> Result<Vec<(String, crate::tasks::Task)>, String> {
     state.open_tasks()
+}
+
+#[tauri::command]
+pub fn note_properties(state: State<OpenVault>) -> Result<Vec<(String, Properties)>, String> {
+    state.properties()
 }
 
 #[tauri::command]
