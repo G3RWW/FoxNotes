@@ -349,6 +349,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/tags.rs`](../../src-tauri/src/tags.rs), the test `inline_and_frontmatter_tags`.
 
+## Step 4, chunk 9: the tags list
+
+**What was built:** a Tags switch above the note list. It shows every tag and how many notes use it. Click one and the list shows only those notes, until you click the `×`.
+
+**Files:**
+
+- [`src/App.tsx`](../../src/App.tsx): `tagList`, `tagFilter` and `shownNotes`.
+
+**The one new idea:** *filter, do not copy.* The filtered list is worked out from the full note list each time (`shownNotes`), so it can never drift out of date.
+
+**Look at this file:** [`src/App.tsx`](../../src/App.tsx), the `shownNotes` function.
+
 ## Next
 
 Back to the [course start](README.md).
