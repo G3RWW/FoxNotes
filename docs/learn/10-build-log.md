@@ -260,6 +260,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/switcher/rank.test.ts`](../../src/switcher/rank.test.ts): "roadmpa" still finds "FoxNotes roadmap".
 
+## Step 4, chunk 2: the link map
+
+**What was built:** FoxNotes now reads every note's `[[links]]` and remembers them, so it can answer "which notes link to this one?" straight away.
+
+**Files:**
+
+- [`src-tauri/src/links.rs`](../../src-tauri/src/links.rs): finds the targets in a note's text.
+- [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs): stores the links with each note and answers `backlinks`.
+
+**The one new idea:** *a version number on a cache.* The index is only a saved copy, so when its shape changes, FoxNotes throws the old copy away and rebuilds it. Without a version, an old copy would quietly have no links at all.
+
+**Look at this file:** [`src-tauri/src/links.rs`](../../src-tauri/src/links.rs), the test `finds_targets_aliases_headings_and_embeds`: `[[Home#Top]]` counts as `Home`, and `[[Projects/Plan|the plan]]` as `Projects/Plan`.
+
 ## Next
 
 Back to the [course start](README.md).
