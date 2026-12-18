@@ -31,10 +31,6 @@ fn is_hidden(name: &OsStr) -> bool {
     name.to_string_lossy().starts_with('.')
 }
 
-fn is_md(path: &Path) -> bool {
-    has_extension(path, "md")
-}
-
 fn has_extension(path: &Path, ext: &str) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
@@ -104,6 +100,14 @@ fn list_files(vault: &Path, ext: &str) -> Result<Vec<NoteEntry>, String> {
 /// Rejects absolute paths, `..`, hidden files and folders (so `.obsidian/` is never touched),
 /// files other than `.md` notes and `.base` views, and links that lead outside the vault.
 pub fn resolve(vault: &Path, path: &str) -> Result<PathBuf, String> {
+    resolve_with(vault, path, &["md", "base"])
+}
+
+/// Image types a note can show (covers, embeds). Read-only: nothing writes them.
+pub const IMAGES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"];
+
+/// `resolve`, allowing only the given extensions.
+pub fn resolve_with(vault: &Path, path: &str, exts: &[&str]) -> Result<PathBuf, String> {
     let rel = Path::new(path);
     if path.is_empty() || rel.is_absolute() {
         return Err("invalid path".into());
@@ -115,8 +119,8 @@ pub fn resolve(vault: &Path, path: &str) -> Result<PathBuf, String> {
     if !only_visible_names {
         return Err("invalid path".into());
     }
-    if !is_md(rel) && !has_extension(rel, "base") {
-        return Err("only .md notes and .base views can be opened".into());
+    if !exts.iter().any(|e| has_extension(rel, e)) {
+        return Err(format!("only {} files can be opened here", exts.join(", ")));
     }
     let root = fs::canonicalize(vault).map_err(|e| e.to_string())?;
     let full = root.join(rel);
@@ -131,6 +135,11 @@ pub fn resolve(vault: &Path, path: &str) -> Result<PathBuf, String> {
         return Err("path escapes vault".into());
     }
     Ok(full)
+}
+
+/// An image's bytes, for covers. Only image types, never hidden folders.
+pub fn read_image(vault: &Path, path: &str) -> Result<Vec<u8>, String> {
+    fs::read(resolve_with(vault, path, IMAGES)?).map_err(|e| e.to_string())
 }
 
 pub fn read_note(vault: &Path, path: &str) -> Result<String, String> {
@@ -211,6 +220,12 @@ mod tests {
         assert!(resolve(&v, "notes..v2.md").is_ok());
         assert!(resolve(&v, "Books.base").is_ok());
         assert!(resolve(&v, "notes.txt").is_err());
+        assert!(
+            resolve(&v, "cover.png").is_err(),
+            "notes paths never reach images"
+        );
+        assert!(resolve_with(&v, "cover.PNG", IMAGES).is_ok());
+        assert!(resolve_with(&v, ".obsidian/x.png", IMAGES).is_err());
         assert!(resolve(&v, "Projects/UPPER.MD").is_ok());
         assert!(resolve(&v, "../outside.md").is_err());
         assert!(resolve(&v, "Projects/../../outside.md").is_err());

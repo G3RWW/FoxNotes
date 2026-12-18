@@ -25,6 +25,7 @@ import {
   openVault,
   pickVaultFolder,
   type Renamed,
+  readImage,
   readNote,
   renameNote,
   renamePreview,
@@ -668,6 +669,7 @@ export function App() {
                   bases={listBases}
                   read={readNote}
                   setProperty={setProperty}
+                  readImage={readImage}
                 />
               );
             }}

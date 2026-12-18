@@ -18,6 +18,8 @@ pub trait VaultStorage: Send + Sync {
     /// Every `.base` view file (Obsidian Bases).
     fn list_bases(&self) -> Result<Vec<NoteEntry>, String>;
     fn read_note(&self, path: &str) -> Result<String, String>;
+    /// An image's bytes (covers); image types only.
+    fn read_image(&self, path: &str) -> Result<Vec<u8>, String>;
     fn write_note(&self, path: &str, content: &str) -> Result<(), String>;
     fn stat(&self, path: &str) -> Result<NoteStat, String>;
     fn rename_note(&self, from: &str, to: &str) -> Result<(), String>;
@@ -51,6 +53,10 @@ impl VaultStorage for FsVault {
 
     fn read_note(&self, path: &str) -> Result<String, String> {
         vault::read_note(&self.root, path)
+    }
+
+    fn read_image(&self, path: &str) -> Result<Vec<u8>, String> {
+        vault::read_image(&self.root, path)
     }
 
     fn write_note(&self, path: &str, content: &str) -> Result<(), String> {
