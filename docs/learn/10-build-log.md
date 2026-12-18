@@ -612,6 +612,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/table/rows.test.ts`](../../src/table/rows.test.ts), the layout test.
 
+## Step 8, chunk 1: drawing
+
+**What was built:** a Draw button that opens a drawing surface. Press harder with a pen and the line gets thicker. Your palm resting on the screen is ignored while the pen is down.
+
+**Files:**
+
+- [`src/drawing/strokes.ts`](../../src/drawing/strokes.ts): line width from pressure, palm rejection, painting.
+- [`src/drawing/Drawing.tsx`](../../src/drawing/Drawing.tsx): the screen.
+
+**The one new idea:** *pointer events.* One kind of event covers mouse, finger and pen. Each one says which it is (`pointerType`) and how hard it presses (`pressure`), so the same code serves all three.
+
+**Look at this file:** [`src/drawing/strokes.ts`](../../src/drawing/strokes.ts).
+
 ## Next
 
 Back to the [course start](README.md).

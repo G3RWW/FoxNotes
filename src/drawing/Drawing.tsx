@@ -1,0 +1,135 @@
+import { createSignal, onSettled } from "solid-js";
+import { accepts, paint, type Stroke } from "./strokes";
+
+// A drawing surface: pen with pressure, eraser, undo, clear. Saving comes in the next chunk.
+export function Drawing() {
+  let canvas!: HTMLCanvasElement;
+  const strokes: Stroke[] = [];
+  let current: Stroke | null = null;
+  let penDown = false;
+  const [erase, setErase] = createSignal(false);
+  const [size, setSize] = createSignal(4);
+  const [pressure, setPressure] = createSignal(true);
+  const [count, setCount] = createSignal(0);
+
+  const ctx = () => canvas.getContext("2d");
+  const redraw = () => {
+    const c = ctx();
+    if (!c) return;
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    paint(c, strokes, pressure());
+    setCount(strokes.length);
+  };
+  onSettled(() => {
+    const ratio = window.devicePixelRatio || 1;
+    const box = canvas.getBoundingClientRect();
+    canvas.width = Math.round(box.width * ratio);
+    canvas.height = Math.round(box.height * ratio);
+    ctx()?.scale(ratio, ratio);
+  });
+
+  const point = (e: PointerEvent) => {
+    const box = canvas.getBoundingClientRect();
+    return { x: e.clientX - box.left, y: e.clientY - box.top, p: e.pressure || 0.5 };
+  };
+  const down = (e: PointerEvent) => {
+    if (!accepts(e.pointerType, penDown)) return;
+    if (e.pointerType === "pen") penDown = true;
+    // Keep the stroke when the pen leaves the canvas; ignore pointers the browser cannot capture.
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {}
+    const ink = getComputedStyle(document.documentElement).getPropertyValue("--text").trim();
+    current = { color: ink || "#000", size: size(), erase: erase(), points: [point(e)] };
+    strokes.push(current);
+    redraw();
+  };
+  const move = (e: PointerEvent) => {
+    if (!current || !accepts(e.pointerType, penDown)) return;
+    // Pens report many points between frames; take them all for smooth lines. Some events carry
+    // none, so fall back to the event itself.
+    const coalesced = e.getCoalescedEvents?.() ?? [];
+    const events = coalesced.length ? coalesced : [e];
+    for (const ev of events) current.points.push(point(ev));
+    const c = ctx();
+    if (c) paint(c, [{ ...current, points: current.points.slice(-1 - events.length) }], pressure());
+  };
+  const up = (e: PointerEvent) => {
+    if (e.pointerType === "pen") penDown = false;
+    current = null;
+  };
+
+  return (
+    <section class="article drawing" aria-label="Drawing">
+      <div class="drawing-tools">
+        <button
+          type="button"
+          class="bar-button"
+          aria-pressed={erase() ? "false" : "true"}
+          onClick={() => setErase(false)}
+        >
+          Pen
+        </button>
+        <button
+          type="button"
+          class="bar-button"
+          aria-pressed={erase() ? "true" : "false"}
+          onClick={() => setErase(true)}
+        >
+          Eraser
+        </button>
+        <label class="meta">
+          Size{" "}
+          <input
+            type="range"
+            min="1"
+            max="40"
+            value={size()}
+            onInput={(e) => setSize(+e.currentTarget.value)}
+          />
+        </label>
+        <label class="meta">
+          <input
+            type="checkbox"
+            checked={pressure()}
+            onChange={(e) => {
+              setPressure(e.currentTarget.checked);
+              redraw();
+            }}
+          />{" "}
+          Pressure
+        </label>
+        <button
+          type="button"
+          class="bar-button"
+          disabled={count() === 0}
+          onClick={() => {
+            strokes.pop();
+            redraw();
+          }}
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          class="bar-button"
+          onClick={() => {
+            strokes.length = 0;
+            redraw();
+          }}
+        >
+          Clear
+        </button>
+      </div>
+      <canvas
+        ref={canvas}
+        class="drawing-canvas"
+        aria-label="Drawing canvas"
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+      />
+    </section>
+  );
+}
