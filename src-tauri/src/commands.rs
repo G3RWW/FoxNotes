@@ -273,6 +273,23 @@ impl OpenVault {
         self.with(|s| s.store.read_image(path))
     }
 
+    /// Save a drawing as `{name}.png` at the vault root. The name is plain ASCII (letters, digits,
+    /// space, `-`, `_`) because it travels in a request header. Never overwrites.
+    /// shortcut: always the vault root; Obsidian's attachment-folder setting lives in `.obsidian`
+    /// (FEATURES.md open question), so it is not read.
+    pub fn save_png(&self, name: &str, bytes: &[u8]) -> Result<String, String> {
+        let ok = !name.trim().is_empty()
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '_'));
+        if !ok || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            return Err("invalid drawing".into());
+        }
+        let path = format!("{}.png", name.trim());
+        self.with(|s| s.store.create_png(&path, bytes))?;
+        Ok(path)
+    }
+
     /// Every `.base` view file in the vault.
     pub fn bases(&self) -> Result<Vec<NoteEntry>, String> {
         self.with(|s| s.store.list_bases())
@@ -484,6 +501,20 @@ pub fn read_image(state: State<OpenVault>, path: String) -> Result<tauri::ipc::R
     state.image(&path).map(tauri::ipc::Response::new)
 }
 
+/// The PNG arrives as the raw request body (no JSON), its name in the `x-name` header.
+#[tauri::command]
+pub fn save_png(state: State<OpenVault>, request: tauri::ipc::Request) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the image bytes".into());
+    };
+    let name = request
+        .headers()
+        .get("x-name")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("missing name")?;
+    state.save_png(name, bytes)
+}
+
 #[tauri::command]
 pub fn list_bases(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
     state.bases()
@@ -539,6 +570,10 @@ mod tests {
             fs::read_to_string(vault.join("b.md")).unwrap(),
             "---\nstatus: done\n---\n"
         );
+        let png = b"\x89PNG\r\n\x1a\nrest";
+        assert_eq!(open.save_png("Drawing 1", png).unwrap(), "Drawing 1.png");
+        assert!(open.save_png("Drawing 1", png).is_err(), "never overwrites");
+        assert!(open.save_png("../x", png).is_err() && open.save_png("x", b"not png").is_err());
         let bases: Vec<_> = open.bases().unwrap().into_iter().map(|b| b.path).collect();
         assert_eq!(bases, ["Books.base"]);
         assert!(open.save_base("../x", "x").is_err() && open.save_base(".hidden", "x").is_err());

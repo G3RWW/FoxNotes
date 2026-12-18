@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accepts, widthAt } from "./strokes";
+import { accepts, drawingName, widthAt } from "./strokes";
 
 describe("drawing strokes", () => {
   it("follows pen pressure, keeps a mouse near the set size, and can ignore pressure", () => {
@@ -13,5 +13,9 @@ describe("drawing strokes", () => {
     expect(accepts("touch", true)).toBe(false);
     expect(accepts("touch", false)).toBe(true);
     expect(accepts("pen", true)).toBe(true);
+  });
+
+  it("names a new drawing by date and time in plain ASCII", () => {
+    expect(drawingName(new Date(2026, 11, 8, 9, 5, 3))).toBe("Drawing 2026-12-08 090503");
   });
 });

@@ -38,6 +38,7 @@ pub fn run() {
             commands::list_bases,
             commands::set_property,
             commands::read_image,
+            commands::save_png,
             commands::complete_task,
             commands::delete_note,
             commands::write_note,
