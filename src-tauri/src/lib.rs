@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod index;
+pub mod links;
 pub mod storage;
 pub mod vault;
 #[cfg(desktop)]
@@ -18,6 +19,7 @@ pub fn run() {
             commands::open_vault,
             commands::last_vault,
             commands::list_notes,
+            commands::backlinks,
             commands::read_note,
             commands::create_note,
             commands::rename_note,
