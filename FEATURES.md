@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (transitions built on Windows)
+- Last updated: 2026-12-18 (welcome screen built on Windows)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -39,7 +39,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | --- | --- |
 | Open a vault folder, read and write `.md` directly | Built (Windows: picker, note list, read/write commands, file watcher); Android waits on SAF |
 | Wikilinks, embeds, frontmatter, tags kept intact | Built for links and tags (Windows: indexed; Ctrl+click follows links; tags in the sidebar) |
-| Launch animation, onboarding / vault picker | Designed |
+| Launch animation, onboarding / vault picker | Welcome screen Built (Windows: logo, one-line pitch, Open vault, rises in); auto-find vaults Designed |
 | First-launch tutorial: hands-on 5-step tour (link, @, properties, undo, find), skippable, replay from Settings | Designed (Windows, Android phone, web) |
 | Vault switcher, vault missing, folder access lost and regrant | Designed |
 | Start page, note list, folders | Designed |
