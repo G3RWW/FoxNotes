@@ -15,6 +15,7 @@ import {
   dailyNote,
   deleteNote,
   lastVault,
+  listBases,
   listNotes,
   listTags,
   type NoteEntry,
@@ -663,6 +664,8 @@ export function App() {
                   load={noteProperties}
                   onOpen={(path) => openNote(path)}
                   save={saveBase}
+                  bases={listBases}
+                  read={readNote}
                 />
               );
             }}

@@ -1,11 +1,14 @@
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import { columns, type Row, sortRows, toBase } from "./rows";
+import type { NoteEntry } from "../vault";
+import { columns, fromBase, type Row, sortRows, toBase } from "./rows";
 
 // Every note as a row and its frontmatter properties as columns. Click a header to sort.
 export function Table(props: {
   load: () => Promise<[string, Record<string, string>][]>;
   onOpen: (path: string) => void;
   save: (name: string, text: string) => Promise<string>;
+  bases: () => Promise<NoteEntry[]>;
+  read: (path: string) => Promise<string>;
 }) {
   const [rows, setRows] = createSignal<Row[] | null>(null);
   const [failed, setFailed] = createSignal("");
@@ -16,7 +19,27 @@ export function Table(props: {
       .then((all) => setRows(all.map(([path, p]) => ({ path, props: p }))))
       .catch((e) => setFailed(String(e)));
   });
-  const cols = createMemo(() => columns(rows() ?? []));
+  const [views, setViews] = createSignal<NoteEntry[]>([]);
+  const [picked, setPicked] = createSignal<{ path: string; cols: string[] } | null>(null);
+  const loadViews = () =>
+    props
+      .bases()
+      .then(setViews)
+      .catch((e) => setFailed(String(e)));
+  onSettled(() => {
+    loadViews();
+  });
+  async function openView(path: string) {
+    setFailed("");
+    try {
+      const view = fromBase(await props.read(path));
+      setPicked({ path, cols: view.cols });
+      setSort(view.sort);
+    } catch (e) {
+      setFailed(String(e));
+    }
+  }
+  const cols = createMemo(() => picked()?.cols ?? columns(rows() ?? []));
   const sorted = createMemo(() => sortRows(rows() ?? [], sort().key, sort().ascending));
   const by = (key: string) =>
     setSort((s) => ({ key, ascending: s.key === key ? !s.ascending : true }));
@@ -29,6 +52,7 @@ export function Table(props: {
     setFailed("");
     try {
       setSaved(await props.save(input.value, toBase(input.value.trim(), cols(), sort())));
+      loadViews();
       input.value = "";
     } catch (err) {
       setFailed(String(err));
@@ -40,6 +64,28 @@ export function Table(props: {
   return (
     <section class="article table-view" aria-label="Table">
       <h1 class="note-title journal-title">Table</h1>
+      <div class="sidebar-tabs">
+        <button
+          type="button"
+          class="bar-button"
+          aria-pressed={picked() ? "false" : "true"}
+          onClick={() => setPicked(null)}
+        >
+          All properties
+        </button>
+        <For each={views()}>
+          {(v) => (
+            <button
+              type="button"
+              class="bar-button"
+              aria-pressed={picked()?.path === v.path ? "true" : "false"}
+              onClick={() => openView(v.path)}
+            >
+              {v.name}
+            </button>
+          )}
+        </For>
+      </div>
       <form class="journal-add" onSubmit={saveView}>
         <input
           class="journal-add-input"

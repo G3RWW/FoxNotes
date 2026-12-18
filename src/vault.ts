@@ -37,6 +37,8 @@ export const completeTask = (path: string, task: Task) =>
   call<void>("complete_task", { path, line: task.line, text: task.text });
 /** Every note's top-level frontmatter properties as display text, as [path, properties] pairs. */
 /** Save a view as `{name}.base` at the vault root; refuses an existing name. Returns the path. */
+/** Every `.base` view file in the vault. */
+export const listBases = () => call<NoteEntry[]>("list_bases");
 export const saveBase = (name: string, text: string) => call<string>("save_base", { name, text });
 export const noteProperties = () => call<[string, Record<string, string>][]>("note_properties");
 /** Every tag with its note count, as [tag, count] pairs. */

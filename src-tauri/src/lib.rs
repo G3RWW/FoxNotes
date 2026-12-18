@@ -35,6 +35,7 @@ pub fn run() {
             commands::open_tasks,
             commands::note_properties,
             commands::save_base,
+            commands::list_bases,
             commands::complete_task,
             commands::delete_note,
             commands::write_note,
