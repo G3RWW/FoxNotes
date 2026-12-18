@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (welcome screen built on Windows)
+- Last updated: 2026-12-18 (properties indexed for the table view)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -142,7 +142,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 
 | Feature | Status |
 | --- | --- |
-| Table view of notes with properties as columns | Designed (Windows) |
+| Table view of notes with properties as columns | Data built (Rust: top-level frontmatter properties indexed, `note_properties` command); table screen Designed (Windows) |
 | Board view, grouped by a property (e.g. `status`) | Designed (Windows, Android phone) |
 | Gallery view, notes as cards with a cover image | Designed (Windows, Android phone) |
 | Calendar view, notes placed by a date property | Designed (Windows, Android phone) |

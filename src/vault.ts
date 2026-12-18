@@ -35,6 +35,8 @@ export type Task = { line: number; text: string; due: string | null };
 export const openTasks = () => call<[string, Task][]>("open_tasks");
 export const completeTask = (path: string, task: Task) =>
   call<void>("complete_task", { path, line: task.line, text: task.text });
+/** Every note's top-level frontmatter properties as display text, as [path, properties] pairs. */
+export const noteProperties = () => call<[string, Record<string, string>][]>("note_properties");
 /** Every tag with its note count, as [tag, count] pairs. */
 export const listTags = () => call<[string, number][]>("list_tags");
 export const taggedNotes = (tag: string) => call<string[]>("tagged_notes", { tag });
