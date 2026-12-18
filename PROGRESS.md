@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 8, chunk 6)
+- Last updated: 2026-12-18 (build step 8, chunk 7)
 
 ## Where things stand
 
@@ -373,7 +373,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Graph screen (sidebar "Graph", lazy-loaded, 1.4 KB gzip): every note a dot, every link a line, laid out once by a simple force layout (`src/graph/layout.ts`, fixed steps, no idle work, 1 test); scroll to zoom, names show from 1.5× zoom, click a dot to open the note. Colours from theme tokens.
 - Checks: Biome, tsc, Vitest (35), `vite build`. Not tried in the browser pane.
 
+## Done 2026-12-18, build step 8, chunk 7
+
+- Moodboard file layer: `.canvas` files allowed by `vault::resolve` (so `read_note` / `write_note` work on them), `list_canvases` through the storage trait and a command; `src/moodboard/canvas.ts` parses and writes JSON Canvas 1.0 (tab-indented like Obsidian), keeps every key it does not know, refuses broken files, makes 16-hex ids. 3 tests + Rust test.
+- Map paused: it needs `maplibre-gl` and `pmtiles` (TECH.md's choice) and a tile source, so it waits on the owner.
+- Checks: `cargo test` (23), clippy, rustfmt, Biome, tsc, Vitest (38).
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -431,9 +438,9 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. PSD with `ag-psd` waits on the owner (see "Waiting on owner").
-   - moodboard
-   - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan. Next: map.
-   - map
+   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Next: the Moodboard screen (lazy; list boards, new board, show text and picture cards at their x/y, drag to move, save on change).
+   - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
+   - map: waits on the owner (see "Waiting on owner").
    - capture and share
    - widgets
    - locked and encrypted notes
@@ -445,6 +452,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 
 ## Waiting on owner
 
+- Map view (step 8): OK to `npm install maplibre-gl pmtiles` (TECH.md's choice), and where map tiles come from (a PMTiles file you download, or an online tile service and its terms)?
 - PSD export (step 8): OK to `npm install ag-psd` (TECH.md's PSD writer, ~34.x)? It is the first new package of the build.
 - Reminders (step 5): decide how a task carries its due date and reminder time (FEATURES.md open question). Then they need the Windows scheduled-toast API (fires while FoxNotes is closed) and an installed build to test; Android uses inexact alarms.
 - Android: `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` are not set on this PC. The SDK folder exists under `%LOCALAPPDATA%\Android\Sdk`. Needed for the Android build and its licences.

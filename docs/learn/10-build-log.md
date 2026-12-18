@@ -688,6 +688,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/graph/layout.ts`](../../src/graph/layout.ts).
 
+## Step 8, chunk 7: moodboard files
+
+**What was built:** FoxNotes can read and write `.canvas` files, the board format Obsidian uses. The board screen comes next.
+
+**Files:**
+
+- [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts): reading and writing a board.
+
+**The one new idea:** *keep what you don't understand.* Obsidian and plugins may store extra settings in a board. FoxNotes keeps every one of them when it saves, so nothing gets lost.
+
+**Look at this file:** [`src/moodboard/canvas.test.ts`](../../src/moodboard/canvas.test.ts), the first test.
+
 ## Next
 
 Back to the [course start](README.md).
