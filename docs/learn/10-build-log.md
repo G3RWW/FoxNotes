@@ -336,6 +336,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/links.rs`](../../src-tauri/src/links.rs), the test `rewrite_keeps_alias_heading_folder_and_embeds`.
 
+## Step 4, chunk 8: reading tags
+
+**What was built:** FoxNotes now notices every `#tag` in your notes, including tags listed at the top of a note under `tags:`, and counts how many notes use each.
+
+**Files:**
+
+- [`src-tauri/src/tags.rs`](../../src-tauri/src/tags.rs): finds the tags in a note.
+- [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs): `tags` and `tagged`.
+
+**The one new idea:** *the rules come from the other app.* `# Heading`, `#2024` and `url.com/#x` are not tags in Obsidian, so they are not tags here either. Matching Obsidian means your tags look the same in both apps.
+
+**Look at this file:** [`src-tauri/src/tags.rs`](../../src-tauri/src/tags.rs), the test `inline_and_frontmatter_tags`.
+
 ## Next
 
 Back to the [course start](README.md).
