@@ -476,6 +476,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/theme.ts`](../../src/theme.ts), `applyTheme`.
 
+## Step 6, chunk 2: gentle movement
+
+**What was built:** pop-ups and screens now fade in softly instead of appearing all at once.
+
+**Files:**
+
+- [`src/app.css`](../../src/app.css): the `@media (prefers-reduced-motion: no-preference)` block at the end.
+
+**The one new idea:** *respect reduce-motion.* Some people feel ill from movement on screen and turn it off in Windows. The animations sit inside a rule that only applies when that setting is off, so for them nothing moves.
+
+**Look at this file:** [`src/app.css`](../../src/app.css), the last block.
+
 ## Next
 
 Back to the [course start](README.md).

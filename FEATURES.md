@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (theme switch built on Windows)
+- Last updated: 2026-12-18 (transitions built on Windows)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -45,7 +45,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Start page, note list, folders | Designed |
 | New note, daily note | Built (Windows: Untitled.md at the vault root; Today opens YYYY-MM-DD.md at the root, created on the first keystroke; Obsidian's defaults until the settings question is decided) |
 | Settings, keyboard shortcuts, right-click menu | Designed |
-| Motion rules and transitions per platform | Designed |
+| Motion rules and transitions per platform | Built on Windows for pop-ups and views (fades under 250 ms, opacity and transform only, off with reduce-motion); per-platform tuning Designed |
 
 ## Find and navigate
 

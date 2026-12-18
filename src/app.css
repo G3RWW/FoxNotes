@@ -488,3 +488,33 @@ button {
 .theme-option input {
   accent-color: var(--accent);
 }
+
+/* Motion (DESIGN.md): opacity and transform only, under 250ms, none when reduce-motion is on. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+
+  .scrim {
+    animation: fade-in 120ms ease-out;
+  }
+
+  .popup {
+    animation: rise-in 160ms ease-out;
+  }
+
+  .journal,
+  .note-title,
+  .on-this-day {
+    animation: fade-in 180ms ease-out;
+  }
+}

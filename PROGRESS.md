@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 6, chunk 1)
+- Last updated: 2026-12-18 (build step 6, chunk 2)
 
 ## Where things stand
 
@@ -266,7 +266,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried in the browser pane with a mocked back end: switching to Space Fox light changes `--bg` and is saved.
 - Checks: Biome, tsc, Vitest (19), `vite build` (first JS 21.0 KB). No Rust change.
 
+## Done 2026-12-18, build step 6, chunk 2
+
+- Transitions: pop-ups rise in (160 ms), their backdrop and the Journal / Tasks / Settings views and note title fade in (120–180 ms). Opacity and transform only, and none when the system's reduce-motion setting is on (DESIGN.md Motion). CSS only.
+- The first-launch tutorial waits: its steps teach `@` and properties, which are not built yet. Build those first (Properties panel), then the tutorial.
+- Checks: Biome, tsc, Vitest (19), `vite build`. Not tried in the browser pane.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -303,7 +310,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Built on Windows apart from reminders, which wait on the owner (see "Waiting on owner"). Next: step 6.
-6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunk 1 (Settings with the theme switch) is done. Next: the first-launch tutorial (5 hands-on steps: link, @, properties, undo, find; skippable, replay from Settings).
+6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch) and 2 (transitions) are done. Next: onboarding (first launch with no vault: welcome and Open vault, per the Launch / onboarding design). The tutorial waits for `@` and properties.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD
