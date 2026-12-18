@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { Autosave } from "./editor/autosave";
+import { dayName, shiftDay } from "./journal/entries";
 import type { Journal } from "./journal/Journal";
 import type { Search } from "./switcher/Search";
 import type { Switcher } from "./switcher/Switcher";
@@ -306,14 +307,14 @@ export function App() {
     }
   }
 
-  async function openToday() {
+  const openToday = () => openDay(dayName(new Date()));
+
+  // Open the daily note for `date` (YYYY-MM-DD); a missing one opens empty and is created on the
+  // first keystroke.
+  async function openDay(date: string) {
     setError("");
     try {
-      const d = new Date();
-      const two = (n: number) => String(n).padStart(2, "0");
-      const path = await dailyNote(
-        `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`,
-      );
+      const path = await dailyNote(date);
       await openNote(path, !notes()?.some((n) => n.path === path));
     } catch (e) {
       setError(String(e));
@@ -491,6 +492,26 @@ export function App() {
       <main class="editor-pane">
         <div class="meta editor-bar">
           <span>{current() ?? ""}</span>
+          <Show when={current() && shiftDay(noteName(current() ?? ""), 0)}>
+            {(day) => (
+              <>
+                <button
+                  type="button"
+                  class="bar-button"
+                  onClick={() => openDay(shiftDay(day(), -1) ?? day())}
+                >
+                  ‹ Yesterday
+                </button>
+                <button
+                  type="button"
+                  class="bar-button"
+                  onClick={() => openDay(shiftDay(day(), 1) ?? day())}
+                >
+                  Tomorrow ›
+                </button>
+              </>
+            )}
+          </Show>
           <span style={{ flex: 1 }} />
           <Show when={current()}>
             <span role="status">{notice() || saveState()}</span>

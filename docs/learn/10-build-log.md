@@ -400,6 +400,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/journal/entries.test.ts`](../../src/journal/entries.test.ts).
 
+## Step 5, chunk 3: yesterday and tomorrow
+
+**What was built:** on a daily note, two buttons step to the day before or after.
+
+**Files:**
+
+- [`src/journal/entries.ts`](../../src/journal/entries.ts): `shiftDay`.
+
+**The one new idea:** *let the date library do date maths.* `new Date(2026, 11, 31 + 1)` is 1 January 2027: JavaScript rolls the month and year over for you, so there is no table of month lengths to get wrong.
+
+**Look at this file:** [`src/journal/entries.test.ts`](../../src/journal/entries.test.ts), the test about months and years.
+
 ## Next
 
 Back to the [course start](README.md).
