@@ -588,6 +588,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/table/Cover.tsx`](../../src/table/Cover.tsx).
 
+## Step 7, chunk 8: the calendar
+
+**What was built:** a Calendar layout. Pick a date property (like `date` or `due`) and your notes appear on a month grid on their day.
+
+**Files:**
+
+- [`src/table/rows.ts`](../../src/table/rows.ts): `monthGrid` lays out the days, `dateColumns` finds date properties.
+
+**The one new idea:** *always draw six weeks.* Every month fits in six rows, so the grid never jumps in height when you move between months.
+
+**Look at this file:** [`src/table/rows.ts`](../../src/table/rows.ts), `monthGrid`.
+
 ## Next
 
 Back to the [course start](README.md).

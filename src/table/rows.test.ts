@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { columns, coverPath, fromBase, groupRows, type Row, sortRows, toBase } from "./rows";
+import {
+  columns,
+  coverPath,
+  dateColumns,
+  fromBase,
+  groupRows,
+  monthGrid,
+  type Row,
+  sortRows,
+  toBase,
+} from "./rows";
 
 const rows: Row[] = [
   { path: "b.md", props: { status: "draft", pages: "10" } },
@@ -52,5 +62,22 @@ describe("table rows", () => {
     expect(coverPath("Books/Dune.md", "img/dune.png")).toBe("img/dune.png");
     expect(coverPath("Dune.md", "https://example.com/a.png")).toBeNull();
     expect(coverPath("Dune.md", undefined)).toBeNull();
+  });
+
+  it("offers only all-date properties for the calendar", () => {
+    const dated: Row[] = [
+      { path: "a.md", props: { due: "2026-12-18", status: "x" } },
+      { path: "b.md", props: { due: "2026-12-20T09:00", status: "2026-01-01" } },
+      { path: "c.md", props: {} },
+    ];
+    expect(dateColumns(dated, ["due", "status"])).toEqual(["due"]);
+  });
+
+  it("lays a month out in six Monday-first weeks", () => {
+    const grid = monthGrid(2026, 11);
+    expect(grid).toHaveLength(42);
+    expect(grid[0]).toBe("2026-11-30");
+    expect(grid[1]).toBe("2026-12-01");
+    expect(grid[41]).toBe("2027-01-10");
   });
 });

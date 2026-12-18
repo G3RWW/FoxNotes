@@ -1,10 +1,23 @@
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { dayName } from "../journal/entries";
 import type { NoteEntry } from "../vault";
 import { Cover } from "./Cover";
-import { columns, coverPath, fromBase, groupRows, type Row, sortRows, toBase } from "./rows";
+import {
+  columns,
+  coverPath,
+  dateColumns,
+  fromBase,
+  groupRows,
+  monthGrid,
+  type Row,
+  sortRows,
+  toBase,
+} from "./rows";
 
 // Layout value for the gallery; a control character, so no property name can clash with it.
 const GALLERY = "\u0001gallery";
+// Calendar layouts are this prefix plus the date property's name.
+const CALENDAR = "\u0002";
 
 // Every note as a row and its frontmatter properties as columns. Click a header to sort.
 export function Table(props: {
@@ -65,6 +78,13 @@ export function Table(props: {
   const by = (key: string) =>
     setSort((s) => ({ key, ascending: s.key === key ? !s.ascending : true }));
   const [saved, setSaved] = createSignal("");
+  const today = dayName(new Date());
+  const [month, setMonth] = createSignal({ y: new Date().getFullYear(), m: new Date().getMonth() });
+  const shiftMonth = (by: number) =>
+    setMonth(({ y, m }) => {
+      const d = new Date(y, m + by, 1);
+      return { y: d.getFullYear(), m: d.getMonth() };
+    });
   // "" shows the table, "gallery" the gallery; a property name shows a board grouped by it.
   const [board, setBoard] = createSignal("");
   async function saveView(e: SubmitEvent) {
@@ -136,6 +156,9 @@ export function Table(props: {
         <select value={board()} onChange={(e) => setBoard(e.currentTarget.value)}>
           <option value="">Table</option>
           <option value={GALLERY}>Gallery</option>
+          <For each={dateColumns(rows() ?? [], cols())}>
+            {(key) => <option value={CALENDAR + key}>Calendar by {key}</option>}
+          </For>
           <For each={cols()}>{(key) => <option value={key}>Board by {key}</option>}</For>
         </select>
       </label>
@@ -151,7 +174,63 @@ export function Table(props: {
           </For>
         </div>
       </Show>
-      <Show when={rows() && board() && board() !== GALLERY}>
+      <Show when={rows() && board().startsWith(CALENDAR)}>
+        <div class="calendar-head">
+          <button
+            type="button"
+            class="bar-button"
+            aria-label="Previous month"
+            onClick={() => shiftMonth(-1)}
+          >
+            ‹
+          </button>
+          <h2 class="meta accent">
+            {new Date(month().y, month().m, 1).toLocaleDateString(undefined, {
+              month: "long",
+              year: "numeric",
+            })}
+          </h2>
+          <button
+            type="button"
+            class="bar-button"
+            aria-label="Next month"
+            onClick={() => shiftMonth(1)}
+          >
+            ›
+          </button>
+        </div>
+        <div class="calendar">
+          <For each={monthGrid(month().y, month().m)}>
+            {(day) => (
+              <div
+                class={{
+                  "calendar-day": true,
+                  "calendar-other": +day.slice(5, 7) !== month().m + 1,
+                  "calendar-today": day === today,
+                }}
+              >
+                <span class="meta">{+day.slice(8)}</span>
+                <For
+                  each={sorted().filter(
+                    (r) => (r.props[board().slice(1)] ?? "").slice(0, 10) === day,
+                  )}
+                >
+                  {(row) => (
+                    <button
+                      type="button"
+                      class="task-text calendar-note"
+                      onClick={() => props.onOpen(row.path)}
+                    >
+                      {row.path.replace(/\.md$/i, "")}
+                    </button>
+                  )}
+                </For>
+              </div>
+            )}
+          </For>
+        </div>
+      </Show>
+      <Show when={rows() && board() && board() !== GALLERY && !board().startsWith(CALENDAR)}>
         <div class="board">
           <For each={groupRows(sorted(), board())}>
             {([value, items]) => (
