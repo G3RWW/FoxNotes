@@ -526,6 +526,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/table/rows.ts`](../../src/table/rows.ts), `sortRows`.
 
+## Step 7, chunk 3: saving a view
+
+**What was built:** type a name on the Table screen and press Save. FoxNotes writes a `.base` file, the format Obsidian uses for its own table views, remembering the columns and the sort.
+
+**Files:**
+
+- [`src/table/rows.ts`](../../src/table/rows.ts): `toBase` writes the file text.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `save_base` writes the file.
+
+**The one new idea:** *never overwrite by surprise.* Saving refuses a name that already exists, so an old view is never lost.
+
+**Look at this file:** [`src/table/rows.ts`](../../src/table/rows.ts), `toBase`.
+
 ## Next
 
 Back to the [course start](README.md).

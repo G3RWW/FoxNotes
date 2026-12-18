@@ -17,3 +17,33 @@ export function sortRows(rows: Row[], key: string, ascending: boolean): Row[] {
     return ascending ? order : -order;
   });
 }
+
+/**
+ * The table as an Obsidian Bases file: one table view with these columns and this sort.
+ * Strings are written JSON-quoted, which YAML reads as double-quoted strings.
+ * shortcut: not yet opened in Obsidian itself (TECH.md open question on Bases); check the
+ * `order` / `sort` keys there before relying on round trips.
+ */
+export function toBase(
+  name: string,
+  cols: string[],
+  sort: { key: string; ascending: boolean },
+): string {
+  const q = JSON.stringify;
+  const lines = [
+    "views:",
+    "  - type: table",
+    `    name: ${q(name)}`,
+    "    order:",
+    "      - file.name",
+  ];
+  for (const c of cols) lines.push(`      - ${q(c)}`);
+  if (sort.key) {
+    lines.push(
+      "    sort:",
+      `      - property: ${q(sort.key)}`,
+      `        direction: ${sort.ascending ? "ASC" : "DESC"}`,
+    );
+  }
+  return `${lines.join("\n")}\n`;
+}

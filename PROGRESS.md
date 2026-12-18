@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 7, chunk 2)
+- Last updated: 2026-12-18 (build step 7, chunk 3)
 
 ## Where things stand
 
@@ -290,7 +290,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried in the browser pane with mocked properties: sorting by `pages` put 95 before 320.
 - Checks: Biome, tsc, Vitest (21), `vite build` (first JS 21.2 KB). No Rust change.
 
+## Done 2026-12-18, build step 7, chunk 3
+
+- Save a table as an Obsidian Bases file: a name field on the Table view writes `{name}.base` at the vault root (one `table` view, `order` = note name + the columns, `sort` = the current sort). `toBase` with 1 test; strings JSON-quoted.
+- Rust: the vault path check now also allows `.base` (hidden paths, `..` and other types still refused); `save_base` never overwrites and refuses `/`, `\`, `:` and hidden names. Tested.
+- Not yet opened in Obsidian: the `order` / `sort` key shapes are from the Bases docs (`shortcut:` comment in `rows.ts`). `.base` files don't show in the note list yet.
+- Checks: `cargo test` (22), clippy, rustfmt, Biome, tsc, Vitest (22), `vite build` (first JS 21.3 KB).
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -332,7 +340,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Built on Windows apart from reminders, which wait on the owner (see "Waiting on owner"). Next: step 6.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
-7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed) and 2 (Table view) are done. Next: save a table as an Obsidian `.base` file (YAML `views` with type `table`, columns as `order`, sort) and open `.base` files from the note list.
+7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view) and 3 (save as `.base`) are done. Next: list `.base` files in the sidebar and open one as its table (read `order` and `sort`).
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD
    - moodboard

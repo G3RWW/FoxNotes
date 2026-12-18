@@ -1,10 +1,11 @@
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import { columns, type Row, sortRows } from "./rows";
+import { columns, type Row, sortRows, toBase } from "./rows";
 
 // Every note as a row and its frontmatter properties as columns. Click a header to sort.
 export function Table(props: {
   load: () => Promise<[string, Record<string, string>][]>;
   onOpen: (path: string) => void;
+  save: (name: string, text: string) => Promise<string>;
 }) {
   const [rows, setRows] = createSignal<Row[] | null>(null);
   const [failed, setFailed] = createSignal("");
@@ -19,12 +20,43 @@ export function Table(props: {
   const sorted = createMemo(() => sortRows(rows() ?? [], sort().key, sort().ascending));
   const by = (key: string) =>
     setSort((s) => ({ key, ascending: s.key === key ? !s.ascending : true }));
+  const [saved, setSaved] = createSignal("");
+  async function saveView(e: SubmitEvent) {
+    e.preventDefault();
+    const input = (e.currentTarget as HTMLFormElement).elements.namedItem(
+      "view",
+    ) as HTMLInputElement;
+    setFailed("");
+    try {
+      setSaved(await props.save(input.value, toBase(input.value.trim(), cols(), sort())));
+      input.value = "";
+    } catch (err) {
+      setFailed(String(err));
+    }
+  }
   const mark = (key: string) =>
     sort().key === key ? (sort().ascending ? "ascending" : "descending") : "none";
 
   return (
     <section class="article table-view" aria-label="Table">
       <h1 class="note-title journal-title">Table</h1>
+      <form class="journal-add" onSubmit={saveView}>
+        <input
+          class="journal-add-input"
+          name="view"
+          required
+          placeholder="Save as a view (.base)…"
+          aria-label="View name"
+        />
+        <button type="submit" class="bar-button">
+          Save
+        </button>
+      </form>
+      <Show when={saved()}>
+        <p class="meta" role="status">
+          Saved {saved()}
+        </p>
+      </Show>
       <Show when={failed()}>
         <p role="alert" class="error">
           {failed()}
