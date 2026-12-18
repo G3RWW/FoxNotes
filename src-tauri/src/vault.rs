@@ -149,12 +149,25 @@ pub fn read_note(vault: &Path, path: &str) -> Result<String, String> {
 /// Save a note without ever leaving a half-written file: write a hidden temp file next to it,
 /// flush it to disk, then rename it over the note.
 pub fn write_note(vault: &Path, path: &str, content: &str) -> Result<(), String> {
-    let full = resolve(vault, path)?;
+    write_file(resolve(vault, path)?, content.as_bytes())
+}
+
+/// Save a new PNG image (a drawing). Never overwrites an existing file.
+pub fn create_png(vault: &Path, path: &str, bytes: &[u8]) -> Result<(), String> {
+    let full = resolve_with(vault, path, &["png"])?;
+    if full.exists() {
+        return Err(format!("{path} already exists"));
+    }
+    write_file(full, bytes)
+}
+
+/// Write through a hidden temp file, flushed, then renamed into place.
+fn write_file(full: PathBuf, content: &[u8]) -> Result<(), String> {
     let dir = full.parent().ok_or("invalid path")?;
     let file_name = full.file_name().ok_or("invalid path")?.to_string_lossy();
     let tmp = dir.join(format!(".{file_name}.foxnotes.tmp"));
     let written = fs::File::create(&tmp)
-        .and_then(|mut f| f.write_all(content.as_bytes()).and_then(|()| f.sync_all()))
+        .and_then(|mut f| f.write_all(content).and_then(|()| f.sync_all()))
         .and_then(|()| fs::rename(&tmp, &full));
     if let Err(e) = written {
         let _ = fs::remove_file(&tmp);

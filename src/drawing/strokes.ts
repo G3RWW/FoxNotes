@@ -42,3 +42,9 @@ export function paint(ctx: CanvasRenderingContext2D, strokes: Stroke[], pressure
   }
   ctx.globalCompositeOperation = "source-over";
 }
+
+/** A new drawing's file name (no extension): plain ASCII, sorts by time, e.g. "Drawing 2026-12-18 224501". */
+export function drawingName(d: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `Drawing ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
+}
