@@ -298,6 +298,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/search.rs`](../../src-tauri/src/search.rs), the line with `words.iter().all(...)`: every word must be on the line.
 
+## Step 4, chunk 5: the search screen
+
+**What was built:** press Ctrl Shift F, type some words, and every line that has them shows up. Enter opens that note.
+
+**Files:**
+
+- [`src/switcher/Search.tsx`](../../src/switcher/Search.tsx): the pop-up.
+
+**The one new idea:** *wait until typing stops.* The search runs 200 ms after the last key, not on every key, and an answer that arrives for an older query is thrown away. That keeps the screen calm and the results right.
+
+**Look at this file:** [`src/switcher/Search.tsx`](../../src/switcher/Search.tsx), the `changed` function.
+
 ## Next
 
 Back to the [course start](README.md).
