@@ -781,3 +781,45 @@ button {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+
+.moodboard-form {
+  display: flex;
+  gap: 6px;
+}
+
+.moodboard-surface {
+  position: relative;
+  flex: 1;
+  min-height: 400px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.moodboard-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  white-space: pre-wrap;
+  cursor: grab;
+  touch-action: none;
+}
+
+.moodboard-card .gallery-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.moodboard-group {
+  background: transparent;
+  border-style: dashed;
+}
