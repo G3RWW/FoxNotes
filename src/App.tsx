@@ -5,6 +5,7 @@ import type { Switcher } from "./switcher/Switcher";
 import {
   backlinks,
   createNote,
+  deleteNote,
   lastVault,
   listNotes,
   type NoteEntry,
@@ -23,6 +24,7 @@ export function App() {
   const [current, setCurrent] = createSignal<string | null>(null);
   const [error, setError] = createSignal("");
   const [linkedFrom, setLinkedFrom] = createSignal<string[]>([]);
+  const [deleted, setDeleted] = createSignal<{ path: string; text: string } | null>(null);
   const [vaultName, setVaultName] = createSignal("");
   const [saveState, setSaveState] = createSignal<"saved" | "edited" | "saving">("saved");
   let stopWatching: (() => void) | undefined;
@@ -166,6 +168,43 @@ export function App() {
     }
   }
 
+  // Delete without asking; the bar offers Undo until the next delete.
+  async function remove() {
+    const path = current();
+    if (!path) return;
+    setError("");
+    try {
+      // Save pending typing first, so Undo brings back exactly what was on screen.
+      if (autosave && !(await autosave.flush())) return;
+      const text = await deleteNote(path);
+      editor?.destroy();
+      editor = undefined;
+      autosave = undefined;
+      setCurrent(null);
+      setDeleted({ path, text });
+      setNotes(await listNotes());
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function undoDelete() {
+    const gone = deleted();
+    if (!gone) return;
+    setError("");
+    try {
+      if (notes()?.some((n) => n.path.toLowerCase() === gone.path.toLowerCase())) {
+        throw new Error(`${gone.path} exists again, so Undo would replace it.`);
+      }
+      await writeNote(gone.path, gone.text);
+      setDeleted(null);
+      setNotes(await listNotes());
+      await openNote(gone.path);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   async function newNote() {
     setError("");
     try {
@@ -258,6 +297,19 @@ export function App() {
           <span style={{ flex: 1 }} />
           <Show when={current()}>
             <span role="status">{saveState()}</span>
+            <button type="button" class="bar-button" onClick={remove}>
+              Delete
+            </button>
+          </Show>
+          <Show when={!current() && deleted()}>
+            {(gone) => (
+              <span role="status">
+                Deleted {noteName(gone().path)}.{" "}
+                <button type="button" class="bar-button accent" onClick={undoDelete}>
+                  Undo
+                </button>
+              </span>
+            )}
           </Show>
         </div>
         <div class="editor-scroll">
