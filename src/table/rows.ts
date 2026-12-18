@@ -105,3 +105,20 @@ export function groupRows(rows: Row[], key: string): [string, Row[]][] {
     !a || !b ? (a ? -1 : b ? 1 : 0) : a.localeCompare(b, undefined, { numeric: true }),
   );
 }
+
+/**
+ * The vault path of a note's `cover:` image: `[[name.png]]`, `name.png` (beside the note) or
+ * `folder/name.png` (from the vault root). Web addresses return null: covers stay offline.
+ * shortcut: a bare name is looked for beside the note only, not anywhere in the vault like
+ * Obsidian does; add a vault-wide lookup when attachments get their own index.
+ */
+export function coverPath(notePath: string, cover: string | undefined): string | null {
+  const name = (cover ?? "")
+    .trim()
+    .replace(/^!?\[\[(.*?)(\|.*)?\]\]$/, "$1")
+    .trim();
+  if (!name || /^[a-z]+:\/\//i.test(name)) return null;
+  if (name.includes("/")) return name.replace(/^\/+/, "");
+  const folder = notePath.includes("/") ? notePath.slice(0, notePath.lastIndexOf("/") + 1) : "";
+  return folder + name;
+}

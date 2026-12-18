@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 7, chunk 6)
+- Last updated: 2026-12-18 (build step 7, chunk 7)
 
 ## Where things stand
 
@@ -317,7 +317,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried in the browser pane with a mocked back end: moving "Book A" from reading to done sent the right call and the board showed DONE · 2.
 - Checks: `cargo test` (23), clippy, rustfmt, Biome, tsc, Vitest (24), `vite build`.
 
+## Done 2026-12-18, build step 7, chunk 7
+
+- Gallery layout on the Table view: a card per note with its `cover:` image (4:3, cropped), loaded only when the card is shown. `coverPath` reads `[[img.png]]`, `![[img.png|200]]` or a path; a bare name is looked for beside the note; web addresses are ignored so covers stay offline (`shortcut:` comment: no vault-wide lookup yet). 1 test.
+- Rust: `read_image` returns raw bytes (`tauri::ipc::Response`); `vault::resolve_with` limits it to image types, and note paths still can't reach images. CSP `img-src` adds `blob:`.
+- Tried in the browser pane with a mocked image.
+- Checks: `cargo test` (23), clippy, rustfmt, Biome, tsc, Vitest (25), `vite build` (Table chunk 3.0 KB).
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -363,7 +371,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Built on Windows apart from reminders, which wait on the owner (see "Waiting on owner"). Next: step 6.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
-7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 5 (board layout) and 6 (moving cards) are done. Next: gallery layout (cards with the `cover:` image), then calendar.
+7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 5 (board layout), 6 (moving cards) and 7 (gallery) are done. Next: calendar layout (notes placed on a month grid by a date property).
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD
    - moodboard

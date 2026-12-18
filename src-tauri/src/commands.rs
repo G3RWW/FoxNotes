@@ -268,6 +268,11 @@ impl OpenVault {
         })
     }
 
+    /// An image in the vault, for gallery covers.
+    pub fn image(&self, path: &str) -> Result<Vec<u8>, String> {
+        self.with(|s| s.store.read_image(path))
+    }
+
     /// Every `.base` view file in the vault.
     pub fn bases(&self) -> Result<Vec<NoteEntry>, String> {
         self.with(|s| s.store.list_bases())
@@ -471,6 +476,12 @@ pub fn backlinks(state: State<OpenVault>, path: String) -> Result<Vec<String>, S
 #[tauri::command]
 pub fn create_note(state: State<OpenVault>) -> Result<String, String> {
     state.create()
+}
+
+/// Raw bytes, not JSON, so images cross IPC cheaply (TECH.md).
+#[tauri::command]
+pub fn read_image(state: State<OpenVault>, path: String) -> Result<tauri::ipc::Response, String> {
+    state.image(&path).map(tauri::ipc::Response::new)
 }
 
 #[tauri::command]

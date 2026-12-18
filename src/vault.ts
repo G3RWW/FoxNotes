@@ -42,6 +42,8 @@ export const listBases = () => call<NoteEntry[]>("list_bases");
 /** Set one frontmatter property; refused when the note's value is no longer `from`. */
 export const setProperty = (path: string, key: string, from: string, to: string) =>
   call<void>("set_property", { path, key, from, to });
+/** An image in the vault as raw bytes (gallery covers). */
+export const readImage = (path: string) => call<ArrayBuffer>("read_image", { path });
 export const saveBase = (name: string, text: string) => call<string>("save_base", { name, text });
 export const noteProperties = () => call<[string, Record<string, string>][]>("note_properties");
 /** Every tag with its note count, as [tag, count] pairs. */

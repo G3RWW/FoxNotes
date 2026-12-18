@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columns, fromBase, groupRows, type Row, sortRows, toBase } from "./rows";
+import { columns, coverPath, fromBase, groupRows, type Row, sortRows, toBase } from "./rows";
 
 const rows: Row[] = [
   { path: "b.md", props: { status: "draft", pages: "10" } },
@@ -44,5 +44,13 @@ describe("table rows", () => {
       ["draft", ["b.md"]],
       ["", ["c.md"]],
     ]);
+  });
+
+  it("finds a cover image beside the note or from the vault root, never online", () => {
+    expect(coverPath("Books/Dune.md", "[[dune.jpg]]")).toBe("Books/dune.jpg");
+    expect(coverPath("Dune.md", "![[covers/dune.jpg|200]]")).toBe("covers/dune.jpg");
+    expect(coverPath("Books/Dune.md", "img/dune.png")).toBe("img/dune.png");
+    expect(coverPath("Dune.md", "https://example.com/a.png")).toBeNull();
+    expect(coverPath("Dune.md", undefined)).toBeNull();
   });
 });
