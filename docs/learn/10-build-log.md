@@ -713,6 +713,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/drawing/Drawing.tsx`](../../src/drawing/Drawing.tsx), `save`.
 
+## Step 8, chunk 9: the moodboard screen
+
+**What was built:** a Boards screen. Make a board, add text cards, and drag cards around (or move them with the arrow keys). Each move is saved at once, and Obsidian can open the same board.
+
+**Files:**
+
+- [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx): the screen.
+
+**The one new idea:** *moving with `transform`.* Cards are moved with a CSS `transform`, which the browser can do without re-measuring the whole page. That keeps dragging smooth.
+
+**Look at this file:** [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx), `move`.
+
 ## Next
 
 Back to the [course start](README.md).

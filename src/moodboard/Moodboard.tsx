@@ -1,0 +1,222 @@
+import { createSignal, For, onSettled, Show } from "solid-js";
+import { Cover } from "../table/Cover";
+import type { NoteEntry } from "../vault";
+import { type Canvas, type CanvasNode, newId, parseCanvas, toCanvasText } from "./canvas";
+
+const IMAGE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
+const STEP = 10;
+
+// Moodboards: `.canvas` files (JSON Canvas). Pick or create a board, drag cards (or move them with
+// the arrow keys), add text cards. Every change is saved to the file straight away.
+export function Moodboard(props: {
+  list: () => Promise<NoteEntry[]>;
+  read: (path: string) => Promise<string>;
+  write: (path: string, text: string) => Promise<void>;
+  readImage: (path: string) => Promise<ArrayBuffer>;
+}) {
+  const [boards, setBoards] = createSignal<NoteEntry[]>([]);
+  const [path, setPath] = createSignal("");
+  const [board, setBoard] = createSignal<Canvas | null>(null);
+  // Cards are moved in place (so a dragged card keeps its pointer); `tick` redraws their positions.
+  const [tick, setTick] = createSignal(0);
+  const [status, setStatus] = createSignal("");
+  const [name, setName] = createSignal("");
+  const [text, setText] = createSignal("");
+
+  const fail = (e: unknown) => setStatus(String(e));
+  const refresh = () => props.list().then(setBoards).catch(fail);
+  onSettled(() => {
+    refresh();
+  });
+
+  const open = async (p: string) => {
+    setStatus("");
+    try {
+      setBoard(parseCanvas(await props.read(p)));
+      setPath(p);
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const save = async () => {
+    const b = board();
+    if (!b) return;
+    try {
+      await props.write(path(), toCanvasText(b));
+      setStatus("Saved");
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const create = async (e: SubmitEvent) => {
+    e.preventDefault();
+    const n = name().trim();
+    if (!n || /[/\\:]|^\./.test(n)) return setStatus("Use a name without / \\ : or a leading dot");
+    const p = `${n}.canvas`;
+    // shortcut: the existence check is here, not in Rust; fine for one user, move it to a
+    // create-only command if boards are ever made from two devices at once.
+    if (boards().some((b) => b.path.toLowerCase() === p.toLowerCase()))
+      return setStatus(`${p} already exists`);
+    try {
+      await props.write(p, toCanvasText({ nodes: [], edges: [] }));
+      setName("");
+      await refresh();
+      await open(p);
+    } catch (err) {
+      fail(err);
+    }
+  };
+  const addText = (e: SubmitEvent) => {
+    e.preventDefault();
+    const b = board();
+    if (!b || !text().trim()) return;
+    const y = Math.max(0, ...b.nodes.map((n) => n.y + n.height)) + 20;
+    b.nodes.push({
+      id: newId(),
+      type: "text",
+      text: text().trim(),
+      x: 0,
+      y,
+      width: 250,
+      height: 60,
+    });
+    setText("");
+    setBoard({ ...b });
+    save();
+  };
+
+  // Board coordinates can be negative; shift so the top-left card sits at the surface's corner.
+  const origin = () => {
+    tick();
+    const nodes = board()?.nodes ?? [];
+    return {
+      x: Math.min(0, ...nodes.map((n) => n.x)) - 20,
+      y: Math.min(0, ...nodes.map((n) => n.y)) - 20,
+    };
+  };
+  const place = (n: CanvasNode) => {
+    tick();
+    const o = origin();
+    return `translate(${n.x - o.x}px, ${n.y - o.y}px)`;
+  };
+
+  let drag: { node: CanvasNode; x: number; y: number; moved: boolean } | null = null;
+  const down = (n: CanvasNode, e: PointerEvent) => {
+    drag = { node: n, x: e.clientX, y: e.clientY, moved: false };
+    try {
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    } catch {}
+  };
+  const move = (e: PointerEvent) => {
+    if (!drag) return;
+    drag.node.x = Math.round(drag.node.x + e.clientX - drag.x);
+    drag.node.y = Math.round(drag.node.y + e.clientY - drag.y);
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    drag.moved = true;
+    setTick(tick() + 1);
+  };
+  const up = () => {
+    if (drag?.moved) save();
+    drag = null;
+  };
+  const key = (n: CanvasNode, e: KeyboardEvent) => {
+    const d = {
+      ArrowLeft: [-STEP, 0],
+      ArrowRight: [STEP, 0],
+      ArrowUp: [0, -STEP],
+      ArrowDown: [0, STEP],
+    }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    n.x += d[0] ?? 0;
+    n.y += d[1] ?? 0;
+    setTick(tick() + 1);
+    save();
+  };
+
+  const label = (n: CanvasNode) =>
+    n.type === "text"
+      ? (n.text ?? "")
+      : n.type === "file"
+        ? (n.file ?? "")
+        : n.type === "link"
+          ? (n.url ?? "")
+          : (n.label ?? "Group");
+
+  return (
+    <section class="article moodboard" aria-label="Moodboard">
+      <div class="drawing-tools">
+        <For each={boards()}>
+          {(b) => (
+            <button
+              type="button"
+              class="bar-button"
+              aria-pressed={b.path === path() ? "true" : "false"}
+              onClick={() => open(b.path)}
+            >
+              {b.name}
+            </button>
+          )}
+        </For>
+        <form class="moodboard-form" onSubmit={create}>
+          <input
+            class="journal-add-input"
+            aria-label="New board name"
+            placeholder="New board"
+            value={name()}
+            onInput={(e) => setName(e.currentTarget.value)}
+          />
+          <button type="submit" class="bar-button">
+            Create
+          </button>
+        </form>
+        <Show when={board()}>
+          <form class="moodboard-form" onSubmit={addText}>
+            <input
+              class="journal-add-input"
+              aria-label="Text card"
+              placeholder="Text card"
+              value={text()}
+              onInput={(e) => setText(e.currentTarget.value)}
+            />
+            <button type="submit" class="bar-button">
+              Add
+            </button>
+          </form>
+        </Show>
+        <span class="meta" role="status">
+          {status()}
+        </span>
+      </div>
+      <Show when={board()} fallback={<p class="meta">Pick a board or create one.</p>}>
+        {(b) => (
+          <div class="moodboard-surface">
+            <For each={b().nodes}>
+              {(n) => (
+                <button
+                  type="button"
+                  class={{ "moodboard-card": true, "moodboard-group": n.type === "group" }}
+                  aria-label={`${n.type} card: ${label(n)}. Arrow keys move it.`}
+                  style={{ width: `${n.width}px`, height: `${n.height}px`, transform: place(n) }}
+                  onPointerDown={(e) => down(n, e)}
+                  onPointerMove={move}
+                  onPointerUp={up}
+                  onPointerCancel={up}
+                  onKeyDown={(e) => key(n, e)}
+                >
+                  <Show
+                    when={n.type === "file" && IMAGE.test(n.file ?? "")}
+                    fallback={<span>{label(n)}</span>}
+                  >
+                    <Cover path={n.file ?? null} read={props.readImage} />
+                  </Show>
+                </button>
+              )}
+            </For>
+          </div>
+        )}
+      </Show>
+    </section>
+  );
+}
