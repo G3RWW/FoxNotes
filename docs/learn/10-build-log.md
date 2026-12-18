@@ -725,6 +725,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx), `move`.
 
+## Step 8, chunk 10: pictures on boards
+
+**What was built:** drop pictures onto a board (or pick them with "Add pictures"). FoxNotes copies each one into your vault and puts it on the board.
+
+**Files:**
+
+- [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx): `addPictures`.
+- [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts): `pictureName`.
+
+**The one new idea:** *never overwrite, try the next name.* If `Sky.png` already exists, FoxNotes saves `Sky 2.png` instead, so you never lose a picture.
+
+**Look at this file:** [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx), `savePicture`.
+
 ## Next
 
 Back to the [course start](README.md).

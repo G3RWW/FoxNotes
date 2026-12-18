@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newId, parseCanvas, toCanvasText } from "./canvas";
+import { newId, parseCanvas, pictureName, toCanvasText } from "./canvas";
 
 describe("JSON Canvas", () => {
   it("round-trips a board and keeps keys FoxNotes does not know", () => {
@@ -33,5 +33,12 @@ describe("JSON Canvas", () => {
 
   it("makes 16-character hex ids", () => {
     expect(newId()).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("names pictures in plain ASCII and refuses other files", () => {
+    expect(pictureName("Sky 1.PNG")).toEqual(["Sky 1", "png"]);
+    expect(pictureName("Žolė (copy).jpeg")).toEqual(["ol- -copy", "jpeg"]);
+    expect(pictureName("ė.webp")).toEqual(["Picture", "webp"]);
+    expect(pictureName("notes.md")).toBeNull();
   });
 });

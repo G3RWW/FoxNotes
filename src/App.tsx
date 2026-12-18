@@ -761,6 +761,7 @@ export function App() {
               return (
                 <Component
                   list={listCanvases}
+                  savePicture={saveDrawing}
                   read={readNote}
                   write={writeNote}
                   readImage={readImage}
