@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 7, chunk 4)
+- Last updated: 2026-12-18 (build step 7, chunk 5)
 
 ## Where things stand
 
@@ -304,7 +304,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried in the browser pane with a mocked `.base`: columns and DESC sort applied.
 - Checks: `cargo test` (22), clippy, rustfmt, Biome, tsc, Vitest (23), `vite build`.
 
+## Done 2026-12-18, build step 7, chunk 5
+
+- Board layout on the Table view: Layout › "Board by <property>" shows one column per value (sorted, "No value" last) with a count, and a card per note that opens it. `groupRows` with 1 test. Tried in the browser pane.
+- Not yet: dragging a card to another column (which would rewrite that property in the note), and saving the board in the `.base` file.
+- Checks: Biome, tsc, Vitest (24), `vite build` (Table chunk 2.4 KB). No Rust change.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -348,7 +355,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Built on Windows apart from reminders, which wait on the owner (see "Waiting on owner"). Next: step 6.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
-7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Next: board (kanban) view grouped by a property, saved as a FoxNotes extra view type in the `.base` file.
+7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunk 5 (board layout, read-only) is done. Next: drag a card to another column to change that property in the note (needs a safe frontmatter edit in Rust), then gallery and calendar.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD
    - moodboard
