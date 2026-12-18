@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 4, chunk 4)
+- Last updated: 2026-12-18 (build step 4, chunk 5)
 
 ## Where things stand
 
@@ -170,7 +170,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Full-text search in Rust: `src-tauri/src/search.rs` finds lines where every query word appears (any case), up to 200 hits, with path, line number and the line text. Command `search_notes`. 1 test. It reads each note per search (`shortcut:` comment): measure on 2,000 notes before adding a word index.
 - Checks that pass: `cargo test` (14), clippy, rustfmt. No front-end change.
 
+## Done 2026-12-18, build step 4, chunk 5
+
+- Ctrl Shift F opens a search pop-up (`src/switcher/Search.tsx`, loaded only when opened, 1.2 KB): searches note contents through `search_notes` 200 ms after typing stops, shows note and line, arrows choose, Enter opens the note, Esc closes. Answers to an older query are ignored.
+- Checks: Biome, tsc, Vitest (14), `vite build` (first JS 18.2 KB). Not tried by hand in the app or browser pane; Enter does not yet jump to the line.
+
 ## Next launch: build plan, in order
+
 
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -189,7 +195,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
-4. **Find and navigate.** Chunks 1–4 (quick switcher, link index, follow links and backlinks count, search command) are done. Next: the search screen (Ctrl Shift F) using `search_notes`, per the Win-Search artboard. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
+4. **Find and navigate.** Chunks 1–5 (quick switcher, link index, follow links and backlinks count, search command and Ctrl Shift F screen) are done. Next: try steps 3–4 by hand in the app, then step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.

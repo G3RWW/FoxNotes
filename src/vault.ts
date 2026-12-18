@@ -19,6 +19,8 @@ export const lastVault = () => call<string | null>("last_vault");
 export const openVault = (path: string) => call<NoteEntry[]>("open_vault", { path });
 export const listNotes = () => call<NoteEntry[]>("list_notes");
 export const readNote = (path: string) => call<string>("read_note", { path });
+export type SearchHit = { path: string; line: number; text: string };
+export const searchNotes = (query: string) => call<SearchHit[]>("search_notes", { query });
 export const backlinks = (path: string) => call<string[]>("backlinks", { path });
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
