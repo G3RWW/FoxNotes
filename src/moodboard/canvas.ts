@@ -50,3 +50,11 @@ export const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
+
+/** A picture file's vault name and kind: plain ASCII (the name travels in a request header). */
+export function pictureName(file: string): [string, string] | null {
+  const m = /^(.*)\.(png|jpe?g|gif|webp)$/i.exec(file);
+  if (!m) return null;
+  const base = (m[1] ?? "").replace(/[^A-Za-z0-9 _-]+/g, "-").replace(/^[-\s]+|[-\s]+$/g, "");
+  return [base || "Picture", (m[2] ?? "").toLowerCase()];
+}

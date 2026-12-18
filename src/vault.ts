@@ -44,8 +44,9 @@ export const setProperty = (path: string, key: string, from: string, to: string)
   call<void>("set_property", { path, key, from, to });
 /** An image in the vault as raw bytes (gallery covers). */
 export const readImage = (path: string) => call<ArrayBuffer>("read_image", { path });
-/** Save a new drawing as `{name}.png` or `{name}.psd` at the vault root; the bytes go raw. */
-export async function saveDrawing(name: string, kind: "png" | "psd", bytes: ArrayBuffer) {
+/** Save a new drawing (`png` / `psd`) or picture (`png`, `jpg`, `jpeg`, `gif`, `webp`) as
+ * `{name}.{kind}` at the vault root; the bytes go raw. */
+export async function saveDrawing(name: string, kind: string, bytes: ArrayBuffer) {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<string>("save_drawing", bytes, { headers: { "x-name": name, "x-kind": kind } });
 }
