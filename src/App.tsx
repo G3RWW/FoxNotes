@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { Autosave } from "./editor/autosave";
+import type { Search } from "./switcher/Search";
 import type { Switcher } from "./switcher/Switcher";
 import {
   backlinks,
@@ -32,7 +33,15 @@ export function App() {
   // The quick switcher component, loaded on first Ctrl P; null while closed.
   const [switcher, setSwitcher] = createSignal<typeof Switcher | null>(null);
 
+  const [search, setSearch] = createSignal<typeof Search | null>(null);
+
   window.addEventListener("keydown", async (e) => {
+    if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f" && notes()) {
+      e.preventDefault();
+      const { Search } = await import("./switcher/Search");
+      setSearch(() => Search);
+      return;
+    }
     if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "p" && notes()) {
       e.preventDefault();
       const { Switcher } = await import("./switcher/Switcher");
@@ -300,6 +309,20 @@ export function App() {
           </div>
         </Show>
       </main>
+      <Show when={search()}>
+        {(Finder) => {
+          const Component = Finder();
+          return (
+            <Component
+              onClose={() => setSearch(null)}
+              onPick={(path) => {
+                setSearch(null);
+                openNote(path);
+              }}
+            />
+          );
+        }}
+      </Show>
       <Show when={switcher()}>
         {(Picker) => {
           const Component = Picker();
