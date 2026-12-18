@@ -273,6 +273,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/links.rs`](../../src-tauri/src/links.rs), the test `finds_targets_aliases_headings_and_embeds`: `[[Home#Top]]` counts as `Home`, and `[[Projects/Plan|the plan]]` as `Projects/Plan`.
 
+## Step 4, chunk 3: following links
+
+**What was built:** hold Ctrl and click a `[[link]]` to jump to that note. Under each note, a line says how many notes link to it.
+
+**Files:**
+
+- [`src/editor/links.ts`](../../src/editor/links.ts): which link is under the mouse, and which note it means.
+- [`src/editor/editor.ts`](../../src/editor/editor.ts): the Ctrl+click handler.
+
+**The one new idea:** *one rule in two places.* The Rust index and the screen both decide what a link points to. They use the same rule (last part of the name, any case), so the backlinks count and Ctrl+click always agree.
+
+**Look at this file:** [`src/editor/links.test.ts`](../../src/editor/links.test.ts).
+
 ## Next
 
 Back to the [course start](README.md).
