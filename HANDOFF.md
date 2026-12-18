@@ -9,7 +9,7 @@ WIP branch: none
 Build step 8 (heavier features), chunks 1–10 done and merged to main (latest: PR #72, pictures on moodboards). Chunk in progress: none. Remaining step 8 work, in order: moodboard scale and rotate (±15°, reset), then colour swatches, then the rest of the moodboard, then capture and share, widgets, locked notes, export and import, device calendar. Map waits on the owner. Steps 1–7 are done (step 2 and step 3's Android parts wait on the owner's Android setup).
 
 ## Next action
-Step 8, moodboard chunk 11: scale and rotate cards in `src/moodboard/Moodboard.tsx` (rotation is a `rotate` in the card's transform, the angle stored in a FoxNotes-only key on the card, since JSON Canvas 1.0 has no rotation field; the key is `x-rotate`, which Obsidian keeps). Read PROGRESS.md "Next launch" first.
+Step 8, moodboard chunk 11: scale and rotate cards in `src/moodboard/Moodboard.tsx` (JSON Canvas 1.0 has no rotation field, so the angle needs a FoxNotes-only key; FEATURES.md says to check Obsidian keeps unknown keys. Pick the key name when building it.). Read PROGRESS.md "Next launch" first.
 
 ## Notes
 - Nothing is unpushed. Main is at c6d4764 and has every merged chunk; no build branches are open.
