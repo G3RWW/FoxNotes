@@ -33,6 +33,8 @@ export const deleteNote = (path: string) => call<string>("delete_note", { path }
 export type Task = { line: number; text: string; due: string | null };
 /** Every open `- [ ]` task across the vault as [path, task] pairs, dated ones first. */
 export const openTasks = () => call<[string, Task][]>("open_tasks");
+export const completeTask = (path: string, task: Task) =>
+  call<void>("complete_task", { path, line: task.line, text: task.text });
 /** Every tag with its note count, as [tag, count] pairs. */
 export const listTags = () => call<[string, number][]>("list_tags");
 export const taggedNotes = (tag: string) => call<string[]>("tagged_notes", { tag });
