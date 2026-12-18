@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (packages installed)
+- Last updated: 2026-12-18 (build step 8, chunk 8)
 
 ## Where things stand
 
@@ -383,7 +383,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 
 - Owner approved the installs: `ag-psd` 34.2.8, `maplibre-gl` 6.22.0, `pmtiles` 4.5.0 (the versions TECH.md names). `npm audit`: 0 vulnerabilities. Nothing imports them yet, so the start bundle is unchanged.
 
+## Done 2026-12-18, build step 8, chunk 8
+
+- PSD export: Save on the Draw screen now writes `Drawing <date>.png` (flattened, for Obsidian) and `Drawing <date>.psd` (every layer, hidden ones marked hidden, with the composite) via `ag-psd`, loaded only on Save (own chunk, ~107 KB gzip). `save_png` became `save_drawing` with an `x-kind` header (`png` / `psd`, each checked by its signature, never overwrites); `create_png` became `create_drawing`. Button renamed "Save".
+- Tried in the browser pane: two layers saved as a PNG and an `8BPS` PSD. Not yet opened in Photoshop, Clip Studio or SAI (open question in FEATURES.md).
+- Checks: `cargo test` (23), clippy, rustfmt, Biome, tsc, Vitest (38), `vite build`.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -442,7 +449,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
-   - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Next: PSD export with `ag-psd` (installed).
+   - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Chunk 8 (PSD export) is done. Later: open a saved drawing again, lock / reorder / opacity / blend.
    - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Next: the Moodboard screen (lazy; list boards, new board, show text and picture cards at their x/y, drag to move, save on change).
    - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
    - map (`maplibre-gl` + `pmtiles` installed): build it reading a local PMTiles file; the tile source question is in "Waiting on owner".
