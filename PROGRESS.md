@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 8, chunk 8)
+- Last updated: 2026-12-18 (build step 8, chunk 9)
 
 ## Where things stand
 
@@ -389,7 +389,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried in the browser pane: two layers saved as a PNG and an `8BPS` PSD. Not yet opened in Photoshop, Clip Studio or SAI (open question in FEATURES.md).
 - Checks: `cargo test` (23), clippy, rustfmt, Biome, tsc, Vitest (38), `vite build`.
 
+## Done 2026-12-18, build step 8, chunk 9
+
+- Moodboard screen (sidebar "Boards", lazy, 2.2 KB gzip): lists `.canvas` boards, creates a new one (name checked, never overwrites an existing board), shows text / file / link / group cards at their JSON Canvas x, y and size (pictures through `Cover`), drag a card or move it with the arrow keys, add text cards; every change saved straight away, unknown keys kept.
+- Tried in the browser pane: drag + arrow key moved a card and saved the right x / y, a text card was added, `x-rotate` kept, a duplicate board name refused.
+- Checks: Biome, tsc, Vitest (38), `vite build` (start bundle 22.19 KB, budget 50).
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -450,7 +457,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Chunk 8 (PSD export) is done. Later: open a saved drawing again, lock / reorder / opacity / blend.
-   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Next: the Moodboard screen (lazy; list boards, new board, show text and picture cards at their x/y, drag to move, save on change).
+   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Next: drop or pick pictures onto a board, then scale and rotate (±15°, reset), then colour swatches.
    - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
    - map (`maplibre-gl` + `pmtiles` installed): build it reading a local PMTiles file; the tile source question is in "Waiting on owner".
    - capture and share
