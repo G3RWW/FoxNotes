@@ -1,6 +1,10 @@
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { NoteEntry } from "../vault";
-import { columns, fromBase, groupRows, type Row, sortRows, toBase } from "./rows";
+import { Cover } from "./Cover";
+import { columns, coverPath, fromBase, groupRows, type Row, sortRows, toBase } from "./rows";
+
+// Layout value for the gallery; a control character, so no property name can clash with it.
+const GALLERY = "\u0001gallery";
 
 // Every note as a row and its frontmatter properties as columns. Click a header to sort.
 export function Table(props: {
@@ -10,6 +14,7 @@ export function Table(props: {
   bases: () => Promise<NoteEntry[]>;
   read: (path: string) => Promise<string>;
   setProperty: (path: string, key: string, from: string, to: string) => Promise<void>;
+  readImage: (path: string) => Promise<ArrayBuffer>;
 }) {
   const [rows, setRows] = createSignal<Row[] | null>(null);
   const [failed, setFailed] = createSignal("");
@@ -60,7 +65,7 @@ export function Table(props: {
   const by = (key: string) =>
     setSort((s) => ({ key, ascending: s.key === key ? !s.ascending : true }));
   const [saved, setSaved] = createSignal("");
-  // "" shows the table; a property name shows a board grouped by it.
+  // "" shows the table, "gallery" the gallery; a property name shows a board grouped by it.
   const [board, setBoard] = createSignal("");
   async function saveView(e: SubmitEvent) {
     e.preventDefault();
@@ -130,10 +135,23 @@ export function Table(props: {
         Layout{" "}
         <select value={board()} onChange={(e) => setBoard(e.currentTarget.value)}>
           <option value="">Table</option>
+          <option value={GALLERY}>Gallery</option>
           <For each={cols()}>{(key) => <option value={key}>Board by {key}</option>}</For>
         </select>
       </label>
-      <Show when={rows() && board()}>
+      <Show when={rows() && board() === GALLERY}>
+        <div class="gallery">
+          <For each={sorted()}>
+            {(row) => (
+              <button type="button" class="gallery-card" onClick={() => props.onOpen(row.path)}>
+                <Cover path={coverPath(row.path, row.props.cover)} read={props.readImage} />
+                <span>{row.path.replace(/\.md$/i, "")}</span>
+              </button>
+            )}
+          </For>
+        </div>
+      </Show>
+      <Show when={rows() && board() && board() !== GALLERY}>
         <div class="board">
           <For each={groupRows(sorted(), board())}>
             {([value, items]) => (

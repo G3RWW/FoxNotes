@@ -37,6 +37,7 @@ pub fn run() {
             commands::save_base,
             commands::list_bases,
             commands::set_property,
+            commands::read_image,
             commands::complete_task,
             commands::delete_note,
             commands::write_note,

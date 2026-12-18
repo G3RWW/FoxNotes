@@ -575,6 +575,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/props.rs`](../../src-tauri/src/props.rs), the test `sets_one_property_and_keeps_the_rest`.
 
+## Step 7, chunk 7: the gallery
+
+**What was built:** a Gallery layout that shows each note as a card with its cover picture (the `cover:` property).
+
+**Files:**
+
+- [`src/table/Cover.tsx`](../../src/table/Cover.tsx): loads one picture.
+- [`src/table/rows.ts`](../../src/table/rows.ts): `coverPath` finds the picture file.
+
+**The one new idea:** *send pictures as bytes, not text.* Pictures travel from Rust to the screen as raw bytes, which is much cheaper than turning them into text first.
+
+**Look at this file:** [`src/table/Cover.tsx`](../../src/table/Cover.tsx).
+
 ## Next
 
 Back to the [course start](README.md).
