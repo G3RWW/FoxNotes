@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 4, chunk 2)
+- Last updated: 2026-12-18 (build step 4, chunk 3)
 
 ## Where things stand
 
@@ -159,6 +159,12 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Not yet: Ctrl+click to follow a link, and the backlinks count on screen (next chunk). Tags are not indexed yet (tag view).
 - Checks that pass: `cargo test` (13, one ignored budget test), clippy, rustfmt, Biome, tsc, Vitest (11).
 
+## Done 2026-12-18, build step 4, chunk 3
+
+- Ctrl+click a `[[wikilink]]` in the editor to open that note (`src/editor/links.ts`: `linkAt` and `resolveLink`, same rules as the Rust index; 3 tests). A link to a missing note says "No note called … yet"; creating it comes with unresolved links.
+- The open note shows its backlinks count in a bar under the text (hover lists the notes); it updates when notes change.
+- Checks: Biome, tsc, Vitest (14), `vite build` (first JS 18.1 KB, editor 100.9 KB). Not tried in the browser pane or the app by hand.
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -177,7 +183,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
-4. **Find and navigate.** Chunks 1 (Ctrl P quick switcher) and 2 (link index and backlinks command) are done. Next: Ctrl+click to follow a wikilink, then the backlinks count on the note. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
+4. **Find and navigate.** Chunks 1–3 (quick switcher, link index, follow links and backlinks count) are done. Next: full-text search (Ctrl Shift F) over note contents in Rust. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
