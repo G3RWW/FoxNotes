@@ -49,6 +49,8 @@ export async function savePng(name: string, png: ArrayBuffer): Promise<string> {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<string>("save_png", png, { headers: { "x-name": name } });
 }
+/** Links between existing notes as [from, to] path pairs, for the graph view. */
+export const linkGraph = () => call<[string, string][]>("link_graph");
 export const saveBase = (name: string, text: string) => call<string>("save_base", { name, text });
 export const noteProperties = () => call<[string, Record<string, string>][]>("note_properties");
 /** Every tag with its note count, as [tag, count] pairs. */

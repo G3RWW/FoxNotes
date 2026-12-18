@@ -663,6 +663,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/drawing/layers.ts`](../../src/drawing/layers.ts).
 
+## Step 8, chunk 5: data for the graph
+
+**What was built:** FoxNotes can now list every link between your notes as pairs, ready for the graph picture that comes next.
+
+**Files:**
+
+- [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs): `graph`.
+
+**The one new idea:** *reuse what you already have.* The links were already collected for backlinks, so the graph needs no new reading of your notes.
+
+**Look at this file:** [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs), `graph`.
+
 ## Next
 
 Back to the [course start](README.md).
