@@ -387,6 +387,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the test `daily_note_is_created_once_and_kept`.
 
+## Step 5, chunk 2: the Journal
+
+**What was built:** a Journal button. It shows your daily notes like a diary, newest first, each with its date and the start of what you wrote.
+
+**Files:**
+
+- [`src/journal/Journal.tsx`](../../src/journal/Journal.tsx): the feed.
+- [`src/journal/entries.ts`](../../src/journal/entries.ts): which notes are daily notes, and the preview text.
+
+**The one new idea:** *create files late.* Opening today's entry no longer makes a file. The file appears when you type the first letter, so just looking never leaves empty notes in your vault.
+
+**Look at this file:** [`src/journal/entries.test.ts`](../../src/journal/entries.test.ts).
+
 ## Next
 
 Back to the [course start](README.md).
