@@ -208,8 +208,7 @@ impl OpenVault {
         })
     }
 
-    /// The daily note for `date` (`YYYY-MM-DD`, the front end's local date), created empty if
-    /// missing and never overwritten. Returns its path.
+    /// The path of the daily note for `date` (`YYYY-MM-DD`, the front end's local date).
     /// shortcut: Obsidian's defaults (vault root, `YYYY-MM-DD.md`, no template) until the vault's
     /// daily-note settings are decided (FEATURES.md open question on reading `.obsidian`).
     pub fn daily(&self, date: &str) -> Result<String, String> {
@@ -225,13 +224,8 @@ impl OpenVault {
         if !shape_ok {
             return Err(format!("{date} is not a YYYY-MM-DD date"));
         }
-        let path = format!("{date}.md");
-        self.with(|s| {
-            if s.store.stat(&path).is_err() {
-                s.store.write_note(&path, "")?;
-            }
-            Ok(path.clone())
-        })
+        // Not created here: the first save creates it, so opening a day leaves no empty notes.
+        Ok(format!("{date}.md"))
     }
 
     fn with<T>(&self, f: impl FnOnce(&mut Session) -> Result<T, String>) -> Result<T, String> {
@@ -358,7 +352,7 @@ mod tests {
     use std::fs;
 
     #[test]
-    fn daily_note_is_created_once_and_kept() {
+    fn daily_note_path_is_checked_and_never_overwrites() {
         let base = std::env::temp_dir().join(format!("foxnotes-test-{}-daily", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let vault = base.join("vault");
@@ -366,6 +360,10 @@ mod tests {
         let open = OpenVault::default();
         open.open(&vault, &base.join("data")).unwrap();
         assert_eq!(open.daily("2026-12-18").unwrap(), "2026-12-18.md");
+        assert!(
+            !vault.join("2026-12-18.md").exists(),
+            "created on first save, not on open"
+        );
         fs::write(vault.join("2026-12-18.md"), "today's text").unwrap();
         assert_eq!(open.daily("2026-12-18").unwrap(), "2026-12-18.md");
         assert_eq!(

@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 5, chunk 1)
+- Last updated: 2026-12-18 (build step 5, chunk 2)
 
 ## Where things stand
 
@@ -218,7 +218,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Uses Obsidian's defaults (root folder, `YYYY-MM-DD`, no template) until the open question on reading `.obsidian/daily-notes.json` is decided (`shortcut:` comment).
 - Checks: `cargo test` (19), clippy, rustfmt, Biome, tsc, Vitest (14), `vite build` (first JS 19.7 KB). Not tried in the browser pane or the app.
 
+## Done 2026-12-18, build step 5, chunk 2
+
+- Journal feed (`src/journal/`, loaded on first use, 0.8 KB): a Journal button next to Today shows daily notes newest first (the newest 30), each with a long date heading and a preview (frontmatter dropped, 280 characters). Write today opens today's entry. 2 tests for picking and previewing entries.
+- Today's entry is now created on the first keystroke, not on open (as the Journal design says): `daily_note` only checks the date and returns the path; the editor opens empty and the first save creates the file.
+- Tried in the browser pane with a mocked back end: feed order, preview, Write today opens without creating a file.
+- Checks: `cargo test` (19), clippy, rustfmt, Biome, tsc, Vitest (16), `vite build` (first JS 19.9 KB).
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -246,7 +254,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
-5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunk 1 (Today button opens or creates the daily note) is done. Next: the Journal feed of daily notes (newest first) with yesterday / tomorrow.
+5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Next: Yesterday / Tomorrow pills on a daily note, then the quick-add line and On this day.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
 8. **Heavier features**, each lazy-loaded:
