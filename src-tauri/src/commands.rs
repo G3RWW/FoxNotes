@@ -250,6 +250,11 @@ impl OpenVault {
         })
     }
 
+    /// Every `.base` view file in the vault.
+    pub fn bases(&self) -> Result<Vec<NoteEntry>, String> {
+        self.with(|s| s.store.list_bases())
+    }
+
     /// Save a view as `{name}.base` at the vault root (an Obsidian Bases file). Never overwrites.
     pub fn save_base(&self, name: &str, text: &str) -> Result<String, String> {
         let name = name.trim();
@@ -440,6 +445,11 @@ pub fn create_note(state: State<OpenVault>) -> Result<String, String> {
 }
 
 #[tauri::command]
+pub fn list_bases(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
+    state.bases()
+}
+
+#[tauri::command]
 pub fn save_base(state: State<OpenVault>, name: String, text: String) -> Result<String, String> {
     state.save_base(&name, &text)
 }
@@ -478,6 +488,8 @@ mod tests {
             "Books.base"
         );
         assert!(open.save_base("Books", "x").is_err(), "never overwrites");
+        let bases: Vec<_> = open.bases().unwrap().into_iter().map(|b| b.path).collect();
+        assert_eq!(bases, ["Books.base"]);
         assert!(open.save_base("../x", "x").is_err() && open.save_base(".hidden", "x").is_err());
         assert_eq!(
             fs::read_to_string(vault.join("Books.base")).unwrap(),

@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 7, chunk 3)
+- Last updated: 2026-12-18 (build step 7, chunk 4)
 
 ## Where things stand
 
@@ -297,7 +297,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Not yet opened in Obsidian: the `order` / `sort` key shapes are from the Bases docs (`shortcut:` comment in `rows.ts`). `.base` files don't show in the note list yet.
 - Checks: `cargo test` (22), clippy, rustfmt, Biome, tsc, Vitest (22), `vite build` (first JS 21.3 KB).
 
+## Done 2026-12-18, build step 7, chunk 4
+
+- `.base` files listed and opened: `list_bases` (storage trait `list_bases`, same walk as notes, hidden folders skipped; tested). The Table view shows "All properties" plus a button per `.base` file; picking one shows its `order` columns and sort.
+- `fromBase` reads the first view's `order` and `sort` (also Obsidian's `note.` prefix); filters, formulas and other views ignored (`shortcut:` comment). Test reads back what `toBase` writes plus an Obsidian-style file.
+- Tried in the browser pane with a mocked `.base`: columns and DESC sort applied.
+- Checks: `cargo test` (22), clippy, rustfmt, Biome, tsc, Vitest (23), `vite build`.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -340,7 +348,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Built on Windows apart from reminders, which wait on the owner (see "Waiting on owner"). Next: step 6.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
-7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view) and 3 (save as `.base`) are done. Next: list `.base` files in the sidebar and open one as its table (read `order` and `sort`).
+7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Next: board (kanban) view grouped by a property, saved as a FoxNotes extra view type in the `.base` file.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD
    - moodboard
