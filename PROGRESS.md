@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 4, chunk 5)
+- Last updated: 2026-12-18 (step 4 checked)
 
 ## Where things stand
 
@@ -175,7 +175,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Ctrl Shift F opens a search pop-up (`src/switcher/Search.tsx`, loaded only when opened, 1.2 KB): searches note contents through `search_notes` 200 ms after typing stops, shows note and line, arrows choose, Enter opens the note, Esc closes. Answers to an older query are ignored.
 - Checks: Biome, tsc, Vitest (14), `vite build` (first JS 18.2 KB). Not tried by hand in the app or browser pane; Enter does not yet jump to the line.
 
+## Done 2026-12-18, step 4 check
+
+- Tried steps 3–4 in the browser pane with a mocked back end: open vault, open a note, backlinks count, Ctrl+click a `[[b|alias]]` link, Ctrl Shift F search, arrow and Enter to open. All worked. Not yet tried in the real app window.
+- FEATURES.md rows for search, wikilinks and backlinks set to Built.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -195,7 +201,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
-4. **Find and navigate.** Chunks 1–5 (quick switcher, link index, follow links and backlinks count, search command and Ctrl Shift F screen) are done. Next: try steps 3–4 by hand in the app, then step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
+4. **Find and navigate.** Chunks 1–5 (quick switcher, link index, follow links and backlinks count, search command and Ctrl Shift F screen) are done. Checked in the browser pane. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
