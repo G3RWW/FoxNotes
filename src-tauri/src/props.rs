@@ -54,6 +54,66 @@ pub fn properties(text: &str) -> BTreeMap<String, String> {
     out
 }
 
+/// `text` with top-level property `key` set to `value` (one line), everything else untouched,
+/// line endings kept. Adds the property, or a frontmatter block, when missing. Refuses list,
+/// block and multi-line values rather than guess, so a note is never mangled.
+pub fn set(text: &str, key: &str, value: &str) -> Result<String, String> {
+    if key.is_empty() || key.contains([':', '\n', '\r']) || key.starts_with([' ', '-', '#']) {
+        return Err("invalid property name".into());
+    }
+    if value.contains(['\n', '\r']) {
+        return Err("a property value must be one line".into());
+    }
+    let nl = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let needs_quotes = value.contains(": ")
+        || value.contains(" #")
+        || value.ends_with(':')
+        || value.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c) || c.is_whitespace())
+        || value.ends_with(char::is_whitespace);
+    let shown = if needs_quotes {
+        serde_json::to_string(value).map_err(|e| e.to_string())?
+    } else {
+        value.to_string()
+    };
+    let line = if value.is_empty() {
+        format!("{key}:{nl}")
+    } else {
+        format!("{key}: {shown}{nl}")
+    };
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let bare = |l: &str| l.trim_end_matches(['\n', '\r']).to_string();
+    if lines.first().map(|l| bare(l)) != Some("---".into()) {
+        return Ok(format!("---{nl}{line}---{nl}{text}"));
+    }
+    let close = lines
+        .iter()
+        .skip(1)
+        .position(|l| bare(l) == "---")
+        .map(|i| i + 1)
+        .ok_or("the frontmatter has no closing ---")?;
+    let mut out: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+    let found = (1..close).find(|&i| {
+        bare(lines[i])
+            .split_once(':')
+            .is_some_and(|(k, _)| k == key)
+    });
+    match found {
+        Some(i) => {
+            let current = bare(lines[i]);
+            let old = current.split_once(':').map(|(_, v)| v.trim()).unwrap_or("");
+            let next_nested = lines
+                .get(i + 1)
+                .is_some_and(|n| i + 1 < close && n.starts_with([' ', '\t', '-']));
+            if old.starts_with(['[', '{', '|', '>']) || (old.is_empty() && next_nested) {
+                return Err(format!("{key} holds a list or block; edit it in the note"));
+            }
+            out[i] = line;
+        }
+        None => out.insert(close, line),
+    }
+    Ok(out.concat())
+}
+
 fn unquote(v: &str) -> &str {
     let v = v.trim();
     for q in ['"', '\''] {
@@ -79,5 +139,27 @@ mod tests {
         assert_eq!(p["nested"], "");
         assert!(!p.contains_key("x") && !p.contains_key("body"));
         assert!(properties("no frontmatter").is_empty());
+    }
+
+    #[test]
+    fn sets_one_property_and_keeps_the_rest() {
+        let text = "---\r\nstatus: draft\r\ntags: [a]\r\n---\r\nbody\r\n";
+        assert_eq!(
+            set(text, "status", "done").unwrap(),
+            text.replace("draft", "done")
+        );
+        assert_eq!(
+            set(text, "rating", "a: b").unwrap(),
+            text.replace("tags: [a]\r\n", "tags: [a]\r\nrating: \"a: b\"\r\n")
+        );
+        assert_eq!(
+            set("body", "status", "done").unwrap(),
+            "---\nstatus: done\n---\nbody"
+        );
+        assert_eq!(properties(&set(text, "status", "").unwrap())["status"], "");
+        assert!(set(text, "tags", "x").is_err(), "lists are refused");
+        assert!(set("---\nlist:\n  - a\n---\n", "list", "x").is_err());
+        assert!(set("---\nno end\n", "a", "b").is_err());
+        assert!(set(text, "status", "two\nlines").is_err());
     }
 }

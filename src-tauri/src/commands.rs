@@ -200,6 +200,24 @@ impl OpenVault {
         })
     }
 
+    /// Set one frontmatter property of `path` (a board card moved to another column). Refused when
+    /// the note's value is no longer `from`, so a change made elsewhere is never overwritten.
+    pub fn set_property(&self, path: &str, key: &str, from: &str, to: &str) -> Result<(), String> {
+        self.with(|s| {
+            let note = s.store.read_note(path)?;
+            let now = crate::props::properties(&note)
+                .remove(key)
+                .unwrap_or_default();
+            if now != from {
+                return Err(
+                    "This note changed since the view was made. Refresh and try again.".into(),
+                );
+            }
+            s.store
+                .write_note(path, &crate::props::set(&note, key, to)?)
+        })
+    }
+
     /// Every tag with its note count.
     pub fn tags(&self) -> Result<Vec<(String, usize)>, String> {
         self.with(|s| Ok(s.index.tags().into_iter().collect()))
@@ -384,6 +402,17 @@ pub fn note_properties(state: State<OpenVault>) -> Result<Vec<(String, Propertie
 }
 
 #[tauri::command]
+pub fn set_property(
+    state: State<OpenVault>,
+    path: String,
+    key: String,
+    from: String,
+    to: String,
+) -> Result<(), String> {
+    state.set_property(&path, &key, &from, &to)
+}
+
+#[tauri::command]
 pub fn complete_task(
     state: State<OpenVault>,
     path: String,
@@ -488,6 +517,17 @@ mod tests {
             "Books.base"
         );
         assert!(open.save_base("Books", "x").is_err(), "never overwrites");
+        fs::write(vault.join("b.md"), "---\nstatus: draft\n---\n").unwrap();
+        assert!(
+            open.set_property("b.md", "status", "done", "x").is_err(),
+            "stale value"
+        );
+        open.set_property("b.md", "status", "draft", "done")
+            .unwrap();
+        assert_eq!(
+            fs::read_to_string(vault.join("b.md")).unwrap(),
+            "---\nstatus: done\n---\n"
+        );
         let bases: Vec<_> = open.bases().unwrap().into_iter().map(|b| b.path).collect();
         assert_eq!(bases, ["Books.base"]);
         assert!(open.save_base("../x", "x").is_err() && open.save_base(".hidden", "x").is_err());
