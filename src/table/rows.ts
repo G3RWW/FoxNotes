@@ -122,3 +122,23 @@ export function coverPath(notePath: string, cover: string | undefined): string |
   const folder = notePath.includes("/") ? notePath.slice(0, notePath.lastIndexOf("/") + 1) : "";
   return folder + name;
 }
+
+/** Properties whose every value is a date (`YYYY-MM-DD`, optionally followed by a time). */
+export function dateColumns(rows: Row[], cols: string[]): string[] {
+  const date = /^\d{4}-\d{2}-\d{2}([T ].*)?$/;
+  return cols.filter((c) => {
+    const values = rows.map((r) => r.props[c]).filter(Boolean);
+    return values.length > 0 && values.every((v) => date.test(v));
+  });
+}
+
+/** The 42 days (6 weeks, Monday first) shown for a month, as `YYYY-MM-DD`; `month` is 0-11. */
+export function monthGrid(year: number, month: number): string[] {
+  const first = new Date(year, month, 1);
+  const back = (first.getDay() + 6) % 7;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return Array.from({ length: 42 }, (_, i) => {
+    const d = new Date(year, month, 1 - back + i);
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  });
+}
