@@ -642,12 +642,19 @@ export function App() {
                 <Show
                   when={notes()}
                   fallback={
-                    <>
-                      <p style={{ margin: 0 }}>Open a vault folder to see your notes.</p>
+                    <div class="welcome">
+                      <h1 class="welcome-logo">foxnotes</h1>
+                      <p class="welcome-lead">
+                        Your notes, as plain Markdown files in a folder you own.
+                      </p>
+                      <p style={{ margin: 0 }}>
+                        Pick a folder of notes. An Obsidian vault works as it is, and any empty
+                        folder can start a new one.
+                      </p>
                       <button type="button" class="primary-button" onClick={chooseVault}>
                         Open vault
                       </button>
-                    </>
+                    </div>
                   }
                 >
                   <p style={{ margin: 0 }}>Pick a note, or start a new one.</p>

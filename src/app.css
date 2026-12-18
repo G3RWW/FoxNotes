@@ -489,6 +489,30 @@ button {
   accent-color: var(--accent);
 }
 
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 440px;
+  margin-top: 12vh;
+}
+
+.welcome-logo {
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--font-logo);
+  font-weight: 900;
+  font-size: 48px;
+  letter-spacing: 0.04em;
+}
+
+.welcome-lead {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+}
+
 /* Motion (DESIGN.md): opacity and transform only, under 250ms, none when reduce-motion is on. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes fade-in {
@@ -508,7 +532,8 @@ button {
     animation: fade-in 120ms ease-out;
   }
 
-  .popup {
+  .popup,
+  .welcome {
     animation: rise-in 160ms ease-out;
   }
 
