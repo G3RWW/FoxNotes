@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (graph data built)
+- Last updated: 2026-12-18 (graph screen)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -56,7 +56,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Full-text search and empty state | Built (Windows: Ctrl Shift F, all words per line, opens the note; no jump to line yet) |
 | Tags view | Built (Windows: Notes/Tags switch in the sidebar, tag counts, pick a tag to filter notes incl. nested) |
 | Bookmarks: notes, headings, saved searches (Ctrl D) | Designed (Windows, Android phone) |
-| Graph view: local depth, whole vault, filters, zoom | Data built (Rust: `link_graph` edges between existing notes); screen Designed (Windows, Android phone) |
+| Graph view: local depth, whole vault, filters, zoom | Whole vault, zoom, click to open Built (Windows); local depth, filters Designed |
 
 ## Write
 

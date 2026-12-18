@@ -675,6 +675,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs), `graph`.
 
+## Step 8, chunk 6: the graph picture
+
+**What was built:** a Graph screen: your notes as dots, links as lines. Scroll to zoom, click a dot to open the note.
+
+**Files:**
+
+- [`src/graph/layout.ts`](../../src/graph/layout.ts): where each dot goes.
+- [`src/graph/Graph.tsx`](../../src/graph/Graph.tsx): the screen.
+
+**The one new idea:** *a force layout.* Every dot pushes the others away, every link pulls its two dots together. After a few hundred small steps, linked notes end up in clusters.
+
+**Look at this file:** [`src/graph/layout.ts`](../../src/graph/layout.ts).
+
 ## Next
 
 Back to the [course start](README.md).
