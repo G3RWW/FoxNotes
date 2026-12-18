@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 5, chunk 7)
+- Last updated: 2026-12-18 (step 5 wrapped up; reminders wait on owner)
 
 ## Where things stand
 
@@ -254,7 +254,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - `complete_task(path, line, text)` in Rust turns that line's `[ ]` into `[x]`, refused when the line no longer holds the same open task; keeps the note's line endings. `open_tasks` now refreshes the index first so a ticked task disappears. Test covers wrong line, CRLF, already done, and the list afterwards.
 - Checks: `cargo test` (21), clippy, rustfmt, Biome, tsc, Vitest (19), `vite build` (first JS 20.5 KB). Not tried in the browser pane.
 
+## Done 2026-12-18, step 5 wrap-up
+
+- Step 5 built on Windows: Today and daily notes (created on the first keystroke), Journal (feed, Write today, Yesterday / Tomorrow, quick-add, On this day), Tasks view with ticking.
+- Reminders paused: they need the OS scheduler (so they fire while FoxNotes is closed), toasts only show from an installed build, and the way a task carries its due date and reminder time is an open question. Listed under "Waiting on owner". Week strip and mood chips wait for design time.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -288,8 +294,8 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
-5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Tasks view and ticking done. Next: reminders (Windows notifications for tasks due today, inexact alarms on Android later); setting a due date waits for the open question.
-6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
+5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Built on Windows apart from reminders, which wait on the owner (see "Waiting on owner"). Next: step 6.
+6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Next: Settings screen (theme switch between Nature Fox and Space Fox, dark and light), saved with the store plugin.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD
@@ -307,6 +313,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 
 ## Waiting on owner
 
+- Reminders (step 5): decide how a task carries its due date and reminder time (FEATURES.md open question). Then they need the Windows scheduled-toast API (fires while FoxNotes is closed) and an installed build to test; Android uses inexact alarms.
 - Android: `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` are not set on this PC. The SDK folder exists under `%LOCALAPPDATA%\Android\Sdk`. Needed for the Android build and its licences.
 - Connect the Android phone (USB debugging), and decide the Android signing key (owner-only).
 - Confirm the app identifier `app.foxnotes.notes` (in `src-tauri/tauri.conf.json`) before the first Android release; it becomes the Android package name and cannot change afterwards.
