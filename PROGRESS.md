@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 7, chunk 9)
+- Last updated: 2026-12-18 (build step 8, chunk 1)
 
 ## Where things stand
 
@@ -336,7 +336,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Open question stays in TECH.md: whether Obsidian keeps unknown view keys (`shortcut:` comment in `rows.ts`).
 - Checks: Biome, tsc, Vitest (28), `vite build`. Not tried in the browser pane.
 
+## Done 2026-12-18, build step 8, chunk 1
+
+- Draw screen (`src/drawing/`, loaded on first use, 1.5 KB): a Draw button in the sidebar opens a canvas with pen and eraser, size slider, pressure on/off, undo and clear. Pen pressure sets the width; every coalesced pen point is drawn for smooth lines; finger touches are ignored while the pen is down (palm rejection). `widthAt` and `accepts` with 2 tests.
+- Tried in the browser pane with simulated pen and touch events: the pen drew, a touch during the stroke drew nothing, undo cleared it. Found and fixed: synthetic events carry no coalesced points, so the stroke now falls back to the event itself.
+- Not saved yet; not tried with a real pen.
+- Checks: Biome, tsc, Vitest (30), `vite build`. No Rust change.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -387,7 +395,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
-   - drawing and PSD
+   - drawing and PSD. Chunk 1 (Draw screen: pen with pressure, eraser, undo, palm rejection) is done. Next: save as PNG into the vault (Rust command limited to new `.png` files), then layers, then PSD with `ag-psd` (in TECH.md; needs `npm install ag-psd`).
    - moodboard
    - graph
    - map
