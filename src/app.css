@@ -331,3 +331,26 @@ button {
   padding: 8px 12px;
   text-transform: none;
 }
+
+.sheet {
+  padding: 20px 24px;
+}
+
+.sheet-title {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+.sheet-list {
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0 0 16px;
+  padding-left: 18px;
+}
+
+.sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
