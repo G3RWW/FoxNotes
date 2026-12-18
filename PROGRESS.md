@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 8, chunk 5)
+- Last updated: 2026-12-18 (build step 8, chunk 6)
 
 ## Where things stand
 
@@ -368,7 +368,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - PSD export paused: it needs `npm install ag-psd` (TECH.md's choice), the build's first new dependency, so it waits for the owner's OK ("Waiting on owner").
 - Checks: `cargo test` (23), clippy, rustfmt, Biome, tsc.
 
+## Done 2026-12-18, build step 8, chunk 6
+
+- Graph screen (sidebar "Graph", lazy-loaded, 1.4 KB gzip): every note a dot, every link a line, laid out once by a simple force layout (`src/graph/layout.ts`, fixed steps, no idle work, 1 test); scroll to zoom, names show from 1.5× zoom, click a dot to open the note. Colours from theme tokens.
+- Checks: Biome, tsc, Vitest (35), `vite build`. Not tried in the browser pane.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -426,7 +432,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. PSD with `ag-psd` waits on the owner (see "Waiting on owner").
    - moodboard
-   - graph. Chunk 5 (graph data, `link_graph`) is done. Next: the Graph screen (lazy; simple force layout in TypeScript with a test, drawn on a canvas, click a dot to open the note, zoom).
+   - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan. Next: map.
    - map
    - capture and share
    - widgets

@@ -1,6 +1,7 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { Drawing } from "./drawing/Drawing";
 import type { Autosave } from "./editor/autosave";
+import type { Graph } from "./graph/Graph";
 import { dayName, shiftDay } from "./journal/entries";
 import type { Journal } from "./journal/Journal";
 import type { Settings } from "./settings/Settings";
@@ -16,6 +17,7 @@ import {
   dailyNote,
   deleteNote,
   lastVault,
+  linkGraph,
   listBases,
   listNotes,
   listTags,
@@ -53,6 +55,7 @@ export function App() {
   const [settingsView, setSettingsView] = createSignal<typeof Settings | null>(null);
   const [tableView, setTableView] = createSignal<typeof Table | null>(null);
   const [drawingView, setDrawingView] = createSignal<typeof Drawing | null>(null);
+  const [graphView, setGraphView] = createSignal<typeof Graph | null>(null);
   // The last rename, for Undo; cleared when another note opens.
   const [lastRename, setLastRename] = createSignal<(Renamed & { from: string }) | null>(null);
   // "Update N links?" sheet: the pending rename and the notes it would change.
@@ -178,6 +181,7 @@ export function App() {
     setSettingsView(null);
     setTableView(null);
     setDrawingView(null);
+    setGraphView(null);
     setError("");
     setNotice("");
     setLastRename(null);
@@ -362,6 +366,7 @@ export function App() {
       setSettingsView(null);
       setTableView(null);
       setDrawingView(null);
+      setGraphView(null);
       setJournalView(() => Journal);
     } catch (e) {
       setError(String(e));
@@ -377,6 +382,7 @@ export function App() {
       setSettingsView(null);
       setTableView(null);
       setDrawingView(null);
+      setGraphView(null);
       setTasksView(() => Tasks);
     } catch (e) {
       setError(String(e));
@@ -392,6 +398,7 @@ export function App() {
       setTasksView(null);
       setSettingsView(null);
       setDrawingView(null);
+      setGraphView(null);
       setTableView(() => Table);
     } catch (e) {
       setError(String(e));
@@ -413,6 +420,22 @@ export function App() {
     }
   }
 
+  async function showGraph() {
+    setError("");
+    try {
+      const { Graph } = await import("./graph/Graph");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setSettingsView(null);
+      setTableView(null);
+      setDrawingView(null);
+      setGraphView(() => Graph);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   async function showSettings() {
     setError("");
     try {
@@ -422,6 +445,7 @@ export function App() {
       setTasksView(null);
       setTableView(null);
       setDrawingView(null);
+      setGraphView(null);
       setSettingsView(() => Settings);
     } catch (e) {
       setError(String(e));
@@ -548,6 +572,14 @@ export function App() {
                 onClick={showDrawing}
               >
                 Draw
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={graphView() ? "true" : "false"}
+                onClick={showGraph}
+              >
+                Graph
               </button>
               <Show when={!tagList() && tagFilter()}>
                 {(f) => (
@@ -689,6 +721,18 @@ export function App() {
               );
             }}
           </Show>
+          <Show when={graphView()}>
+            {(View) => {
+              const Component = View();
+              return (
+                <Component
+                  notes={(notes() ?? []).map((n) => n.path)}
+                  load={linkGraph}
+                  onOpen={(path) => openNote(path)}
+                />
+              );
+            }}
+          </Show>
           <Show when={drawingView()}>
             {(View) => {
               const Component = View();
@@ -724,7 +768,8 @@ export function App() {
               !!tasksView() ||
               !!settingsView() ||
               !!tableView() ||
-              !!drawingView()
+              !!drawingView() ||
+              !!graphView()
             }
           >
             <Show when={error()}>
