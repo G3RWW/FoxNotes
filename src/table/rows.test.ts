@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columns, type Row, sortRows, toBase } from "./rows";
+import { columns, fromBase, type Row, sortRows, toBase } from "./rows";
 
 const rows: Row[] = [
   { path: "b.md", props: { status: "draft", pages: "10" } },
@@ -27,5 +27,13 @@ describe("table rows", () => {
       'views:\n  - type: table\n    name: "Books"\n    order:\n      - file.name\n      - "pages"\n      - "say \\"hi\\""\n    sort:\n      - property: "pages"\n        direction: DESC\n',
     );
     expect(toBase("All", [], { key: "", ascending: true })).not.toContain("sort:");
+  });
+
+  it("reads back the view it writes, and Obsidian's note. prefix", () => {
+    const view = { cols: ["pages", 'say "hi"'], sort: { key: "pages", ascending: false } };
+    expect(fromBase(toBase("Books", view.cols, view.sort))).toEqual(view);
+    const obsidian =
+      'filters:\n  and:\n    - file.hasTag("book")\nviews:\n  - type: table\n    name: All\n    order:\n      - file.name\n      - note.status\n  - type: cards\n    order:\n      - other\n';
+    expect(fromBase(obsidian)).toEqual({ cols: ["status"], sort: { key: "", ascending: true } });
   });
 });

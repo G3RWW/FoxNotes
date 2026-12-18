@@ -47,3 +47,49 @@ export function toBase(
   }
   return `${lines.join("\n")}\n`;
 }
+
+export type View = { cols: string[]; sort: { key: string; ascending: boolean } };
+
+/**
+ * The first view of a `.base` file: its `order` columns (without `file.name`) and first sort.
+ * shortcut: reads only the shape `toBase` writes (and Obsidian's plain block lists); filters,
+ * formulas and other views are ignored until a YAML parser is added for views.
+ */
+export function fromBase(text: string): View {
+  const view: View = { cols: [], sort: { key: "", ascending: true } };
+  const unquote = (v: string) => {
+    const t = v.trim();
+    if (t.startsWith('"')) {
+      try {
+        return JSON.parse(t) as string;
+      } catch {
+        return t.slice(1, -1);
+      }
+    }
+    return t.replace(/^'(.*)'$/, "$1");
+  };
+  let section = "";
+  let views = 0;
+  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
+    if (/^\s*- type:/.test(line) && ++views > 1) break;
+    const key = /^\s*(order|sort|filters|properties|formulas):\s*$/.exec(line);
+    if (key) {
+      section = key[1];
+      continue;
+    }
+    const item = /^\s*-\s+(?:property:\s*)?(.+)$/.exec(line);
+    const dir = /^\s*direction:\s*(\w+)/.exec(line);
+    if (section === "order" && item) {
+      const col = unquote(item[1]).replace(/^note\./, "");
+      if (col !== "file.name") view.cols.push(col);
+    } else if (section === "sort" && item && !view.sort.key) {
+      view.sort.key = unquote(item[1]).replace(/^note\./, "");
+    } else if (section === "sort" && dir) {
+      view.sort.ascending = dir[1].toUpperCase() !== "DESC";
+    } else if (!/^\s+-/.test(line) && !/^\s{6,}/.test(line)) {
+      section = "";
+    }
+  }
+  if (view.sort.key === "file.name") view.sort.key = "";
+  return view;
+}

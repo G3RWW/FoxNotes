@@ -44,6 +44,15 @@ fn has_extension(path: &Path, ext: &str) -> bool {
 /// Every `.md` note in the vault, sorted case-insensitively by path.
 /// Hidden folders (`.obsidian/`, `.git/`, `.trash/`) are never entered.
 pub fn list_notes(vault: &Path) -> Result<Vec<NoteEntry>, String> {
+    list_files(vault, "md")
+}
+
+/// Every `.base` view file in the vault, the same way as `list_notes`.
+pub fn list_bases(vault: &Path) -> Result<Vec<NoteEntry>, String> {
+    list_files(vault, "base")
+}
+
+fn list_files(vault: &Path, ext: &str) -> Result<Vec<NoteEntry>, String> {
     if !vault.is_dir() {
         return Err(format!("not a directory: {}", vault.display()));
     }
@@ -62,7 +71,7 @@ pub fn list_notes(vault: &Path) -> Result<Vec<NoteEntry>, String> {
             let path = entry.path();
             if kind.is_dir() {
                 dirs.push(path);
-            } else if kind.is_file() && is_md(&path) {
+            } else if kind.is_file() && has_extension(&path, ext) {
                 let Ok(rel) = path.strip_prefix(vault) else {
                     continue;
                 };
