@@ -158,6 +158,11 @@ impl OpenVault {
         self.with(|s| s.store.delete_note(path))
     }
 
+    /// Every open task across the vault, as of the last listing.
+    pub fn open_tasks(&self) -> Result<Vec<(String, crate::tasks::Task)>, String> {
+        self.with(|s| Ok(s.index.open_tasks()))
+    }
+
     /// Every tag with its note count.
     pub fn tags(&self) -> Result<Vec<(String, usize)>, String> {
         self.with(|s| Ok(s.index.tags().into_iter().collect()))
@@ -305,6 +310,11 @@ pub fn read_note(state: State<OpenVault>, path: String) -> Result<String, String
 #[tauri::command]
 pub fn delete_note(state: State<OpenVault>, path: String) -> Result<String, String> {
     state.delete(&path)
+}
+
+#[tauri::command]
+pub fn open_tasks(state: State<OpenVault>) -> Result<Vec<(String, crate::tasks::Task)>, String> {
+    state.open_tasks()
 }
 
 #[tauri::command]

@@ -4,6 +4,7 @@ pub mod links;
 pub mod search;
 pub mod storage;
 pub mod tags;
+pub mod tasks;
 pub mod vault;
 #[cfg(desktop)]
 pub mod watcher;
@@ -30,6 +31,7 @@ pub fn run() {
             commands::undo_rename,
             commands::list_tags,
             commands::tagged_notes,
+            commands::open_tasks,
             commands::delete_note,
             commands::write_note,
             commands::daily_note,
