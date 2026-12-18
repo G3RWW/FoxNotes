@@ -4,9 +4,11 @@ import { dayName, shiftDay } from "./journal/entries";
 import type { Journal } from "./journal/Journal";
 import type { Search } from "./switcher/Search";
 import type { Switcher } from "./switcher/Switcher";
+import type { Tasks } from "./tasks/Tasks";
 import {
   appendDaily,
   backlinks,
+  completeTask,
   createNote,
   dailyNote,
   deleteNote,
@@ -15,6 +17,7 @@ import {
   listTags,
   type NoteEntry,
   onNotesChanged,
+  openTasks,
   openVault,
   pickVaultFolder,
   type Renamed,
@@ -36,6 +39,8 @@ export function App() {
   const [notice, setNotice] = createSignal("");
   // The Journal feed, loaded on first use; shown in place of the editor while set.
   const [journalView, setJournalView] = createSignal<typeof Journal | null>(null);
+  // The Tasks list, the same way.
+  const [tasksView, setTasksView] = createSignal<typeof Tasks | null>(null);
   // The last rename, for Undo; cleared when another note opens.
   const [lastRename, setLastRename] = createSignal<(Renamed & { from: string }) | null>(null);
   // "Update N links?" sheet: the pending rename and the notes it would change.
@@ -157,6 +162,7 @@ export function App() {
   // `fresh`: the note has no file yet (a new daily note); the first save creates it.
   async function openNote(path: string, fresh = false) {
     setJournalView(null);
+    setTasksView(null);
     setError("");
     setNotice("");
     setLastRename(null);
@@ -322,16 +328,35 @@ export function App() {
     }
   }
 
+  // Save and close the open note so a full-pane view can take its place.
+  async function closeEditor() {
+    if (autosave && !(await autosave.flush())) return false;
+    editor?.destroy();
+    editor = undefined;
+    autosave = undefined;
+    setCurrent(null);
+    return true;
+  }
+
   async function showJournal() {
     setError("");
     try {
-      if (autosave && !(await autosave.flush())) return;
       const { Journal } = await import("./journal/Journal");
-      editor?.destroy();
-      editor = undefined;
-      autosave = undefined;
-      setCurrent(null);
+      if (!(await closeEditor())) return;
+      setTasksView(null);
       setJournalView(() => Journal);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showTasks() {
+    setError("");
+    try {
+      const { Tasks } = await import("./tasks/Tasks");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(() => Tasks);
     } catch (e) {
       setError(String(e));
     }
@@ -425,6 +450,14 @@ export function App() {
                 onClick={showJournal}
               >
                 Journal
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={tasksView() ? "true" : "false"}
+                onClick={showTasks}
+              >
+                Tasks
               </button>
               <Show when={!tagList() && tagFilter()}>
                 {(f) => (
@@ -554,7 +587,19 @@ export function App() {
               );
             }}
           </Show>
-          <article class="article" hidden={!!journalView()}>
+          <Show when={tasksView()}>
+            {(View) => {
+              const Component = View();
+              return (
+                <Component
+                  load={openTasks}
+                  complete={completeTask}
+                  onOpen={(path) => openNote(path)}
+                />
+              );
+            }}
+          </Show>
+          <article class="article" hidden={!!journalView() || !!tasksView()}>
             <Show when={error()}>
               <p role="alert" class="error">
                 {error()}

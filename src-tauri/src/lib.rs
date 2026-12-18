@@ -32,6 +32,7 @@ pub fn run() {
             commands::list_tags,
             commands::tagged_notes,
             commands::open_tasks,
+            commands::complete_task,
             commands::delete_note,
             commands::write_note,
             commands::daily_note,
