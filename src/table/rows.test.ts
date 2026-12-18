@@ -40,11 +40,19 @@ describe("table rows", () => {
   });
 
   it("reads back the view it writes, and Obsidian's note. prefix", () => {
-    const view = { cols: ["pages", 'say "hi"'], sort: { key: "pages", ascending: false } };
+    const view = {
+      cols: ["pages", 'say "hi"'],
+      sort: { key: "pages", ascending: false },
+      layout: "",
+    };
     expect(fromBase(toBase("Books", view.cols, view.sort))).toEqual(view);
     const obsidian =
       'filters:\n  and:\n    - file.hasTag("book")\nviews:\n  - type: table\n    name: All\n    order:\n      - file.name\n      - note.status\n  - type: cards\n    order:\n      - other\n';
-    expect(fromBase(obsidian)).toEqual({ cols: ["status"], sort: { key: "", ascending: true } });
+    expect(fromBase(obsidian)).toEqual({
+      cols: ["status"],
+      sort: { key: "", ascending: true },
+      layout: "",
+    });
   });
 
   it("groups rows into board columns, no value last", () => {
@@ -79,5 +87,15 @@ describe("table rows", () => {
     expect(grid[0]).toBe("2026-11-30");
     expect(grid[1]).toBe("2026-12-01");
     expect(grid[41]).toBe("2027-01-10");
+  });
+
+  it("keeps the layout: gallery as Obsidian cards, board and calendar as a FoxNotes key", () => {
+    const sort = { key: "", ascending: true };
+    expect(toBase("G", [], sort, "gallery")).toContain("type: cards");
+    expect(fromBase(toBase("G", [], sort, "gallery")).layout).toBe("gallery");
+    const board = toBase("B", ["status"], sort, "board:status");
+    expect(board).toContain("type: table");
+    expect(fromBase(board).layout).toBe("board:status");
+    expect(fromBase(toBase("C", ["due"], sort, "calendar:due")).layout).toBe("calendar:due");
   });
 });

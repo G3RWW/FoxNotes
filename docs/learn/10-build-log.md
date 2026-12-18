@@ -600,6 +600,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/table/rows.ts`](../../src/table/rows.ts), `monthGrid`.
 
+## Step 7, chunk 9: views remember their layout
+
+**What was built:** a saved view now remembers whether it was a table, board, gallery or calendar, and opens that way again.
+
+**Files:**
+
+- [`src/table/rows.ts`](../../src/table/rows.ts): `toBase` and `fromBase`.
+
+**The one new idea:** *speak the other app's language where you can.* Obsidian has its own gallery (it calls it `cards`), so FoxNotes writes that. For board and calendar, which Obsidian lacks, it adds one extra line and keeps a plain table underneath.
+
+**Look at this file:** [`src/table/rows.test.ts`](../../src/table/rows.test.ts), the layout test.
+
 ## Next
 
 Back to the [course start](README.md).
