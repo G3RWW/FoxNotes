@@ -450,6 +450,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/tasks.rs`](../../src-tauri/src/tasks.rs), the test `finds_open_tasks_and_due_dates`.
 
+## Step 5, chunk 7: the task list
+
+**What was built:** a Tasks button. It lists every unticked checkbox from all your notes, grouped by when it is due. Tick one and it is ticked in its note too.
+
+**Files:**
+
+- [`src/tasks/Tasks.tsx`](../../src/tasks/Tasks.tsx): the list.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `complete_task`.
+
+**The one new idea:** *check before you change.* Between showing the list and your click, the note might have changed in Obsidian. So FoxNotes checks that line still holds the same task before ticking it, and otherwise asks you to refresh.
+
+**Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the test `complete_task_ticks_only_the_same_task`.
+
 ## Next
 
 Back to the [course start](README.md).

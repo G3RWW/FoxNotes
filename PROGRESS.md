@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 5, chunk 6)
+- Last updated: 2026-12-18 (build step 5, chunk 7)
 
 ## Where things stand
 
@@ -248,7 +248,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Budget kept: 1,000 notes first 215 ms, cached 2.5 ms.
 - Checks: `cargo test` (20), clippy, rustfmt, Biome, tsc, Vitest (18). No screen yet.
 
+## Done 2026-12-18, build step 5, chunk 7
+
+- Tasks view (`src/tasks/`, loaded on first use, 0.9 KB): a Tasks button in the sidebar shows every open task grouped Overdue / Today / Upcoming / No date, with its note; click the text to open the note, tick the box to mark it done. `groupTasks` with 1 test.
+- `complete_task(path, line, text)` in Rust turns that line's `[ ]` into `[x]`, refused when the line no longer holds the same open task; keeps the note's line endings. `open_tasks` now refreshes the index first so a ticked task disappears. Test covers wrong line, CRLF, already done, and the list afterwards.
+- Checks: `cargo test` (21), clippy, rustfmt, Biome, tsc, Vitest (19), `vite build` (first JS 20.5 KB). Not tried in the browser pane.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -281,7 +288,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
-5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Tasks are indexed. Next: the Today screen (overdue, today, upcoming, undated; tick a task to mark it done in its note), then reminders.
+5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Tasks view and ticking done. Next: reminders (Windows notifications for tasks due today, inexact alarms on Android later); setting a due date waits for the open question.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
 8. **Heavier features**, each lazy-loaded:
