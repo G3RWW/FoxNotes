@@ -26,7 +26,7 @@ export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });
 export const renameNote = (path: string, name: string) =>
-  call<string>("rename_note", { path, name });
+  call<{ path: string; linksUpdated: number }>("rename_note", { path, name });
 export const writeNote = (path: string, content: string) =>
   call<void>("write_note", { path, content });
 
