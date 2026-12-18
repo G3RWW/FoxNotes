@@ -281,8 +281,9 @@ impl OpenVault {
         self.with(|s| s.store.read_image(path))
     }
 
-    /// Save a drawing as `{name}.{kind}` at the vault root, `kind` being `png` (flattened, for
-    /// Obsidian) or `psd` (layered working file), each checked by its file signature. The name is plain ASCII (letters, digits,
+    /// Save a drawing or a moodboard picture as `{name}.{kind}` at the vault root. `kind` is `png`
+    /// (a flattened drawing, or a picture), `psd` (a layered working file), or a picture's `jpg`,
+    /// `jpeg`, `gif` or `webp`; each is checked by its file signature. The name is plain ASCII (letters, digits,
     /// space, `-`, `_`) because it travels in a request header. Never overwrites.
     /// shortcut: always the vault root; Obsidian's attachment-folder setting lives in `.obsidian`
     /// (FEATURES.md open question), so it is not read.
@@ -291,12 +292,15 @@ impl OpenVault {
             && name
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '_'));
-        let signature: &[u8] = match kind {
-            "png" => b"\x89PNG\r\n\x1a\n",
-            "psd" => b"8BPS",
-            _ => return Err("invalid drawing".into()),
+        let signed = match kind {
+            "png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+            "psd" => bytes.starts_with(b"8BPS"),
+            "jpg" | "jpeg" => bytes.starts_with(b"\xFF\xD8\xFF"),
+            "gif" => bytes.starts_with(b"GIF8"),
+            "webp" => bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
+            _ => false,
         };
-        if !ok || !bytes.starts_with(signature) {
+        if !ok || !signed {
             return Err("invalid drawing".into());
         }
         let path = format!("{}.{kind}", name.trim());
@@ -626,6 +630,15 @@ mod tests {
             open.save_drawing("x", "psd", png).is_err()
                 && open.save_drawing("x", "md", png).is_err()
         );
+        assert!(
+            open.save_drawing("photo", "jpg", b"\xFF\xD8\xFFrest")
+                .is_ok()
+        );
+        assert!(
+            open.save_drawing("anim", "webp", b"RIFF\0\0\0\0WEBPrest")
+                .is_ok()
+        );
+        assert!(open.save_drawing("fake", "gif", png).is_err());
         fs::write(vault.join("c.md"), "[[B]] [[b]] [[c]] [[missing]]").unwrap();
         assert_eq!(
             open.graph().unwrap(),
