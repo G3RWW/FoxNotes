@@ -116,6 +116,16 @@ impl OpenVault {
         self.with(|s| s.store.delete_note(path))
     }
 
+    /// Every tag with its note count.
+    pub fn tags(&self) -> Result<Vec<(String, usize)>, String> {
+        self.with(|s| Ok(s.index.tags().into_iter().collect()))
+    }
+
+    /// Notes with a tag or a tag under it, by path.
+    pub fn tagged(&self, tag: &str) -> Result<Vec<String>, String> {
+        self.with(|s| Ok(s.index.tagged(tag)))
+    }
+
     /// Search note contents; see `search::search`. Uses the notes as of the last listing.
     pub fn search(&self, query: &str) -> Result<Vec<crate::search::Hit>, String> {
         self.with(|s| {
@@ -211,6 +221,16 @@ pub fn read_note(state: State<OpenVault>, path: String) -> Result<String, String
 #[tauri::command]
 pub fn delete_note(state: State<OpenVault>, path: String) -> Result<String, String> {
     state.delete(&path)
+}
+
+#[tauri::command]
+pub fn list_tags(state: State<OpenVault>) -> Result<Vec<(String, usize)>, String> {
+    state.tags()
+}
+
+#[tauri::command]
+pub fn tagged_notes(state: State<OpenVault>, tag: String) -> Result<Vec<String>, String> {
+    state.tagged(&tag)
 }
 
 #[tauri::command]

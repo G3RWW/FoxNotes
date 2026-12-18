@@ -3,6 +3,7 @@ pub mod index;
 pub mod links;
 pub mod search;
 pub mod storage;
+pub mod tags;
 pub mod vault;
 #[cfg(desktop)]
 pub mod watcher;
@@ -25,6 +26,8 @@ pub fn run() {
             commands::read_note,
             commands::create_note,
             commands::rename_note,
+            commands::list_tags,
+            commands::tagged_notes,
             commands::delete_note,
             commands::write_note,
         ])
