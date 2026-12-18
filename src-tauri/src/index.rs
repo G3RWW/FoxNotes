@@ -5,12 +5,13 @@
 
 use crate::links;
 use crate::storage::VaultStorage;
+use crate::tags;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Bumped when the cached fields change, so an old cache rebuilds instead of showing no links.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IndexedNote {
@@ -21,6 +22,8 @@ pub struct IndexedNote {
     pub hash: String,
     /// Link targets in the text (see `links::targets`).
     pub links: Vec<String>,
+    /// Tags, lower case, without `#` (see `tags::tags`).
+    pub tags: Vec<String>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,6 +74,7 @@ impl NoteIndex {
                     modified_ms,
                     hash,
                     links: links::targets(&text),
+                    tags: tags::tags(&text),
                 },
             );
         }
@@ -81,6 +85,26 @@ impl NoteIndex {
 
     /// Notes whose text links to `name` (a note's name, not its path), by path, sorted.
     /// shortcut: a link matches on its last part, so `Folder/Name` and `Name` both count.
+    /// Every tag and how many notes have it, sorted by tag.
+    pub fn tags(&self) -> BTreeMap<String, usize> {
+        let mut counts = BTreeMap::new();
+        for tag in self.notes.values().flat_map(|n| &n.tags) {
+            *counts.entry(tag.clone()).or_insert(0) += 1;
+        }
+        counts
+    }
+
+    /// Notes tagged `tag` or a tag under it (`area` finds `area/sub`), by path.
+    pub fn tagged(&self, tag: &str) -> Vec<String> {
+        let tag = tag.trim_start_matches('#').to_lowercase();
+        let under = format!("{tag}/");
+        self.notes
+            .iter()
+            .filter(|(_, n)| n.tags.iter().any(|t| *t == tag || t.starts_with(&under)))
+            .map(|(path, _)| path.clone())
+            .collect()
+    }
+
     pub fn backlinks(&self, name: &str) -> Vec<String> {
         self.notes
             .iter()
@@ -201,6 +225,12 @@ mod tests {
             index.backlinks("a.md").is_empty(),
             "a file name is not a link name"
         );
+        store.write_note("d.md", "#Area/sub and #area").unwrap();
+        store.write_note("e.md", "#area/other").unwrap();
+        index.refresh(&store).unwrap();
+        assert_eq!(index.tags().get("area"), Some(&1));
+        assert_eq!(index.tagged("#Area"), ["d.md", "e.md"]);
+        assert_eq!(index.tagged("area/sub"), ["d.md"]);
         let _ = fs::remove_dir_all(&base);
     }
 
