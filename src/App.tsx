@@ -5,6 +5,7 @@ import type { Switcher } from "./switcher/Switcher";
 import {
   backlinks,
   createNote,
+  dailyNote,
   deleteNote,
   lastVault,
   listNotes,
@@ -300,6 +301,21 @@ export function App() {
     }
   }
 
+  async function openToday() {
+    setError("");
+    try {
+      const d = new Date();
+      const two = (n: number) => String(n).padStart(2, "0");
+      const path = await dailyNote(
+        `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`,
+      );
+      setNotes(await listNotes());
+      await openNote(path);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   async function newNote() {
     setError("");
     try {
@@ -372,6 +388,14 @@ export function App() {
                 onClick={() => showTags(true)}
               >
                 Tags
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                title="Open today’s daily note"
+                onClick={openToday}
+              >
+                Today
               </button>
               <Show when={!tagList() && tagFilter()}>
                 {(f) => (
