@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyEntries, dayName, preview, shiftDay } from "./entries";
+import { dailyEntries, dayName, onThisDay, preview, shiftDay } from "./entries";
 
 const note = (path: string) => ({
   path,
@@ -24,6 +24,19 @@ describe("journal entries", () => {
     expect(shiftDay("2026-03-01", -1)).toBe("2026-02-28");
     expect(shiftDay("Plan", 1)).toBeNull();
     expect(dayName(new Date(2026, 0, 5))).toBe("2026-01-05");
+  });
+  it("finds the same day in past months and years", () => {
+    const list = dailyEntries(
+      ["2026-12-18.md", "2026-11-18.md", "2025-12-18.md", "2024-06-18.md", "2026-11-17.md"].map(
+        note,
+      ),
+    );
+    const found = onThisDay(list, new Date(2026, 11, 18));
+    expect(found.map((e) => [e.name, e.ago])).toEqual([
+      ["2026-11-18", "1 month ago"],
+      ["2025-12-18", "1 year ago"],
+      ["2024-06-18", "30 months ago"],
+    ]);
   });
   it("previews text without frontmatter", () => {
     expect(preview("---\nmood: good\n---\nHad  coffee\nwith Ana")).toBe("Had coffee with Ana");
