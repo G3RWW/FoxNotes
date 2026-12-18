@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accepts, drawingName, widthAt } from "./strokes";
+import { accepts, drawingName, INKS, widthAt } from "./strokes";
 
 describe("drawing strokes", () => {
   it("follows pen pressure, keeps a mouse near the set size, and can ignore pressure", () => {
@@ -17,5 +17,10 @@ describe("drawing strokes", () => {
 
   it("names a new drawing by date and time in plain ASCII", () => {
     expect(drawingName(new Date(2026, 11, 8, 9, 5, 3))).toBe("Drawing 2026-12-08 090503");
+  });
+
+  it("offers the theme ink plus fixed six-digit colours", () => {
+    expect(INKS[0]).toEqual(["Theme", ""]);
+    for (const [, color] of INKS.slice(1)) expect(color).toMatch(/^#[0-9A-F]{6}$/);
   });
 });
