@@ -425,6 +425,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), `append_daily`.
 
+## Step 5, chunk 5: on this day
+
+**What was built:** the Journal now shows links to what you wrote on this same date a month ago, a year ago, and so on.
+
+**Files:**
+
+- [`src/journal/entries.ts`](../../src/journal/entries.ts): `onThisDay`.
+
+**The one new idea:** *count months, then name them.* The code counts how many whole months back an entry is, then says "years" when that is a multiple of 12. One number gives both labels.
+
+**Look at this file:** [`src/journal/entries.test.ts`](../../src/journal/entries.test.ts), the On this day test.
+
 ## Next
 
 Back to the [course start](README.md).
