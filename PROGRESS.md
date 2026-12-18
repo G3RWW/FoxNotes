@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 8, chunk 4)
+- Last updated: 2026-12-18 (build step 8, chunk 5)
 
 ## Where things stand
 
@@ -362,7 +362,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried in the browser pane: strokes on two layers kept apart, hide hid one, undo removed the latest.
 - Checks: Biome, tsc, Vitest (34), `vite build` (Drawing chunk 2.6 KB).
 
+## Done 2026-12-18, build step 8, chunk 5
+
+- Graph data: `NoteIndex::graph` and the `link_graph` command return (from, to) path pairs for links between notes that exist (target matched by path without `.md` or by name, case-insensitive; self-links and missing targets left out). `linkGraph()` in `vault.ts`. Tested.
+- PSD export paused: it needs `npm install ag-psd` (TECH.md's choice), the build's first new dependency, so it waits for the owner's OK ("Waiting on owner").
+- Checks: `cargo test` (23), clippy, rustfmt, Biome, tsc.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -417,9 +424,9 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
-   - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Next: PSD with `ag-psd` (in TECH.md; needs `npm install ag-psd` — first new dependency of the build, so the loop asks the owner before installing).
+   - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. PSD with `ag-psd` waits on the owner (see "Waiting on owner").
    - moodboard
-   - graph
+   - graph. Chunk 5 (graph data, `link_graph`) is done. Next: the Graph screen (lazy; simple force layout in TypeScript with a test, drawn on a canvas, click a dot to open the note, zoom).
    - map
    - capture and share
    - widgets
@@ -432,6 +439,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 
 ## Waiting on owner
 
+- PSD export (step 8): OK to `npm install ag-psd` (TECH.md's PSD writer, ~34.x)? It is the first new package of the build.
 - Reminders (step 5): decide how a task carries its due date and reminder time (FEATURES.md open question). Then they need the Windows scheduled-toast API (fires while FoxNotes is closed) and an installed build to test; Android uses inexact alarms.
 - Android: `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` are not set on this PC. The SDK folder exists under `%LOCALAPPDATA%\Android\Sdk`. Needed for the Android build and its licences.
 - Connect the Android phone (USB debugging), and decide the Android signing key (owner-only).

@@ -167,6 +167,14 @@ impl OpenVault {
         })
     }
 
+    /// Links between existing notes, read fresh, for the graph view.
+    pub fn graph(&self) -> Result<Vec<(String, String)>, String> {
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            Ok(s.index.graph())
+        })
+    }
+
     /// Every note's frontmatter properties, read fresh, for table views.
     pub fn properties(&self) -> Result<Vec<(String, Properties)>, String> {
         self.with(|s| {
@@ -419,6 +427,11 @@ pub fn open_tasks(state: State<OpenVault>) -> Result<Vec<(String, crate::tasks::
 }
 
 #[tauri::command]
+pub fn link_graph(state: State<OpenVault>) -> Result<Vec<(String, String)>, String> {
+    state.graph()
+}
+
+#[tauri::command]
 pub fn note_properties(state: State<OpenVault>) -> Result<Vec<(String, Properties)>, String> {
     state.properties()
 }
@@ -574,6 +587,11 @@ mod tests {
         assert_eq!(open.save_png("Drawing 1", png).unwrap(), "Drawing 1.png");
         assert!(open.save_png("Drawing 1", png).is_err(), "never overwrites");
         assert!(open.save_png("../x", png).is_err() && open.save_png("x", b"not png").is_err());
+        fs::write(vault.join("c.md"), "[[B]] [[b]] [[c]] [[missing]]").unwrap();
+        assert_eq!(
+            open.graph().unwrap(),
+            [("c.md".to_string(), "b.md".to_string())]
+        );
         let bases: Vec<_> = open.bases().unwrap().into_iter().map(|b| b.path).collect();
         assert_eq!(bases, ["Books.base"]);
         assert!(open.save_base("../x", "x").is_err() && open.save_base(".hidden", "x").is_err());
