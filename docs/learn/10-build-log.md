@@ -539,6 +539,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/table/rows.ts`](../../src/table/rows.ts), `toBase`.
 
+## Step 7, chunk 4: opening saved views
+
+**What was built:** the Table screen now shows a button for each saved `.base` view. Pick one and the table shows just its columns, sorted the way it was saved.
+
+**Files:**
+
+- [`src/table/rows.ts`](../../src/table/rows.ts): `fromBase` reads a view back.
+
+**The one new idea:** *a round-trip test.* The test writes a view with `toBase`, reads it with `fromBase`, and checks it comes back the same. If either side changes, the test catches it.
+
+**Look at this file:** [`src/table/rows.test.ts`](../../src/table/rows.test.ts).
+
 ## Next
 
 Back to the [course start](README.md).
