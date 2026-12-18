@@ -31,6 +31,7 @@ import {
   renameNote,
   renamePreview,
   saveBase,
+  savePng,
   setProperty,
   taggedNotes,
   undoRename,
@@ -691,7 +692,7 @@ export function App() {
           <Show when={drawingView()}>
             {(View) => {
               const Component = View();
-              return <Component />;
+              return <Component save={savePng} />;
             }}
           </Show>
           <Show when={tableView()}>

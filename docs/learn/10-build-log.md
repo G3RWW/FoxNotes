@@ -625,6 +625,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/drawing/strokes.ts`](../../src/drawing/strokes.ts).
 
+## Step 8, chunk 2: saving a drawing
+
+**What was built:** a Save PNG button. The drawing becomes a picture file in your vault that Obsidian can show.
+
+**Files:**
+
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): `create_png` and `write_file`.
+- [`src/vault.ts`](../../src/vault.ts): `savePng`.
+
+**The one new idea:** *check what you are given.* Rust checks that the bytes really start like a PNG file and that the name is safe before writing anything.
+
+**Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), `save_png`.
+
 ## Next
 
 Back to the [course start](README.md).

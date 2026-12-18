@@ -1,8 +1,8 @@
 import { createSignal, onSettled } from "solid-js";
-import { accepts, paint, type Stroke } from "./strokes";
+import { accepts, drawingName, paint, type Stroke } from "./strokes";
 
-// A drawing surface: pen with pressure, eraser, undo, clear. Saving comes in the next chunk.
-export function Drawing() {
+// A drawing surface: pen with pressure, eraser, undo, clear; Save writes a PNG into the vault.
+export function Drawing(props: { save: (name: string, png: ArrayBuffer) => Promise<string> }) {
   let canvas!: HTMLCanvasElement;
   const strokes: Stroke[] = [];
   let current: Stroke | null = null;
@@ -11,6 +11,17 @@ export function Drawing() {
   const [size, setSize] = createSignal(4);
   const [pressure, setPressure] = createSignal(true);
   const [count, setCount] = createSignal(0);
+  const [status, setStatus] = createSignal("");
+  async function save() {
+    setStatus("");
+    try {
+      const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
+      if (!blob) throw new Error("could not make the image");
+      setStatus(`Saved ${await props.save(drawingName(new Date()), await blob.arrayBuffer())}`);
+    } catch (e) {
+      setStatus(String(e));
+    }
+  }
 
   const ctx = () => canvas.getContext("2d");
   const redraw = () => {
@@ -120,6 +131,12 @@ export function Drawing() {
         >
           Clear
         </button>
+        <button type="button" class="bar-button accent" disabled={count() === 0} onClick={save}>
+          Save PNG
+        </button>
+        <span class="meta" role="status">
+          {status()}
+        </span>
       </div>
       <canvas
         ref={canvas}
