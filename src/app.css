@@ -735,3 +735,23 @@ button {
   touch-action: none;
   cursor: crosshair;
 }
+
+.drawing-inks {
+  display: flex;
+  gap: 6px;
+}
+
+.drawing-ink {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.drawing-ink[aria-pressed="true"] {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

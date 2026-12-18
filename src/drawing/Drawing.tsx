@@ -1,5 +1,5 @@
-import { createSignal, onSettled } from "solid-js";
-import { accepts, drawingName, paint, type Stroke } from "./strokes";
+import { createSignal, For, onSettled } from "solid-js";
+import { accepts, drawingName, INKS, paint, type Stroke } from "./strokes";
 
 // A drawing surface: pen with pressure, eraser, undo, clear; Save writes a PNG into the vault.
 export function Drawing(props: { save: (name: string, png: ArrayBuffer) => Promise<string> }) {
@@ -9,6 +9,7 @@ export function Drawing(props: { save: (name: string, png: ArrayBuffer) => Promi
   let penDown = false;
   const [erase, setErase] = createSignal(false);
   const [size, setSize] = createSignal(4);
+  const [ink, setInk] = createSignal("");
   const [pressure, setPressure] = createSignal(true);
   const [count, setCount] = createSignal(0);
   const [status, setStatus] = createSignal("");
@@ -50,8 +51,8 @@ export function Drawing(props: { save: (name: string, png: ArrayBuffer) => Promi
     try {
       canvas.setPointerCapture(e.pointerId);
     } catch {}
-    const ink = getComputedStyle(document.documentElement).getPropertyValue("--text").trim();
-    current = { color: ink || "#000", size: size(), erase: erase(), points: [point(e)] };
+    const theme = getComputedStyle(document.documentElement).getPropertyValue("--text").trim();
+    current = { color: ink() || theme || "#000", size: size(), erase: erase(), points: [point(e)] };
     strokes.push(current);
     redraw();
   };
@@ -89,6 +90,23 @@ export function Drawing(props: { save: (name: string, png: ArrayBuffer) => Promi
         >
           Eraser
         </button>
+        <div class="drawing-inks">
+          <For each={INKS}>
+            {([name, color]) => (
+              <button
+                type="button"
+                class="drawing-ink"
+                aria-label={`${name} ink`}
+                aria-pressed={ink() === color && !erase() ? "true" : "false"}
+                style={{ background: color || "var(--text)" }}
+                onClick={() => {
+                  setInk(color);
+                  setErase(false);
+                }}
+              />
+            )}
+          </For>
+        </div>
         <label class="meta">
           Size{" "}
           <input
