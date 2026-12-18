@@ -286,6 +286,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/editor/links.test.ts`](../../src/editor/links.test.ts).
 
+## Step 4, chunk 4: searching inside notes
+
+**What was built:** the Rust part can now find every line, in every note, that contains all the words you type.
+
+**Files:**
+
+- [`src-tauri/src/search.rs`](../../src-tauri/src/search.rs): the search and its test.
+
+**The one new idea:** *start simple, measure, then speed up.* This search reads every note each time. That is fine for a few thousand notes. If it gets slow, a word index can be added later, and the `shortcut:` comment marks where.
+
+**Look at this file:** [`src-tauri/src/search.rs`](../../src-tauri/src/search.rs), the line with `words.iter().all(...)`: every word must be on the line.
+
 ## Next
 
 Back to the [course start](README.md).
