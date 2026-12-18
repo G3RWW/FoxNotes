@@ -5,6 +5,7 @@ import type { Journal } from "./journal/Journal";
 import type { Settings } from "./settings/Settings";
 import type { Search } from "./switcher/Search";
 import type { Switcher } from "./switcher/Switcher";
+import type { Table } from "./table/Table";
 import type { Tasks } from "./tasks/Tasks";
 import {
   appendDaily,
@@ -17,6 +18,7 @@ import {
   listNotes,
   listTags,
   type NoteEntry,
+  noteProperties,
   onNotesChanged,
   openTasks,
   openVault,
@@ -43,6 +45,7 @@ export function App() {
   // The Tasks list, the same way.
   const [tasksView, setTasksView] = createSignal<typeof Tasks | null>(null);
   const [settingsView, setSettingsView] = createSignal<typeof Settings | null>(null);
+  const [tableView, setTableView] = createSignal<typeof Table | null>(null);
   // The last rename, for Undo; cleared when another note opens.
   const [lastRename, setLastRename] = createSignal<(Renamed & { from: string }) | null>(null);
   // "Update N links?" sheet: the pending rename and the notes it would change.
@@ -166,6 +169,7 @@ export function App() {
     setJournalView(null);
     setTasksView(null);
     setSettingsView(null);
+    setTableView(null);
     setError("");
     setNotice("");
     setLastRename(null);
@@ -348,6 +352,7 @@ export function App() {
       if (!(await closeEditor())) return;
       setTasksView(null);
       setSettingsView(null);
+      setTableView(null);
       setJournalView(() => Journal);
     } catch (e) {
       setError(String(e));
@@ -361,7 +366,22 @@ export function App() {
       if (!(await closeEditor())) return;
       setJournalView(null);
       setSettingsView(null);
+      setTableView(null);
       setTasksView(() => Tasks);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showTable() {
+    setError("");
+    try {
+      const { Table } = await import("./table/Table");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setSettingsView(null);
+      setTableView(() => Table);
     } catch (e) {
       setError(String(e));
     }
@@ -374,6 +394,7 @@ export function App() {
       if (!(await closeEditor())) return;
       setJournalView(null);
       setTasksView(null);
+      setTableView(null);
       setSettingsView(() => Settings);
     } catch (e) {
       setError(String(e));
@@ -484,6 +505,14 @@ export function App() {
                 onClick={showTasks}
               >
                 Tasks
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={tableView() ? "true" : "false"}
+                onClick={showTable}
+              >
+                Table
               </button>
               <Show when={!tagList() && tagFilter()}>
                 {(f) => (
@@ -625,13 +654,22 @@ export function App() {
               );
             }}
           </Show>
+          <Show when={tableView()}>
+            {(View) => {
+              const Component = View();
+              return <Component load={noteProperties} onOpen={(path) => openNote(path)} />;
+            }}
+          </Show>
           <Show when={settingsView()}>
             {(View) => {
               const Component = View();
               return <Component />;
             }}
           </Show>
-          <article class="article" hidden={!!journalView() || !!tasksView() || !!settingsView()}>
+          <article
+            class="article"
+            hidden={!!journalView() || !!tasksView() || !!settingsView() || !!tableView()}
+          >
             <Show when={error()}>
               <p role="alert" class="error">
                 {error()}

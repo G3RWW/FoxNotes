@@ -1,0 +1,77 @@
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { columns, type Row, sortRows } from "./rows";
+
+// Every note as a row and its frontmatter properties as columns. Click a header to sort.
+export function Table(props: {
+  load: () => Promise<[string, Record<string, string>][]>;
+  onOpen: (path: string) => void;
+}) {
+  const [rows, setRows] = createSignal<Row[] | null>(null);
+  const [failed, setFailed] = createSignal("");
+  const [sort, setSort] = createSignal({ key: "", ascending: true });
+  onSettled(() => {
+    props
+      .load()
+      .then((all) => setRows(all.map(([path, p]) => ({ path, props: p }))))
+      .catch((e) => setFailed(String(e)));
+  });
+  const cols = createMemo(() => columns(rows() ?? []));
+  const sorted = createMemo(() => sortRows(rows() ?? [], sort().key, sort().ascending));
+  const by = (key: string) =>
+    setSort((s) => ({ key, ascending: s.key === key ? !s.ascending : true }));
+  const mark = (key: string) =>
+    sort().key === key ? (sort().ascending ? "ascending" : "descending") : "none";
+
+  return (
+    <section class="article table-view" aria-label="Table">
+      <h1 class="note-title journal-title">Table</h1>
+      <Show when={failed()}>
+        <p role="alert" class="error">
+          {failed()}
+        </p>
+      </Show>
+      <Show when={rows()} fallback={<p class="meta">Loading…</p>}>
+        <div class="table-scroll">
+          <table class="notes-table">
+            <thead>
+              <tr>
+                <th aria-sort={mark("")}>
+                  <button type="button" class="table-sort" onClick={() => by("")}>
+                    Note
+                  </button>
+                </th>
+                <For each={cols()}>
+                  {(key) => (
+                    <th aria-sort={mark(key)}>
+                      <button type="button" class="table-sort" onClick={() => by(key)}>
+                        {key}
+                      </button>
+                    </th>
+                  )}
+                </For>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={sorted()}>
+                {(row) => (
+                  <tr>
+                    <td>
+                      <button
+                        type="button"
+                        class="task-text"
+                        onClick={() => props.onOpen(row.path)}
+                      >
+                        {row.path.replace(/\.md$/i, "")}
+                      </button>
+                    </td>
+                    <For each={cols()}>{(key) => <td>{row.props[key] ?? ""}</td>}</For>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </table>
+        </div>
+      </Show>
+    </section>
+  );
+}

@@ -513,6 +513,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/props.rs`](../../src-tauri/src/props.rs).
 
+## Step 7, chunk 2: the table
+
+**What was built:** a Table button. It shows every note as a row and its properties (like `status` or `pages`) as columns. Click a column name to sort by it.
+
+**Files:**
+
+- [`src/table/rows.ts`](../../src/table/rows.ts): which columns to show and how to sort.
+- [`src/table/Table.tsx`](../../src/table/Table.tsx): the screen.
+
+**The one new idea:** *keep the logic apart from the screen.* Sorting lives in a small file with no screen code, so a test can check it in a millisecond.
+
+**Look at this file:** [`src/table/rows.ts`](../../src/table/rows.ts), `sortRows`.
+
 ## Next
 
 Back to the [course start](README.md).
