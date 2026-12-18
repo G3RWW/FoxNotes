@@ -448,3 +448,43 @@ button {
   font: inherit;
   text-align: left;
 }
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 16px 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-group legend {
+  margin-bottom: 8px;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.theme-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+
+.theme-swatch span {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.theme-option input {
+  accent-color: var(--accent);
+}

@@ -2,6 +2,7 @@ import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { Autosave } from "./editor/autosave";
 import { dayName, shiftDay } from "./journal/entries";
 import type { Journal } from "./journal/Journal";
+import type { Settings } from "./settings/Settings";
 import type { Search } from "./switcher/Search";
 import type { Switcher } from "./switcher/Switcher";
 import type { Tasks } from "./tasks/Tasks";
@@ -41,6 +42,7 @@ export function App() {
   const [journalView, setJournalView] = createSignal<typeof Journal | null>(null);
   // The Tasks list, the same way.
   const [tasksView, setTasksView] = createSignal<typeof Tasks | null>(null);
+  const [settingsView, setSettingsView] = createSignal<typeof Settings | null>(null);
   // The last rename, for Undo; cleared when another note opens.
   const [lastRename, setLastRename] = createSignal<(Renamed & { from: string }) | null>(null);
   // "Update N links?" sheet: the pending rename and the notes it would change.
@@ -163,6 +165,7 @@ export function App() {
   async function openNote(path: string, fresh = false) {
     setJournalView(null);
     setTasksView(null);
+    setSettingsView(null);
     setError("");
     setNotice("");
     setLastRename(null);
@@ -344,6 +347,7 @@ export function App() {
       const { Journal } = await import("./journal/Journal");
       if (!(await closeEditor())) return;
       setTasksView(null);
+      setSettingsView(null);
       setJournalView(() => Journal);
     } catch (e) {
       setError(String(e));
@@ -356,7 +360,21 @@ export function App() {
       const { Tasks } = await import("./tasks/Tasks");
       if (!(await closeEditor())) return;
       setJournalView(null);
+      setSettingsView(null);
       setTasksView(() => Tasks);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showSettings() {
+    setError("");
+    try {
+      const { Settings } = await import("./settings/Settings");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setSettingsView(() => Settings);
     } catch (e) {
       setError(String(e));
     }
@@ -401,6 +419,14 @@ export function App() {
       <aside class="sidebar">
         <div class="sidebar-head">
           <span class="logo">foxnotes</span>
+          <button
+            type="button"
+            class="bar-button meta"
+            aria-pressed={settingsView() ? "true" : "false"}
+            onClick={showSettings}
+          >
+            Settings
+          </button>
           <Show when={notes()}>
             <button
               type="button"
@@ -599,7 +625,13 @@ export function App() {
               );
             }}
           </Show>
-          <article class="article" hidden={!!journalView() || !!tasksView()}>
+          <Show when={settingsView()}>
+            {(View) => {
+              const Component = View();
+              return <Component />;
+            }}
+          </Show>
+          <article class="article" hidden={!!journalView() || !!tasksView() || !!settingsView()}>
             <Show when={error()}>
               <p role="alert" class="error">
                 {error()}

@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (reminders wait on the task due-date question)
+- Last updated: 2026-12-18 (theme switch built on Windows)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -130,7 +130,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Item | Status |
 | --- | --- |
 | Web and Windows editor screens are not interactive | Planned (owner said not now) |
-| Themes: Nature Fox and Space Fox, each dark and light; Appearance settings and theme overview | Designed (Windows, Android phone); all screens now Nature Fox dark |
+| Themes: Nature Fox and Space Fox, each dark and light; Appearance settings and theme overview | Built (Windows: Settings › Look switches all four, kept per device); full Appearance screen Designed |
 | Use Doto only for logo and short headings; note titles in Inter | Designed (all screens) |
 | Web page missing a links section (backlinks, rename, delete with undo) | Planned |
 | iOS and macOS screens | Not decided |
