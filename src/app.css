@@ -710,3 +710,28 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.drawing {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+
+.drawing-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.drawing-canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 400px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  touch-action: none;
+  cursor: crosshair;
+}
