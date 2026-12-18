@@ -551,6 +551,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/table/rows.test.ts`](../../src/table/rows.test.ts).
 
+## Step 7, chunk 5: the board
+
+**What was built:** on the Table screen, Layout can switch to a board. Pick a property like `status` and your notes sit in columns, one per value: "reading", "done" and so on.
+
+**Files:**
+
+- [`src/table/rows.ts`](../../src/table/rows.ts): `groupRows` puts notes into columns.
+
+**The one new idea:** *one set of data, many layouts.* The table and the board use the same rows. Only the way they are drawn changes.
+
+**Look at this file:** [`src/table/Table.tsx`](../../src/table/Table.tsx), the `board` block.
+
 ## Next
 
 Back to the [course start](README.md).

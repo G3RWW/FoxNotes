@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { NoteEntry } from "../vault";
-import { columns, fromBase, type Row, sortRows, toBase } from "./rows";
+import { columns, fromBase, groupRows, type Row, sortRows, toBase } from "./rows";
 
 // Every note as a row and its frontmatter properties as columns. Click a header to sort.
 export function Table(props: {
@@ -44,6 +44,8 @@ export function Table(props: {
   const by = (key: string) =>
     setSort((s) => ({ key, ascending: s.key === key ? !s.ascending : true }));
   const [saved, setSaved] = createSignal("");
+  // "" shows the table; a property name shows a board grouped by it.
+  const [board, setBoard] = createSignal("");
   async function saveView(e: SubmitEvent) {
     e.preventDefault();
     const input = (e.currentTarget as HTMLFormElement).elements.namedItem(
@@ -108,7 +110,41 @@ export function Table(props: {
           {failed()}
         </p>
       </Show>
-      <Show when={rows()} fallback={<p class="meta">Loading…</p>}>
+      <label class="meta board-pick">
+        Layout{" "}
+        <select value={board()} onChange={(e) => setBoard(e.currentTarget.value)}>
+          <option value="">Table</option>
+          <For each={cols()}>{(key) => <option value={key}>Board by {key}</option>}</For>
+        </select>
+      </label>
+      <Show when={rows() && board()}>
+        <div class="board">
+          <For each={groupRows(sorted(), board())}>
+            {([value, items]) => (
+              <section class="board-column" aria-label={value || "No value"}>
+                <h2 class="meta accent">
+                  {value || "No value"} · {items.length}
+                </h2>
+                <For each={items}>
+                  {(row) => (
+                    <button type="button" class="board-card" onClick={() => props.onOpen(row.path)}>
+                      {row.path.replace(/\.md$/i, "")}
+                    </button>
+                  )}
+                </For>
+              </section>
+            )}
+          </For>
+        </div>
+      </Show>
+      <Show
+        when={!board() && rows()}
+        fallback={
+          <Show when={!rows()}>
+            <p class="meta">Loading…</p>
+          </Show>
+        }
+      >
         <div class="table-scroll">
           <table class="notes-table">
             <thead>
