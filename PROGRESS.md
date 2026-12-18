@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 7, chunk 8)
+- Last updated: 2026-12-18 (build step 7, chunk 9)
 
 ## Where things stand
 
@@ -330,7 +330,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Step 7's four layouts (table, board, gallery, calendar) are built on Windows. Not yet: saving board / gallery / calendar in the `.base` file, filters, editing cells, dragging notes between days.
 - Checks: Biome, tsc, Vitest (27), `vite build` (Table chunk 3.6 KB). No Rust change.
 
+## Done 2026-12-18, build step 7, chunk 9
+
+- Saved views keep their layout: gallery is written as Obsidian's own `cards` view; board and calendar stay a `table` view with a `foxnotes-layout: "board:status"` (or `calendar:due`) key, so Obsidian still has a table. Opening a view restores the layout. Layout values are now plain text (`gallery`, `board:<key>`, `calendar:<key>`), so no property name can clash. Round-trip test.
+- Open question stays in TECH.md: whether Obsidian keeps unknown view keys (`shortcut:` comment in `rows.ts`).
+- Checks: Biome, tsc, Vitest (28), `vite build`. Not tried in the browser pane.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -378,7 +385,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Built on Windows apart from reminders, which wait on the owner (see "Waiting on owner"). Next: step 6.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
-7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 5 (board layout), 6 (moving cards), 7 (gallery) and 8 (calendar) are done. Next: save the chosen layout (board, gallery, calendar) in the `.base` view so it reopens the same way; then step 8.
+7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD
    - moodboard
