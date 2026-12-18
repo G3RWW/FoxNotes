@@ -3,10 +3,14 @@
 //! incrementally: size and modified time are compared first; a note is read and hashed
 //! only when they differ (TECH.md performance budget).
 
+use crate::links;
 use crate::storage::VaultStorage;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
+
+/// Bumped when the cached fields change, so an old cache rebuilds instead of showing no links.
+const VERSION: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IndexedNote {
@@ -15,10 +19,14 @@ pub struct IndexedNote {
     pub modified_ms: u64,
     /// blake3 of the note's text, hex. Tells a real edit from a touched timestamp.
     pub hash: String,
+    /// Link targets in the text (see `links::targets`).
+    pub links: Vec<String>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NoteIndex {
+    #[serde(default)]
+    version: u32,
     /// Keyed by vault-relative path, e.g. `Projects/Roadmap.md`.
     pub notes: BTreeMap<String, IndexedNote>,
 }
@@ -35,6 +43,7 @@ pub struct RefreshReport {
 impl NoteIndex {
     pub fn refresh(&mut self, store: &dyn VaultStorage) -> Result<RefreshReport, String> {
         let mut report = RefreshReport::default();
+        self.version = VERSION;
         let mut next = BTreeMap::new();
         for entry in store.list_notes()? {
             let (size, modified_ms) = (entry.size, entry.modified_ms);
@@ -47,9 +56,8 @@ impl NoteIndex {
                 next.insert(entry.path, old.clone());
                 continue;
             }
-            let hash = blake3::hash(store.read_note(&entry.path)?.as_bytes())
-                .to_hex()
-                .to_string();
+            let text = store.read_note(&entry.path)?;
+            let hash = blake3::hash(text.as_bytes()).to_hex().to_string();
             match &old {
                 None => report.added += 1,
                 Some(o) if o.hash != hash => report.changed += 1,
@@ -62,6 +70,7 @@ impl NoteIndex {
                     size,
                     modified_ms,
                     hash,
+                    links: links::targets(&text),
                 },
             );
         }
@@ -70,11 +79,28 @@ impl NoteIndex {
         Ok(report)
     }
 
-    /// Load a saved index; a missing or unreadable file gives an empty index (it is only a cache).
+    /// Notes whose text links to `name` (a note's name, not its path), by path, sorted.
+    /// shortcut: a link matches on its last part, so `Folder/Name` and `Name` both count.
+    pub fn backlinks(&self, name: &str) -> Vec<String> {
+        self.notes
+            .iter()
+            .filter(|(_, n)| {
+                n.links.iter().any(|l| {
+                    l.rsplit('/')
+                        .next()
+                        .is_some_and(|last| last.eq_ignore_ascii_case(name))
+                })
+            })
+            .map(|(path, _)| path.clone())
+            .collect()
+    }
+
+    /// Load a saved index; a missing, unreadable or older-version file gives an empty index.
     pub fn load(file: &Path) -> Self {
         std::fs::read(file)
             .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .and_then(|bytes| serde_json::from_slice::<NoteIndex>(&bytes).ok())
+            .filter(|i| i.version == VERSION)
             .unwrap_or_default()
     }
 
@@ -150,6 +176,31 @@ mod tests {
             "the index must never be written into the vault"
         );
 
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn backlinks_follow_links_by_name() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-backlinks", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(vault.join("Projects")).unwrap();
+        let store = FsVault::new(&vault).unwrap();
+        store
+            .write_note("a.md", "see [[B]] and ![[c|shown]]")
+            .unwrap();
+        store.write_note("b.md", "back to [[A#top]]").unwrap();
+        store.write_note("Projects/c.md", "x").unwrap();
+        let mut index = NoteIndex::default();
+        index.refresh(&store).unwrap();
+        assert_eq!(index.backlinks("b"), ["a.md"]);
+        assert_eq!(index.backlinks("A"), ["b.md"], "case does not matter");
+        assert_eq!(index.backlinks("c"), ["a.md"]);
+        assert!(
+            index.backlinks("a.md").is_empty(),
+            "a file name is not a link name"
+        );
         let _ = fs::remove_dir_all(&base);
     }
 
