@@ -208,6 +208,32 @@ impl OpenVault {
         })
     }
 
+    /// The daily note for `date` (`YYYY-MM-DD`, the front end's local date), created empty if
+    /// missing and never overwritten. Returns its path.
+    /// shortcut: Obsidian's defaults (vault root, `YYYY-MM-DD.md`, no template) until the vault's
+    /// daily-note settings are decided (FEATURES.md open question on reading `.obsidian`).
+    pub fn daily(&self, date: &str) -> Result<String, String> {
+        let b = date.as_bytes();
+        let shape_ok = b.len() == 10
+            && b.iter().enumerate().all(|(i, c)| {
+                if i == 4 || i == 7 {
+                    *c == b'-'
+                } else {
+                    c.is_ascii_digit()
+                }
+            });
+        if !shape_ok {
+            return Err(format!("{date} is not a YYYY-MM-DD date"));
+        }
+        let path = format!("{date}.md");
+        self.with(|s| {
+            if s.store.stat(&path).is_err() {
+                s.store.write_note(&path, "")?;
+            }
+            Ok(path.clone())
+        })
+    }
+
     fn with<T>(&self, f: impl FnOnce(&mut Session) -> Result<T, String>) -> Result<T, String> {
         let mut guard = self.0.lock().map_err(|e| e.to_string())?;
         f(guard.as_mut().ok_or("no vault is open")?)
@@ -317,6 +343,11 @@ pub fn create_note(state: State<OpenVault>) -> Result<String, String> {
 }
 
 #[tauri::command]
+pub fn daily_note(state: State<OpenVault>, date: String) -> Result<String, String> {
+    state.daily(&date)
+}
+
+#[tauri::command]
 pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Result<(), String> {
     state.write(&path, &content)
 }
@@ -325,6 +356,27 @@ pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Res
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn daily_note_is_created_once_and_kept() {
+        let base = std::env::temp_dir().join(format!("foxnotes-test-{}-daily", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+        assert_eq!(open.daily("2026-12-18").unwrap(), "2026-12-18.md");
+        fs::write(vault.join("2026-12-18.md"), "today's text").unwrap();
+        assert_eq!(open.daily("2026-12-18").unwrap(), "2026-12-18.md");
+        assert_eq!(
+            fs::read_to_string(vault.join("2026-12-18.md")).unwrap(),
+            "today's text"
+        );
+        for bad in ["2026-1-18", "../x/2026-1", "2026/12/18", "abcd-ef-gh"] {
+            assert!(open.daily(bad).is_err(), "{bad}");
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn rename_updates_links_then_the_file() {

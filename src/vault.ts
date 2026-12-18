@@ -22,6 +22,8 @@ export const readNote = (path: string) => call<string>("read_note", { path });
 export type SearchHit = { path: string; line: number; text: string };
 export const searchNotes = (query: string) => call<SearchHit[]>("search_notes", { query });
 export const backlinks = (path: string) => call<string[]>("backlinks", { path });
+/** Today's (or any day's) daily note, created if missing. `date` is YYYY-MM-DD. */
+export const dailyNote = (date: string) => call<string>("daily_note", { date });
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });
