@@ -420,3 +420,31 @@ button {
   border-radius: 8px;
   background: var(--surface);
 }
+
+.task-group h2 {
+  margin: 24px 0 8px;
+  font-size: inherit;
+}
+
+.task-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.task-text {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}

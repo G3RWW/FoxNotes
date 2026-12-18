@@ -158,9 +158,38 @@ impl OpenVault {
         self.with(|s| s.store.delete_note(path))
     }
 
-    /// Every open task across the vault, as of the last listing.
+    /// Every open task across the vault, read fresh (cheap when nothing changed) so a task just
+    /// ticked is gone.
     pub fn open_tasks(&self) -> Result<Vec<(String, crate::tasks::Task)>, String> {
-        self.with(|s| Ok(s.index.open_tasks()))
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            Ok(s.index.open_tasks())
+        })
+    }
+
+    /// Tick the open task on `line` of `path` (`- [ ]` becomes `- [x]`). Refused when that line no
+    /// longer holds the same open task, so an edit made elsewhere never gets the wrong line ticked.
+    pub fn complete_task(&self, path: &str, line: usize, text: &str) -> Result<(), String> {
+        self.with(|s| {
+            let note = s.store.read_note(path)?;
+            if !crate::tasks::open_tasks(&note)
+                .iter()
+                .any(|t| t.line == line && t.text == text)
+            {
+                return Err(
+                    "This task changed since the list was made. Refresh and try again.".into(),
+                );
+            }
+            let mut out = String::with_capacity(note.len());
+            for (i, l) in note.split_inclusive('\n').enumerate() {
+                if i + 1 == line {
+                    out.push_str(&l.replacen("[ ]", "[x]", 1));
+                } else {
+                    out.push_str(l);
+                }
+            }
+            s.store.write_note(path, &out)
+        })
     }
 
     /// Every tag with its note count.
@@ -318,6 +347,16 @@ pub fn open_tasks(state: State<OpenVault>) -> Result<Vec<(String, crate::tasks::
 }
 
 #[tauri::command]
+pub fn complete_task(
+    state: State<OpenVault>,
+    path: String,
+    line: usize,
+    text: String,
+) -> Result<(), String> {
+    state.complete_task(&path, line, &text)
+}
+
+#[tauri::command]
 pub fn list_tags(state: State<OpenVault>) -> Result<Vec<(String, usize)>, String> {
     state.tags()
 }
@@ -424,6 +463,42 @@ mod tests {
         for bad in ["2026-1-18", "../x/2026-1", "2026/12/18", "abcd-ef-gh"] {
             assert!(open.daily(bad).is_err(), "{bad}");
         }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn complete_task_ticks_only_the_same_task() {
+        let base = std::env::temp_dir().join(format!("foxnotes-test-{}-tasks", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        fs::write(
+            vault.join("a.md"),
+            "intro\r\n- [ ] milk [ ] x\r\n- [ ] bread\r\n",
+        )
+        .unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+        assert!(
+            open.complete_task("a.md", 3, "milk [ ] x").is_err(),
+            "wrong line"
+        );
+        open.complete_task("a.md", 2, "milk [ ] x").unwrap();
+        assert_eq!(
+            fs::read_to_string(vault.join("a.md")).unwrap(),
+            "intro\r\n- [x] milk [ ] x\r\n- [ ] bread\r\n"
+        );
+        assert!(
+            open.complete_task("a.md", 2, "milk [ ] x").is_err(),
+            "already done"
+        );
+        let left: Vec<_> = open
+            .open_tasks()
+            .unwrap()
+            .into_iter()
+            .map(|(_, t)| t.text)
+            .collect();
+        assert_eq!(left, ["bread"]);
         let _ = fs::remove_dir_all(&base);
     }
 

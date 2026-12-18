@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (task index built on Windows; task due-date question added)
+- Last updated: 2026-12-18 (Tasks view built on Windows)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -164,7 +164,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 
 | Feature | Status |
 | --- | --- |
-| Checklists collected across notes into a Today view, with due dates | Data built (Rust: open `- [ ]` tasks per note, `📅 YYYY-MM-DD` read as due, `open_tasks` command); Today screen Designed |
+| Checklists collected across notes into a Today view, with due dates | Built (Windows: Tasks view grouped Overdue / Today / Upcoming / No date; tick to mark done in the note; `📅 YYYY-MM-DD` read as due; setting a due date not yet) |
 | Reminders and notifications for tasks and daily notes | Designed (Windows, Android phone) |
 | Natural-language dates in text ("next Monday" becomes a date property) | Designed (Windows, Android phone) |
 | Created and edited dates recorded automatically in every note (`created`, `updated`), shown under the title, Settings › Dates | Designed (Windows, Android phone) |
