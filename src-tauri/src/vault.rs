@@ -157,9 +157,9 @@ pub fn write_note(vault: &Path, path: &str, content: &str) -> Result<(), String>
     write_file(resolve(vault, path)?, content.as_bytes())
 }
 
-/// Save a new PNG image (a drawing). Never overwrites an existing file.
-pub fn create_png(vault: &Path, path: &str, bytes: &[u8]) -> Result<(), String> {
-    let full = resolve_with(vault, path, &["png"])?;
+/// Save a new drawing file: the flattened PNG or the layered PSD. Never overwrites.
+pub fn create_drawing(vault: &Path, path: &str, bytes: &[u8]) -> Result<(), String> {
+    let full = resolve_with(vault, path, &["png", "psd"])?;
     if full.exists() {
         return Err(format!("{path} already exists"));
     }

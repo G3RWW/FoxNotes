@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (moodboard file layer)
+- Last updated: 2026-12-18 (PSD export)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -108,7 +108,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Colours, pen width, pressure on/off | Built (Windows: theme ink plus 7 fixed colours, width, pressure on/off); custom colour picker not yet |
 | Layers: show/hide, lock, reorder, blend mode, opacity, add | Add, show/hide, pick active Built (Windows); lock, reorder, blend mode, opacity Designed |
 | Per-layer effects: drop shadow, blur, colour adjust | Designed |
-| Save as PSD + PNG copy for Obsidian | PNG Built (Windows: Save PNG writes `Drawing <date> <time>.png` at the vault root, never overwrites); PSD Designed |
+| Save as PSD + PNG copy for Obsidian | Built (Windows: Save writes the layered PSD beside the flattened PNG) |
 | Drawing embedded in a note as PNG, "Edit layers" opens the PSD | Designed (Windows) |
 | Palm rejection: ignore touch while the pen is down | Built (Windows) |
 | Speed-based pressure when the pen reports none | Planned |

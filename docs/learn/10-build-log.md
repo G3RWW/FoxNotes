@@ -700,6 +700,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/moodboard/canvas.test.ts`](../../src/moodboard/canvas.test.ts), the first test.
 
+## Step 8, chunk 8: PSD files
+
+**What was built:** Save now writes two files: a flat PNG that Obsidian shows, and a PSD with every layer that drawing apps like Photoshop can open.
+
+**Files:**
+
+- [`src/drawing/Drawing.tsx`](../../src/drawing/Drawing.tsx): `save`.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `save_drawing`.
+
+**The one new idea:** *file signatures.* Every PNG starts with the same 8 bytes and every PSD with `8BPS`. Checking them stops anything else being saved under that name.
+
+**Look at this file:** [`src/drawing/Drawing.tsx`](../../src/drawing/Drawing.tsx), `save`.
+
 ## Next
 
 Back to the [course start](README.md).
