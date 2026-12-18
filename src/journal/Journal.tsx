@@ -1,6 +1,6 @@
 import { createSignal, For, onSettled, Show } from "solid-js";
 import type { NoteEntry } from "../vault";
-import { dailyEntries, preview } from "./entries";
+import { dailyEntries, onThisDay, preview } from "./entries";
 
 // The Journal: daily notes as a diary feed, newest first, each with its date and a preview.
 // shortcut: shows the newest 30 only; load more on scroll when vaults with years of entries need it.
@@ -51,6 +51,27 @@ export function Journal(props: {
           Write today
         </button>
       </div>
+      <Show when={onThisDay(dailyEntries(props.notes), new Date())}>
+        {(past) => (
+          <Show when={past().length}>
+            <nav class="on-this-day" aria-label="On this day">
+              <span class="meta accent">On this day</span>
+              <For each={past()}>
+                {(e) => (
+                  <button
+                    type="button"
+                    class="bar-button"
+                    title={heading.format(e.date)}
+                    onClick={() => props.onOpen(e.path)}
+                  >
+                    {e.ago}
+                  </button>
+                )}
+              </For>
+            </nav>
+          </Show>
+        )}
+      </Show>
       <Show when={entries().length} fallback={<p class="meta">No daily notes yet.</p>}>
         <For each={entries()}>
           {(entry, i) => (

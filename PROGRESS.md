@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 5, chunk 4)
+- Last updated: 2026-12-18 (build step 5, chunk 5)
 
 ## Where things stand
 
@@ -236,7 +236,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried in the browser pane with a mocked back end: the line lands in today's note and the feed shows it.
 - Checks: `cargo test` (19), clippy, rustfmt, Biome, tsc, Vitest (17), `vite build` (first JS 20.2 KB, Journal 1.0 KB).
 
+## Done 2026-12-18, build step 5, chunk 5
+
+- On this day: a card at the top of the Journal links to entries from the same day of the month in earlier months and years ("1 month ago", "1 year ago"; the full date on hover). `onThisDay` in `src/journal/entries.ts`, 1 test.
+- Checks: Biome, tsc, Vitest (18), `vite build` (first JS 20.3 KB, Journal 1.1 KB). No Rust change. Not tried in the browser pane.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -267,7 +273,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
-5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Quick-add done. Next: On this day (entries from the same date in past months and years) in the Journal.
+5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Next: Today and tasks (a Today view listing open `- [ ]` tasks across notes), then reminders.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
 8. **Heavier features**, each lazy-loaded:

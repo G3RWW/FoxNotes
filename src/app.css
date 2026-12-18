@@ -409,3 +409,14 @@ button {
   color: var(--text);
   font: inherit;
 }
+
+.on-this-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--surface);
+}

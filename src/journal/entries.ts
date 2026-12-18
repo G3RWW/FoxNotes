@@ -30,3 +30,14 @@ export function shiftDay(name: string, days: number) {
   const m = DAILY.exec(name);
   return m ? dayName(new Date(+m[1], +m[2] - 1, +m[3] + days)) : null;
 }
+
+/** Entries from the same day of the month as `today` in earlier months and years, newest first. */
+export function onThisDay<T extends { date: Date }>(entries: T[], today: Date) {
+  return entries.flatMap((e) => {
+    const months =
+      (today.getFullYear() - e.date.getFullYear()) * 12 + today.getMonth() - e.date.getMonth();
+    if (months <= 0 || e.date.getDate() !== today.getDate()) return [];
+    const [n, unit] = months % 12 ? [months, "month"] : [months / 12, "year"];
+    return [{ ...e, ago: `${n} ${unit}${n === 1 ? "" : "s"} ago` }];
+  });
+}
