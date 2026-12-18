@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (step 4 checked)
+- Last updated: 2026-12-18 (build step 4, chunk 6)
 
 ## Where things stand
 
@@ -180,7 +180,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried steps 3–4 in the browser pane with a mocked back end: open vault, open a note, backlinks count, Ctrl+click a `[[b|alias]]` link, Ctrl Shift F search, arrow and Enter to open. All worked. Not yet tried in the real app window.
 - FEATURES.md rows for search, wikilinks and backlinks set to Built.
 
+## Done 2026-12-18, build step 4, chunk 6
+
+- Delete with undo: `delete_note` (Rust, returns the text; refuses hidden folders) and a Delete button in the top bar. After deleting, the bar says "Deleted <name>. Undo"; Undo writes the text back and reopens it, refusing if a note with that name exists again. No confirm dialog and no recycle bin yet (`shortcut:` comment; file recovery covers it later).
+- Tried in the browser pane with a mocked back end: delete, list shrinks, Undo restores the same text.
+- Fixed PROGRESS: step 4 still has tags and rename with link updates (the last entry wrongly said step 4 was done).
+- Checks: `cargo test` (15), clippy, rustfmt, Biome, tsc, Vitest (14), `vite build` (first JS 18.5 KB).
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -201,7 +209,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
-4. **Find and navigate.** Chunks 1–5 (quick switcher, link index, follow links and backlinks count, search command and Ctrl Shift F screen) are done. Checked in the browser pane. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
+4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Next: rename updates links in other notes, then tags. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
