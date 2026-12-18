@@ -543,3 +543,34 @@ button {
     animation: fade-in 180ms ease-out;
   }
 }
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.notes-table {
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.notes-table th,
+.notes-table td {
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table-sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+[aria-sort="ascending"] .table-sort,
+[aria-sort="descending"] .table-sort {
+  color: var(--accent);
+}
