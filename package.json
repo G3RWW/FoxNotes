@@ -24,6 +24,9 @@
     "@solidjs/web": "2.0.5",
     "@tauri-apps/api": "2.13.0",
     "@tauri-apps/plugin-dialog": "2.9.0",
+    "ag-psd": "^34.2.8",
+    "maplibre-gl": "^6.22.0",
+    "pmtiles": "^4.5.0",
     "solid-js": "2.0.5"
   },
   "devDependencies": {

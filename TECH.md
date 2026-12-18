@@ -71,8 +71,8 @@ Solid 2 is four weeks old, so pin exact versions.
 | Dates | Native `Temporal` (WebView2 and Android WebView 144+), with `temporal-polyfill` for older Android WebViews | `moment` (maintenance only) |
 | Daily-note file names | A small Moment-token formatter of our own (YYYY MM DD MMMM ddd [text]) | the `moment` package |
 | Reading view | Render from the lezer tree we already load | markdown-it (41 KB) |
-| PSD export | `ag-psd` 34.x in the webview; we supply the flattened composite ourselves | a Rust writer (none is maintained) |
-| Maps | `maplibre-gl` 6.x + `pmtiles` 4.x, loaded only when Map view opens | tile.openstreetmap.org for offline or bulk use (forbidden) |
+| PSD export | `ag-psd` 34.x (installed 34.2.8) in the webview; we supply the flattened composite ourselves | a Rust writer (none is maintained) |
+| Maps | `maplibre-gl` 6.x + `pmtiles` 4.x (installed 6.22.0, 4.5.0), loaded only when Map view opens | tile.openstreetmap.org for offline or bulk use (forbidden) |
 
 ### Rust crates
 
