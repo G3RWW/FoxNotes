@@ -650,6 +650,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/drawing/strokes.ts`](../../src/drawing/strokes.ts), `INKS`.
 
+## Step 8, chunk 4: layers
+
+**What was built:** layers, like sheets of clear film stacked on top of each other. Draw on one, hide another, and the eraser only touches the layer you are on.
+
+**Files:**
+
+- [`src/drawing/layers.ts`](../../src/drawing/layers.ts): new layers and undo.
+- [`src/drawing/Drawing.tsx`](../../src/drawing/Drawing.tsx): one canvas per layer.
+
+**The one new idea:** *one canvas per layer.* Each layer is its own picture, stacked by the browser. Saving draws them onto one picture, bottom first.
+
+**Look at this file:** [`src/drawing/layers.ts`](../../src/drawing/layers.ts).
+
 ## Next
 
 Back to the [course start](README.md).
