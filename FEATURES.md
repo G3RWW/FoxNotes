@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (PSD export)
+- Last updated: 2026-12-18 (Moodboard screen)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -118,9 +118,9 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 
 | Feature | Status |
 | --- | --- |
-| Board with raster pictures, free move, scale, rotate | File layer built (`.canvas` read/write, `list_canvases`, JSON Canvas model keeping unknown keys); board screen Designed (Windows, Android phone) |
+| Board with raster pictures, free move, scale, rotate | Pictures shown, free move (drag or arrow keys) Built (Windows); scale, rotate Designed |
 | Rotate controls (±15°, reset) | Designed (Windows, Android phone, Android tablet) |
-| Text cards, link cards to notes, group frames | Designed (Windows, Android phone, Android tablet) |
+| Text cards, link cards to notes, group frames | Add text cards Built; all card types shown Built (Windows); linking and making groups Designed |
 | Colour swatches taken from the pictures | Designed (Windows, Android phone, Android tablet) |
 | Drop images onto the board (saved to the vault's attachments folder) | Designed (Windows) |
 | Moodboard on Android tablet and phone | Designed |

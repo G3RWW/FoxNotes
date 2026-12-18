@@ -4,6 +4,7 @@ import type { Autosave } from "./editor/autosave";
 import type { Graph } from "./graph/Graph";
 import { dayName, shiftDay } from "./journal/entries";
 import type { Journal } from "./journal/Journal";
+import type { Moodboard } from "./moodboard/Moodboard";
 import type { Settings } from "./settings/Settings";
 import type { Search } from "./switcher/Search";
 import type { Switcher } from "./switcher/Switcher";
@@ -19,6 +20,7 @@ import {
   lastVault,
   linkGraph,
   listBases,
+  listCanvases,
   listNotes,
   listTags,
   type NoteEntry,
@@ -56,6 +58,7 @@ export function App() {
   const [tableView, setTableView] = createSignal<typeof Table | null>(null);
   const [drawingView, setDrawingView] = createSignal<typeof Drawing | null>(null);
   const [graphView, setGraphView] = createSignal<typeof Graph | null>(null);
+  const [moodboardView, setMoodboardView] = createSignal<typeof Moodboard | null>(null);
   // The last rename, for Undo; cleared when another note opens.
   const [lastRename, setLastRename] = createSignal<(Renamed & { from: string }) | null>(null);
   // "Update N links?" sheet: the pending rename and the notes it would change.
@@ -182,6 +185,7 @@ export function App() {
     setTableView(null);
     setDrawingView(null);
     setGraphView(null);
+    setMoodboardView(null);
     setError("");
     setNotice("");
     setLastRename(null);
@@ -367,6 +371,7 @@ export function App() {
       setTableView(null);
       setDrawingView(null);
       setGraphView(null);
+      setMoodboardView(null);
       setJournalView(() => Journal);
     } catch (e) {
       setError(String(e));
@@ -383,6 +388,7 @@ export function App() {
       setTableView(null);
       setDrawingView(null);
       setGraphView(null);
+      setMoodboardView(null);
       setTasksView(() => Tasks);
     } catch (e) {
       setError(String(e));
@@ -399,6 +405,7 @@ export function App() {
       setSettingsView(null);
       setDrawingView(null);
       setGraphView(null);
+      setMoodboardView(null);
       setTableView(() => Table);
     } catch (e) {
       setError(String(e));
@@ -420,6 +427,23 @@ export function App() {
     }
   }
 
+  async function showMoodboard() {
+    setError("");
+    try {
+      const { Moodboard } = await import("./moodboard/Moodboard");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setSettingsView(null);
+      setTableView(null);
+      setDrawingView(null);
+      setGraphView(null);
+      setMoodboardView(() => Moodboard);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   async function showGraph() {
     setError("");
     try {
@@ -430,6 +454,7 @@ export function App() {
       setSettingsView(null);
       setTableView(null);
       setDrawingView(null);
+      setMoodboardView(null);
       setGraphView(() => Graph);
     } catch (e) {
       setError(String(e));
@@ -446,6 +471,7 @@ export function App() {
       setTableView(null);
       setDrawingView(null);
       setGraphView(null);
+      setMoodboardView(null);
       setSettingsView(() => Settings);
     } catch (e) {
       setError(String(e));
@@ -580,6 +606,14 @@ export function App() {
                 onClick={showGraph}
               >
                 Graph
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={moodboardView() ? "true" : "false"}
+                onClick={showMoodboard}
+              >
+                Boards
               </button>
               <Show when={!tagList() && tagFilter()}>
                 {(f) => (
@@ -721,6 +755,19 @@ export function App() {
               );
             }}
           </Show>
+          <Show when={moodboardView()}>
+            {(View) => {
+              const Component = View();
+              return (
+                <Component
+                  list={listCanvases}
+                  read={readNote}
+                  write={writeNote}
+                  readImage={readImage}
+                />
+              );
+            }}
+          </Show>
           <Show when={graphView()}>
             {(View) => {
               const Component = View();
@@ -769,7 +816,8 @@ export function App() {
               !!settingsView() ||
               !!tableView() ||
               !!drawingView() ||
-              !!graphView()
+              !!graphView() ||
+              !!moodboardView()
             }
           >
             <Show when={error()}>
