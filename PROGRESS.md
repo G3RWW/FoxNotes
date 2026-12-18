@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 8, chunk 3)
+- Last updated: 2026-12-18 (build step 8, chunk 4)
 
 ## Where things stand
 
@@ -356,7 +356,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Ink colours on the Draw screen: "Theme" (the theme's text colour, as before) plus black, white, orange, purple, red, blue, green as fixed values. They are drawing content saved into the PNG, so they stay the same in every theme and in Obsidian (not UI tokens). Toggle buttons with labels. 1 test.
 - Checks: Biome, tsc, Vitest (32), `vite build`. Not tried in the browser pane.
 
+## Done 2026-12-18, build step 8, chunk 4
+
+- Layers on the Draw screen: one canvas per layer, stacked; a layer list beside the canvas to pick the active layer, show / hide, and "+ Layer". The eraser only clears its own layer; Undo removes the latest stroke on whichever layer it was drawn; Clear empties the active layer; hidden layers can't be drawn on. Save PNG flattens the visible layers. `newLayer` / `undo` in `layers.ts` with 2 tests.
+- Tried in the browser pane: strokes on two layers kept apart, hide hid one, undo removed the latest.
+- Checks: Biome, tsc, Vitest (34), `vite build` (Drawing chunk 2.6 KB).
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -410,7 +417,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
-   - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG) and 3 (ink colours) are done. Next: layers (add, show/hide, pick the one you draw on; one canvas each, stacked), then PSD with `ag-psd` (in TECH.md; needs `npm install ag-psd`).
+   - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Next: PSD with `ag-psd` (in TECH.md; needs `npm install ag-psd` — first new dependency of the build, so the loop asks the owner before installing).
    - moodboard
    - graph
    - map

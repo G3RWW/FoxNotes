@@ -725,7 +725,33 @@ button {
   gap: 12px;
 }
 
+.drawing-body {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+}
+
+.drawing-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 160px;
+}
+
+.drawing-layer-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.drawing-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .drawing-canvas {
+  position: relative;
   flex: 1;
   width: 100%;
   min-height: 400px;
