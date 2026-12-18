@@ -563,6 +563,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/table/Table.tsx`](../../src/table/Table.tsx), the `board` block.
 
+## Step 7, chunk 6: moving cards
+
+**What was built:** drag a card on the board to another column and FoxNotes changes that property in the note, for example `status: reading` becomes `status: done`. Each card also has a small Move menu, so it works without a mouse.
+
+**Files:**
+
+- [`src-tauri/src/props.rs`](../../src-tauri/src/props.rs): `set` changes one line of the note's properties.
+
+**The one new idea:** *change the least you can.* Only the one line changes. Everything else in the note stays byte for byte the same, so Obsidian and sync tools see a tiny, safe edit.
+
+**Look at this file:** [`src-tauri/src/props.rs`](../../src-tauri/src/props.rs), the test `sets_one_property_and_keeps_the_rest`.
+
 ## Next
 
 Back to the [course start](README.md).

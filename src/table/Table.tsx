@@ -9,16 +9,32 @@ export function Table(props: {
   save: (name: string, text: string) => Promise<string>;
   bases: () => Promise<NoteEntry[]>;
   read: (path: string) => Promise<string>;
+  setProperty: (path: string, key: string, from: string, to: string) => Promise<void>;
 }) {
   const [rows, setRows] = createSignal<Row[] | null>(null);
   const [failed, setFailed] = createSignal("");
   const [sort, setSort] = createSignal({ key: "", ascending: true });
-  onSettled(() => {
+  const reload = () =>
     props
       .load()
       .then((all) => setRows(all.map(([path, p]) => ({ path, props: p }))))
       .catch((e) => setFailed(String(e)));
+  onSettled(() => {
+    reload();
   });
+  // A card moved to another board column: write the new value into the note, then reload.
+  async function move(path: string, to: string) {
+    const key = board();
+    const from = rows()?.find((r) => r.path === path)?.props[key] ?? "";
+    if (from === to) return;
+    setFailed("");
+    try {
+      await props.setProperty(path, key, from, to);
+    } catch (e) {
+      setFailed(String(e));
+    }
+    await reload();
+  }
   const [views, setViews] = createSignal<NoteEntry[]>([]);
   const [picked, setPicked] = createSignal<{ path: string; cols: string[] } | null>(null);
   const loadViews = () =>
@@ -121,15 +137,45 @@ export function Table(props: {
         <div class="board">
           <For each={groupRows(sorted(), board())}>
             {([value, items]) => (
-              <section class="board-column" aria-label={value || "No value"}>
+              <section
+                class="board-column"
+                aria-label={value || "No value"}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const path = e.dataTransfer?.getData("text/plain");
+                  if (path) move(path, value);
+                }}
+              >
                 <h2 class="meta accent">
                   {value || "No value"} · {items.length}
                 </h2>
                 <For each={items}>
                   {(row) => (
-                    <button type="button" class="board-card" onClick={() => props.onOpen(row.path)}>
-                      {row.path.replace(/\.md$/i, "")}
-                    </button>
+                    // biome-ignore lint/a11y/noStaticElementInteractions: dragging is a mouse shortcut; the Move-to menu is the keyboard path
+                    <div
+                      class="board-card"
+                      draggable="true"
+                      onDragStart={(e) => e.dataTransfer?.setData("text/plain", row.path)}
+                    >
+                      <button
+                        type="button"
+                        class="task-text"
+                        onClick={() => props.onOpen(row.path)}
+                      >
+                        {row.path.replace(/\.md$/i, "")}
+                      </button>
+                      <select
+                        class="board-move"
+                        aria-label={`Move ${row.path.replace(/\.md$/i, "")} to`}
+                        value={value}
+                        onChange={(e) => move(row.path, e.currentTarget.value)}
+                      >
+                        <For each={groupRows(sorted(), board()).map(([v]) => v)}>
+                          {(v) => <option value={v}>{v || "No value"}</option>}
+                        </For>
+                      </select>
+                    </div>
                   )}
                 </For>
               </section>

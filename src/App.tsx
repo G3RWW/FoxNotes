@@ -29,6 +29,7 @@ import {
   renameNote,
   renamePreview,
   saveBase,
+  setProperty,
   taggedNotes,
   undoRename,
   writeNote,
@@ -666,6 +667,7 @@ export function App() {
                   save={saveBase}
                   bases={listBases}
                   read={readNote}
+                  setProperty={setProperty}
                 />
               );
             }}

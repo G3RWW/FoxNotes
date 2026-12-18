@@ -607,6 +607,9 @@ button {
 }
 
 .board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -615,4 +618,14 @@ button {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.board-move {
+  align-self: flex-start;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
 }
