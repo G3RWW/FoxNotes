@@ -1,4 +1,5 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
+import type { Drawing } from "./drawing/Drawing";
 import type { Autosave } from "./editor/autosave";
 import { dayName, shiftDay } from "./journal/entries";
 import type { Journal } from "./journal/Journal";
@@ -50,6 +51,7 @@ export function App() {
   const [tasksView, setTasksView] = createSignal<typeof Tasks | null>(null);
   const [settingsView, setSettingsView] = createSignal<typeof Settings | null>(null);
   const [tableView, setTableView] = createSignal<typeof Table | null>(null);
+  const [drawingView, setDrawingView] = createSignal<typeof Drawing | null>(null);
   // The last rename, for Undo; cleared when another note opens.
   const [lastRename, setLastRename] = createSignal<(Renamed & { from: string }) | null>(null);
   // "Update N links?" sheet: the pending rename and the notes it would change.
@@ -174,6 +176,7 @@ export function App() {
     setTasksView(null);
     setSettingsView(null);
     setTableView(null);
+    setDrawingView(null);
     setError("");
     setNotice("");
     setLastRename(null);
@@ -357,6 +360,7 @@ export function App() {
       setTasksView(null);
       setSettingsView(null);
       setTableView(null);
+      setDrawingView(null);
       setJournalView(() => Journal);
     } catch (e) {
       setError(String(e));
@@ -371,6 +375,7 @@ export function App() {
       setJournalView(null);
       setSettingsView(null);
       setTableView(null);
+      setDrawingView(null);
       setTasksView(() => Tasks);
     } catch (e) {
       setError(String(e));
@@ -385,7 +390,23 @@ export function App() {
       setJournalView(null);
       setTasksView(null);
       setSettingsView(null);
+      setDrawingView(null);
       setTableView(() => Table);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showDrawing() {
+    setError("");
+    try {
+      const { Drawing } = await import("./drawing/Drawing");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setSettingsView(null);
+      setTableView(null);
+      setDrawingView(() => Drawing);
     } catch (e) {
       setError(String(e));
     }
@@ -399,6 +420,7 @@ export function App() {
       setJournalView(null);
       setTasksView(null);
       setTableView(null);
+      setDrawingView(null);
       setSettingsView(() => Settings);
     } catch (e) {
       setError(String(e));
@@ -517,6 +539,14 @@ export function App() {
                 onClick={showTable}
               >
                 Table
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={drawingView() ? "true" : "false"}
+                onClick={showDrawing}
+              >
+                Draw
               </button>
               <Show when={!tagList() && tagFilter()}>
                 {(f) => (
@@ -658,6 +688,12 @@ export function App() {
               );
             }}
           </Show>
+          <Show when={drawingView()}>
+            {(View) => {
+              const Component = View();
+              return <Component />;
+            }}
+          </Show>
           <Show when={tableView()}>
             {(View) => {
               const Component = View();
@@ -682,7 +718,13 @@ export function App() {
           </Show>
           <article
             class="article"
-            hidden={!!journalView() || !!tasksView() || !!settingsView() || !!tableView()}
+            hidden={
+              !!journalView() ||
+              !!tasksView() ||
+              !!settingsView() ||
+              !!tableView() ||
+              !!drawingView()
+            }
           >
             <Show when={error()}>
               <p role="alert" class="error">
