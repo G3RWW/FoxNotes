@@ -5,6 +5,7 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { Annotation } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { linkAt } from "./links";
 import { markdown } from "./markdown-lite";
 
 const markdownStyle = HighlightStyle.define([
@@ -44,7 +45,12 @@ export function replaceText(view: EditorView, text: string) {
   });
 }
 
-export function createEditor(parent: HTMLElement, doc: string, onChange: (text: string) => void) {
+export function createEditor(
+  parent: HTMLElement,
+  doc: string,
+  onChange: (text: string) => void,
+  onLink: (target: string) => void,
+) {
   return new EditorView({
     parent,
     doc,
@@ -56,6 +62,20 @@ export function createEditor(parent: HTMLElement, doc: string, onChange: (text: 
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ "aria-label": "Note text" }),
       theme,
+      // Ctrl+click (Cmd on Mac) follows a wikilink; a plain click just places the cursor.
+      EditorView.domEventHandlers({
+        mousedown(e, view) {
+          if (!(e.ctrlKey || e.metaKey)) return false;
+          const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+          if (pos === null) return false;
+          const line = view.state.doc.lineAt(pos);
+          const target = linkAt(line.text, pos - line.from);
+          if (!target) return false;
+          e.preventDefault();
+          onLink(target);
+          return true;
+        },
+      }),
       EditorView.updateListener.of((u) => {
         if (u.docChanged && !u.transactions.some((t) => t.annotation(fromDisk))) {
           onChange(u.state.doc.toString());

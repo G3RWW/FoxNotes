@@ -2,6 +2,7 @@ import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { Autosave } from "./editor/autosave";
 import type { Switcher } from "./switcher/Switcher";
 import {
+  backlinks,
   createNote,
   lastVault,
   listNotes,
@@ -20,6 +21,7 @@ export function App() {
   const [notes, setNotes] = createSignal<NoteEntry[] | null>(null);
   const [current, setCurrent] = createSignal<string | null>(null);
   const [error, setError] = createSignal("");
+  const [linkedFrom, setLinkedFrom] = createSignal<string[]>([]);
   const [vaultName, setVaultName] = createSignal("");
   const [saveState, setSaveState] = createSignal<"saved" | "edited" | "saving">("saved");
   let stopWatching: (() => void) | undefined;
@@ -50,6 +52,7 @@ export function App() {
     stopWatching ??= await onNotesChanged(async (paths) => {
       setNotes(await listNotes());
       const path = current();
+      if (path) setLinkedFrom(await backlinks(path).catch(() => []));
       if (path && paths.includes(path)) await reloadOpenNote(path);
     });
   }
@@ -79,6 +82,14 @@ export function App() {
     }
   }
 
+  async function followLink(target: string) {
+    const { resolveLink } = await import("./editor/links");
+    const note = resolveLink(notes() ?? [], target);
+    // shortcut: a link to a missing note only says so; creating it comes with unresolved links.
+    if (note) await openNote(note.path);
+    else setError(`No note called "${target}" yet.`);
+  }
+
   async function openNote(path: string) {
     setError("");
     try {
@@ -101,11 +112,17 @@ export function App() {
         (e) => setError(`Couldn't save ${path}: ${e}`),
       );
       autosave = saver;
-      editor = createEditor(editorHost, text, (t) => {
-        edits++;
-        setSaveState("edited");
-        saver.changed(t);
-      });
+      editor = createEditor(
+        editorHost,
+        text,
+        (t) => {
+          edits++;
+          setSaveState("edited");
+          saver.changed(t);
+        },
+        followLink,
+      );
+      setLinkedFrom(await backlinks(path).catch(() => []));
       setSaveState("saved");
       setCurrent(path);
     } catch (e) {
@@ -277,6 +294,11 @@ export function App() {
             <div ref={editorHost} />
           </article>
         </div>
+        <Show when={current()}>
+          <div class="meta editor-bar" title={linkedFrom().join("\n")}>
+            {linkedFrom().length} {linkedFrom().length === 1 ? "backlink" : "backlinks"}
+          </div>
+        </Show>
       </main>
       <Show when={switcher()}>
         {(Picker) => {
