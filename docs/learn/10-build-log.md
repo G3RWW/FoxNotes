@@ -437,6 +437,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/journal/entries.test.ts`](../../src/journal/entries.test.ts), the On this day test.
 
+## Step 5, chunk 6: finding your tasks
+
+**What was built:** FoxNotes now spots every unticked checkbox (`- [ ] buy milk`) in every note, and notices a due date written like `📅 2026-12-20`.
+
+**Files:**
+
+- [`src-tauri/src/tasks.rs`](../../src-tauri/src/tasks.rs): finds the tasks.
+- [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs): `open_tasks`.
+
+**The one new idea:** *sorting with a key.* To put dated tasks first, the sort compares the pair (has no date, date). `false` comes before `true`, so tasks with a date go first, and then the dates order themselves.
+
+**Look at this file:** [`src-tauri/src/tasks.rs`](../../src-tauri/src/tasks.rs), the test `finds_open_tasks_and_due_dates`.
+
 ## Next
 
 Back to the [course start](README.md).
