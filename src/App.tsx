@@ -27,6 +27,7 @@ import {
   readNote,
   renameNote,
   renamePreview,
+  saveBase,
   taggedNotes,
   undoRename,
   writeNote,
@@ -657,7 +658,13 @@ export function App() {
           <Show when={tableView()}>
             {(View) => {
               const Component = View();
-              return <Component load={noteProperties} onOpen={(path) => openNote(path)} />;
+              return (
+                <Component
+                  load={noteProperties}
+                  onOpen={(path) => openNote(path)}
+                  save={saveBase}
+                />
+              );
             }}
           </Show>
           <Show when={settingsView()}>

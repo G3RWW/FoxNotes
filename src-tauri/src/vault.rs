@@ -32,9 +32,13 @@ fn is_hidden(name: &OsStr) -> bool {
 }
 
 fn is_md(path: &Path) -> bool {
+    has_extension(path, "md")
+}
+
+fn has_extension(path: &Path, ext: &str) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("md"))
+        .is_some_and(|e| e.eq_ignore_ascii_case(ext))
 }
 
 /// Every `.md` note in the vault, sorted case-insensitively by path.
@@ -89,7 +93,7 @@ pub fn list_notes(vault: &Path) -> Result<Vec<NoteEntry>, String> {
 
 /// Turn a vault-relative path into a full path to a Markdown note.
 /// Rejects absolute paths, `..`, hidden files and folders (so `.obsidian/` is never touched),
-/// non-`.md` files, and links that lead outside the vault.
+/// files other than `.md` notes and `.base` views, and links that lead outside the vault.
 pub fn resolve(vault: &Path, path: &str) -> Result<PathBuf, String> {
     let rel = Path::new(path);
     if path.is_empty() || rel.is_absolute() {
@@ -102,8 +106,8 @@ pub fn resolve(vault: &Path, path: &str) -> Result<PathBuf, String> {
     if !only_visible_names {
         return Err("invalid path".into());
     }
-    if !is_md(rel) {
-        return Err("only .md notes can be opened".into());
+    if !is_md(rel) && !has_extension(rel, "base") {
+        return Err("only .md notes and .base views can be opened".into());
     }
     let root = fs::canonicalize(vault).map_err(|e| e.to_string())?;
     let full = root.join(rel);
@@ -196,6 +200,8 @@ mod tests {
         assert!(resolve(&v, "Note.md").is_ok());
         assert!(resolve(&v, "Projects/Roadmap.md").is_ok());
         assert!(resolve(&v, "notes..v2.md").is_ok());
+        assert!(resolve(&v, "Books.base").is_ok());
+        assert!(resolve(&v, "notes.txt").is_err());
         assert!(resolve(&v, "Projects/UPPER.MD").is_ok());
         assert!(resolve(&v, "../outside.md").is_err());
         assert!(resolve(&v, "Projects/../../outside.md").is_err());

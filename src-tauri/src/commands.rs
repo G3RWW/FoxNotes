@@ -250,6 +250,22 @@ impl OpenVault {
         })
     }
 
+    /// Save a view as `{name}.base` at the vault root (an Obsidian Bases file). Never overwrites.
+    pub fn save_base(&self, name: &str, text: &str) -> Result<String, String> {
+        let name = name.trim();
+        if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':']) {
+            return Err("invalid view name".into());
+        }
+        let path = format!("{name}.base");
+        self.with(|s| {
+            if s.store.stat(&path).is_ok() {
+                return Err(format!("{path} already exists"));
+            }
+            s.store.write_note(&path, text)?;
+            Ok(path)
+        })
+    }
+
     /// The path of the daily note for `date` (`YYYY-MM-DD`, the front end's local date).
     /// shortcut: Obsidian's defaults (vault root, `YYYY-MM-DD.md`, no template) until the vault's
     /// daily-note settings are decided (FEATURES.md open question on reading `.obsidian`).
@@ -424,6 +440,11 @@ pub fn create_note(state: State<OpenVault>) -> Result<String, String> {
 }
 
 #[tauri::command]
+pub fn save_base(state: State<OpenVault>, name: String, text: String) -> Result<String, String> {
+    state.save_base(&name, &text)
+}
+
+#[tauri::command]
 pub fn daily_note(state: State<OpenVault>, date: String) -> Result<String, String> {
     state.daily(&date)
 }
@@ -452,6 +473,16 @@ mod tests {
         let open = OpenVault::default();
         open.open(&vault, &base.join("data")).unwrap();
         assert_eq!(open.daily("2026-12-18").unwrap(), "2026-12-18.md");
+        assert_eq!(
+            open.save_base("Books", "views: []\n").unwrap(),
+            "Books.base"
+        );
+        assert!(open.save_base("Books", "x").is_err(), "never overwrites");
+        assert!(open.save_base("../x", "x").is_err() && open.save_base(".hidden", "x").is_err());
+        assert_eq!(
+            fs::read_to_string(vault.join("Books.base")).unwrap(),
+            "views: []\n"
+        );
         assert!(
             !vault.join("2026-12-18.md").exists(),
             "created on first save, not on open"
