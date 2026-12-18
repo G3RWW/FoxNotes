@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (daily note built on Windows)
+- Last updated: 2026-12-18 (Journal feed built on Windows)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -43,7 +43,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | First-launch tutorial: hands-on 5-step tour (link, @, properties, undo, find), skippable, replay from Settings | Designed (Windows, Android phone, web) |
 | Vault switcher, vault missing, folder access lost and regrant | Designed |
 | Start page, note list, folders | Designed |
-| New note, daily note | Built (Windows: Untitled.md at the vault root; Today opens or creates YYYY-MM-DD.md at the root, Obsidian's defaults until the settings question is decided) |
+| New note, daily note | Built (Windows: Untitled.md at the vault root; Today opens YYYY-MM-DD.md at the root, created on the first keystroke; Obsidian's defaults until the settings question is decided) |
 | Settings, keyboard shortcuts, right-click menu | Designed |
 | Motion rules and transitions per platform | Designed |
 
@@ -168,7 +168,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | Reminders and notifications for tasks and daily notes | Designed (Windows, Android phone) |
 | Natural-language dates in text ("next Monday" becomes a date property) | Designed (Windows, Android phone) |
 | Created and edited dates recorded automatically in every note (`created`, `updated`), shown under the title, Settings › Dates | Designed (Windows, Android phone) |
-| Journal: diary feed of daily notes, week strip, quick-add timestamped line, On this day, yesterday/tomorrow, optional mood | Designed (Windows, Android phone, web) |
+| Journal: diary feed of daily notes, week strip, quick-add timestamped line, On this day, yesterday/tomorrow, optional mood | Feed Built (Windows: newest 30 with date and preview, Write today); the rest Designed (Windows, Android phone, web) |
 | Device calendar events on calendar days (read-only) with "Meeting note" | Designed (Windows, Android phone); build after the core app |
 
 ## Files and attachments
