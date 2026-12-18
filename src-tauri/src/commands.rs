@@ -228,6 +228,28 @@ impl OpenVault {
         Ok(format!("{date}.md"))
     }
 
+    /// Add one line to the end of the daily note for `date`, creating the note if missing.
+    /// Line breaks in `line` become spaces, so it stays one line. Returns the note's path.
+    pub fn append_daily(&self, date: &str, line: &str) -> Result<String, String> {
+        let path = self.daily(date)?;
+        let line = line.replace(['\r', '\n'], " ");
+        self.with(|s| {
+            // Only a missing note starts empty; any other read error stops, so nothing is overwritten.
+            let mut text = if s.store.stat(&path).is_ok() {
+                s.store.read_note(&path)?
+            } else {
+                String::new()
+            };
+            if !text.is_empty() && !text.ends_with('\n') {
+                text.push('\n');
+            }
+            text.push_str(line.trim_end());
+            text.push('\n');
+            s.store.write_note(&path, &text)?;
+            Ok(path.clone())
+        })
+    }
+
     fn with<T>(&self, f: impl FnOnce(&mut Session) -> Result<T, String>) -> Result<T, String> {
         let mut guard = self.0.lock().map_err(|e| e.to_string())?;
         f(guard.as_mut().ok_or("no vault is open")?)
@@ -342,6 +364,11 @@ pub fn daily_note(state: State<OpenVault>, date: String) -> Result<String, Strin
 }
 
 #[tauri::command]
+pub fn append_daily(state: State<OpenVault>, date: String, line: String) -> Result<String, String> {
+    state.append_daily(&date, &line)
+}
+
+#[tauri::command]
 pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Result<(), String> {
     state.write(&path, &content)
 }
@@ -370,6 +397,20 @@ mod tests {
             fs::read_to_string(vault.join("2026-12-18.md")).unwrap(),
             "today's text"
         );
+        open.append_daily("2026-12-19", "- 09:00 first").unwrap();
+        open.append_daily("2026-12-19", "- 09:05 two\nlines")
+            .unwrap();
+        assert_eq!(
+            fs::read_to_string(vault.join("2026-12-19.md")).unwrap(),
+            "- 09:00 first\n- 09:05 two lines\n"
+        );
+        fs::write(vault.join("2026-12-20.md"), "no newline").unwrap();
+        open.append_daily("2026-12-20", "- 10:00 x").unwrap();
+        assert_eq!(
+            fs::read_to_string(vault.join("2026-12-20.md")).unwrap(),
+            "no newline\n- 10:00 x\n"
+        );
+        assert!(open.append_daily("../x", "no").is_err());
         for bad in ["2026-1-18", "../x/2026-1", "2026/12/18", "abcd-ef-gh"] {
             assert!(open.daily(bad).is_err(), "{bad}");
         }
