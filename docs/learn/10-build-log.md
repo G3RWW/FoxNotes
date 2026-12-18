@@ -463,6 +463,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the test `complete_task_ticks_only_the_same_task`.
 
+## Step 6, chunk 1: choosing the look
+
+**What was built:** Settings, with a choice of the four looks: Nature Fox (orange) and Space Fox (purple), each dark or light. The change shows at once and is remembered.
+
+**Files:**
+
+- [`src/theme.ts`](../../src/theme.ts): the four sets of colours.
+- [`src/settings/Settings.tsx`](../../src/settings/Settings.tsx): the screen.
+
+**The one new idea:** *colour by name.* Every part of the app asks for `--accent` or `--bg`, never a fixed colour. Switching the look only swaps what those names mean, so the whole app changes in one step.
+
+**Look at this file:** [`src/theme.ts`](../../src/theme.ts), `applyTheme`.
+
 ## Next
 
 Back to the [course start](README.md).
