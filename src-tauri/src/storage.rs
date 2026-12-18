@@ -20,6 +20,8 @@ pub trait VaultStorage: Send + Sync {
     fn read_note(&self, path: &str) -> Result<String, String>;
     /// An image's bytes (covers); image types only.
     fn read_image(&self, path: &str) -> Result<Vec<u8>, String>;
+    /// Save a new `.png` (a drawing); never overwrites.
+    fn create_png(&self, path: &str, bytes: &[u8]) -> Result<(), String>;
     fn write_note(&self, path: &str, content: &str) -> Result<(), String>;
     fn stat(&self, path: &str) -> Result<NoteStat, String>;
     fn rename_note(&self, from: &str, to: &str) -> Result<(), String>;
@@ -57,6 +59,10 @@ impl VaultStorage for FsVault {
 
     fn read_image(&self, path: &str) -> Result<Vec<u8>, String> {
         vault::read_image(&self.root, path)
+    }
+
+    fn create_png(&self, path: &str, bytes: &[u8]) -> Result<(), String> {
+        vault::create_png(&self.root, path, bytes)
     }
 
     fn write_note(&self, path: &str, content: &str) -> Result<(), String> {
