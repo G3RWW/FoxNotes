@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-17 (build step 4, chunk 1)
+- Last updated: 2026-12-18 (build step 4, chunk 2)
 
 ## Where things stand
 
@@ -151,6 +151,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Accessible as a combobox: the input owns the listbox through `aria-activedescendant`.
 - Checked: Biome, `tsc`, Vitest (11), `vite build`. In the browser pane with a mocked backend: Ctrl P, typed "gardn", Enter opened "Garden plan" and closed the pop-up.
 
+## Done 2026-12-18, build step 4, chunk 2
+
+- The note index now reads each note's wikilinks (`src-tauri/src/links.rs`: `[[Target]]`, `[[Target|shown]]`, `[[Target#Heading]]`, `![[embeds]]`). Links are kept in the cached index; `NoteIndex::backlinks` finds notes linking to a name, and the `backlinks` command returns them for a note's path.
+- The cache has a version number; an older cache rebuilds on first open.
+- Speed kept: 1,000 notes, first index 197 ms (budget 1 s), cached refresh 2.6 ms (budget 200 ms).
+- Not yet: Ctrl+click to follow a link, and the backlinks count on screen (next chunk). Tags are not indexed yet (tag view).
+- Checks that pass: `cargo test` (13, one ignored budget test), clippy, rustfmt, Biome, tsc, Vitest (11).
+
 ## Next launch: build plan, in order
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
@@ -169,7 +177,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
-4. **Find and navigate.** Chunk 1 (Ctrl P quick switcher) is done. Next: the link index in Rust (wikilinks per note), then following a wikilink with Ctrl+click and the backlinks count. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
+4. **Find and navigate.** Chunks 1 (Ctrl P quick switcher) and 2 (link index and backlinks command) are done. Next: Ctrl+click to follow a wikilink, then the backlinks count on the note. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.

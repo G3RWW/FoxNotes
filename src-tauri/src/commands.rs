@@ -76,6 +76,19 @@ impl OpenVault {
         Ok(to)
     }
 
+    /// Notes that link to the note at `path`, by path. Uses the index as of the last listing.
+    pub fn backlinks(&self, path: &str) -> Result<Vec<String>, String> {
+        self.with(|s| {
+            let name = s
+                .index
+                .notes
+                .get(path)
+                .map(|n| n.name.clone())
+                .ok_or_else(|| format!("{path} is not in the index"))?;
+            Ok(s.index.backlinks(&name))
+        })
+    }
+
     /// Create an empty note at the vault root as `Untitled.md`, `Untitled 1.md`, ... (like
     /// Obsidian) and return its path. Never overwrites: the first name not in use wins.
     pub fn create(&self) -> Result<String, String> {
@@ -153,6 +166,11 @@ pub fn rename_note(state: State<OpenVault>, path: String, name: String) -> Resul
 }
 
 #[tauri::command]
+pub fn backlinks(state: State<OpenVault>, path: String) -> Result<Vec<String>, String> {
+    state.backlinks(&path)
+}
+
+#[tauri::command]
 pub fn create_note(state: State<OpenVault>) -> Result<String, String> {
     state.create()
 }
@@ -189,6 +207,9 @@ mod tests {
         assert_eq!(open.read("Projects/b.md").unwrap(), "two");
         assert_eq!(open.list().unwrap().len(), 2);
         assert!(open.write(".obsidian/x.md", "no").is_err());
+        open.write("a.md", "[[Projects/b]]").unwrap();
+        open.list().unwrap();
+        assert_eq!(open.backlinks("Projects/b.md").unwrap(), ["a.md"]);
 
         fs::write(vault.join("Untitled.md"), "keep").unwrap();
         assert_eq!(open.create().unwrap(), "Untitled 1.md");
