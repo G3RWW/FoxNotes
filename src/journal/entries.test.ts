@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyEntries, preview } from "./entries";
+import { dailyEntries, dayName, preview, shiftDay } from "./entries";
 
 const note = (path: string) => ({
   path,
@@ -18,6 +18,12 @@ describe("journal entries", () => {
     ]);
     expect(list.map((e) => e.name)).toEqual(["2026-12-18", "2026-12-17"]);
     expect(list[0].date.getDate()).toBe(18);
+  });
+  it("steps between days across months and years", () => {
+    expect(shiftDay("2026-12-31", 1)).toBe("2027-01-01");
+    expect(shiftDay("2026-03-01", -1)).toBe("2026-02-28");
+    expect(shiftDay("Plan", 1)).toBeNull();
+    expect(dayName(new Date(2026, 0, 5))).toBe("2026-01-05");
   });
   it("previews text without frontmatter", () => {
     expect(preview("---\nmood: good\n---\nHad  coffee\nwith Ana")).toBe("Had coffee with Ana");
