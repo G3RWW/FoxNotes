@@ -51,6 +51,8 @@ export async function savePng(name: string, png: ArrayBuffer): Promise<string> {
 }
 /** Links between existing notes as [from, to] path pairs, for the graph view. */
 export const linkGraph = () => call<[string, string][]>("link_graph");
+/** Every `.canvas` moodboard; read and write them with `readNote` / `writeNote`. */
+export const listCanvases = () => call<NoteEntry[]>("list_canvases");
 export const saveBase = (name: string, text: string) => call<string>("save_base", { name, text });
 export const noteProperties = () => call<[string, Record<string, string>][]>("note_properties");
 /** Every tag with its note count, as [tag, count] pairs. */

@@ -17,6 +17,8 @@ pub trait VaultStorage: Send + Sync {
     fn list_notes(&self) -> Result<Vec<NoteEntry>, String>;
     /// Every `.base` view file (Obsidian Bases).
     fn list_bases(&self) -> Result<Vec<NoteEntry>, String>;
+    /// Every `.canvas` moodboard (JSON Canvas).
+    fn list_canvases(&self) -> Result<Vec<NoteEntry>, String>;
     fn read_note(&self, path: &str) -> Result<String, String>;
     /// An image's bytes (covers); image types only.
     fn read_image(&self, path: &str) -> Result<Vec<u8>, String>;
@@ -51,6 +53,10 @@ impl VaultStorage for FsVault {
 
     fn list_bases(&self) -> Result<Vec<NoteEntry>, String> {
         vault::list_bases(&self.root)
+    }
+
+    fn list_canvases(&self) -> Result<Vec<NoteEntry>, String> {
+        vault::list_canvases(&self.root)
     }
 
     fn read_note(&self, path: &str) -> Result<String, String> {

@@ -48,6 +48,11 @@ pub fn list_bases(vault: &Path) -> Result<Vec<NoteEntry>, String> {
     list_files(vault, "base")
 }
 
+/// Every `.canvas` moodboard (JSON Canvas) in the vault, the same way as `list_notes`.
+pub fn list_canvases(vault: &Path) -> Result<Vec<NoteEntry>, String> {
+    list_files(vault, "canvas")
+}
+
 fn list_files(vault: &Path, ext: &str) -> Result<Vec<NoteEntry>, String> {
     if !vault.is_dir() {
         return Err(format!("not a directory: {}", vault.display()));
@@ -100,7 +105,7 @@ fn list_files(vault: &Path, ext: &str) -> Result<Vec<NoteEntry>, String> {
 /// Rejects absolute paths, `..`, hidden files and folders (so `.obsidian/` is never touched),
 /// files other than `.md` notes and `.base` views, and links that lead outside the vault.
 pub fn resolve(vault: &Path, path: &str) -> Result<PathBuf, String> {
-    resolve_with(vault, path, &["md", "base"])
+    resolve_with(vault, path, &["md", "base", "canvas"])
 }
 
 /// Image types a note can show (covers, embeds). Read-only: nothing writes them.
