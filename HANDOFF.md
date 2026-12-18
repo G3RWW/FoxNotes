@@ -1,8 +1,8 @@
 # FoxNotes build handoff
 
-Status: free
+Status: active
 PC: Umbra
-Updated: 2026-12-17T21:30:00Z
+Updated: 2026-12-18T09:00:00Z
 WIP branch: none
 
 ## Where the build is
