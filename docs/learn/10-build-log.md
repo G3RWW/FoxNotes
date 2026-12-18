@@ -361,6 +361,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/App.tsx`](../../src/App.tsx), the `shownNotes` function.
 
+## Step 4, chunk 10: ask, then allow undo
+
+**What was built:** before a rename changes links in other notes, FoxNotes shows which notes and asks. Afterwards an Undo button puts everything back.
+
+**Files:**
+
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `rename_preview` and `undo_rename`.
+- [`src/App.tsx`](../../src/App.tsx): the sheet and `undoLastRename`.
+
+**The one new idea:** *keep what you need to undo.* The rename returns each changed note's old text, so Undo can write it back exactly. Undo moves the file back first: if that fails, nothing else is touched.
+
+**Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the test `rename_updates_links_then_the_file`.
+
 ## Next
 
 Back to the [course start](README.md).

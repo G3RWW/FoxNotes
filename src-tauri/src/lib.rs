@@ -26,6 +26,8 @@ pub fn run() {
             commands::read_note,
             commands::create_note,
             commands::rename_note,
+            commands::rename_preview,
+            commands::undo_rename,
             commands::list_tags,
             commands::tagged_notes,
             commands::delete_note,
