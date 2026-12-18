@@ -35,6 +35,7 @@ pub fn run() {
             commands::open_tasks,
             commands::note_properties,
             commands::link_graph,
+            commands::list_canvases,
             commands::save_base,
             commands::list_bases,
             commands::set_property,

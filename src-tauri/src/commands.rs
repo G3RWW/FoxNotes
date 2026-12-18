@@ -303,6 +303,10 @@ impl OpenVault {
         self.with(|s| s.store.list_bases())
     }
 
+    pub fn canvases(&self) -> Result<Vec<NoteEntry>, String> {
+        self.with(|s| s.store.list_canvases())
+    }
+
     /// Save a view as `{name}.base` at the vault root (an Obsidian Bases file). Never overwrites.
     pub fn save_base(&self, name: &str, text: &str) -> Result<String, String> {
         let name = name.trim();
@@ -534,6 +538,11 @@ pub fn list_bases(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
 }
 
 #[tauri::command]
+pub fn list_canvases(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
+    state.canvases()
+}
+
+#[tauri::command]
 pub fn save_base(state: State<OpenVault>, name: String, text: String) -> Result<String, String> {
     state.save_base(&name, &text)
 }
@@ -592,6 +601,13 @@ mod tests {
             open.graph().unwrap(),
             [("c.md".to_string(), "b.md".to_string())]
         );
+        open.write("Board.canvas", "{\"nodes\":[],\"edges\":[]}")
+            .unwrap();
+        assert_eq!(
+            open.read("Board.canvas").unwrap(),
+            "{\"nodes\":[],\"edges\":[]}"
+        );
+        assert_eq!(open.canvases().unwrap()[0].path, "Board.canvas");
         let bases: Vec<_> = open.bases().unwrap().into_iter().map(|b| b.path).collect();
         assert_eq!(bases, ["Books.base"]);
         assert!(open.save_base("../x", "x").is_err() && open.save_base(".hidden", "x").is_err());
