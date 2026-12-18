@@ -76,6 +76,14 @@ impl OpenVault {
         Ok(to)
     }
 
+    /// Search note contents; see `search::search`. Uses the notes as of the last listing.
+    pub fn search(&self, query: &str) -> Result<Vec<crate::search::Hit>, String> {
+        self.with(|s| {
+            let paths: Vec<String> = s.index.notes.keys().cloned().collect();
+            Ok(crate::search::search(s.store.as_ref(), &paths, query, 200))
+        })
+    }
+
     /// Notes that link to the note at `path`, by path. Uses the index as of the last listing.
     pub fn backlinks(&self, path: &str) -> Result<Vec<String>, String> {
         self.with(|s| {
@@ -163,6 +171,14 @@ pub fn read_note(state: State<OpenVault>, path: String) -> Result<String, String
 #[tauri::command]
 pub fn rename_note(state: State<OpenVault>, path: String, name: String) -> Result<String, String> {
     state.rename(&path, &name)
+}
+
+#[tauri::command]
+pub fn search_notes(
+    state: State<OpenVault>,
+    query: String,
+) -> Result<Vec<crate::search::Hit>, String> {
+    state.search(&query)
 }
 
 #[tauri::command]
