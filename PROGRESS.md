@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (step 5 wrapped up; reminders wait on owner)
+- Last updated: 2026-12-18 (build step 6, chunk 1)
 
 ## Where things stand
 
@@ -259,7 +259,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Step 5 built on Windows: Today and daily notes (created on the first keystroke), Journal (feed, Write today, Yesterday / Tomorrow, quick-add, On this day), Tasks view with ticking.
 - Reminders paused: they need the OS scheduler (so they fire while FoxNotes is closed), toasts only show from an installed build, and the way a task carries its due date and reminder time is an open question. Listed under "Waiting on owner". Week strip and mood chips wait for design time.
 
+## Done 2026-12-18, build step 6, chunk 1
+
+- Themes: `src/theme.ts` holds all four DESIGN.md looks (Nature Fox and Space Fox, dark and light). The chosen look is kept per device in the WebView's local storage and applied before the first paint (no flash); `color-scheme` follows it. 1 test checks every look has the same tokens.
+- Settings view (`src/settings/`, loaded on first use, 0.5 KB): a Settings button in the sidebar head; Look lists the four themes with swatches and switches at once.
+- Tried in the browser pane with a mocked back end: switching to Space Fox light changes `--bg` and is saved.
+- Checks: Biome, tsc, Vitest (19), `vite build` (first JS 21.0 KB). No Rust change.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -295,7 +303,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Built on Windows apart from reminders, which wait on the owner (see "Waiting on owner"). Next: step 6.
-6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Next: Settings screen (theme switch between Nature Fox and Space Fox, dark and light), saved with the store plugin.
+6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunk 1 (Settings with the theme switch) is done. Next: the first-launch tutorial (5 hands-on steps: link, @, properties, undo, find; skippable, replay from Settings).
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD
