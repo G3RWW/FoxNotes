@@ -9,13 +9,33 @@ export function Journal(props: {
   read: (path: string) => Promise<string>;
   onOpen: (path: string) => void;
   onToday: () => void;
+  /** Add a line to today's entry; resolves once the note list is fresh. */
+  onAdd: (line: string) => Promise<void>;
 }) {
   const entries = () => dailyEntries(props.notes).slice(0, 30);
   const [texts, setTexts] = createSignal<string[]>([]);
-  // Read once when the Journal opens; reopening it shows new entries.
-  onSettled(() => {
+  const [failed, setFailed] = createSignal("");
+  // Read when the Journal opens and after each quick-add.
+  const load = () =>
     Promise.all(entries().map((e) => props.read(e.path).catch(() => ""))).then(setTexts);
+  onSettled(() => {
+    load();
   });
+
+  async function add(input: HTMLInputElement) {
+    const text = input.value.trim();
+    if (!text) return;
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    setFailed("");
+    try {
+      await props.onAdd(`- ${time} ${text}`);
+      input.value = "";
+      await load();
+    } catch (e) {
+      setFailed(String(e));
+    }
+  }
   const heading = new Intl.DateTimeFormat(undefined, {
     weekday: "long",
     day: "numeric",
@@ -40,6 +60,29 @@ export function Journal(props: {
             </button>
           )}
         </For>
+      </Show>
+      <form
+        class="journal-add"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add(e.currentTarget.elements.namedItem("line") as HTMLInputElement);
+        }}
+      >
+        <input
+          name="line"
+          class="journal-add-input"
+          aria-label="Add a line to today"
+          placeholder="Add to today…"
+          autocomplete="off"
+        />
+        <button type="submit" class="bar-button accent">
+          Add
+        </button>
+      </form>
+      <Show when={failed()}>
+        <p role="alert" class="error">
+          {failed()}
+        </p>
       </Show>
     </section>
   );
