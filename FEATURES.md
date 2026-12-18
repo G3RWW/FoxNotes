@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (link index built on Windows)
+- Last updated: 2026-12-18 (search, links and backlinks built on Windows)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -38,7 +38,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Feature | Status |
 | --- | --- |
 | Open a vault folder, read and write `.md` directly | Built (Windows: picker, note list, read/write commands, file watcher); Android waits on SAF |
-| Wikilinks, embeds, frontmatter, tags kept intact | Designed |
+| Wikilinks, embeds, frontmatter, tags kept intact | Built for links (Windows: indexed, Ctrl+click follows); tags not indexed yet |
 | Launch animation, onboarding / vault picker | Designed |
 | First-launch tutorial: hands-on 5-step tour (link, @, properties, undo, find), skippable, replay from Settings | Designed (Windows, Android phone, web) |
 | Vault switcher, vault missing, folder access lost and regrant | Designed |
@@ -53,7 +53,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | --- | --- |
 | Quick switcher (Ctrl P) | Built (Windows: fuzzy names, folder hint, keyboard only) |
 | Command palette (Ctrl Shift P) | Designed |
-| Full-text search and empty state | Designed |
+| Full-text search and empty state | Built (Windows: Ctrl Shift F, all words per line, opens the note; no jump to line yet) |
 | Tags view | Designed |
 | Bookmarks: notes, headings, saved searches (Ctrl D) | Designed (Windows, Android phone) |
 | Graph view: local depth, whole vault, filters, zoom | Designed (Windows, Android phone) |
@@ -78,7 +78,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Drag a note onto text to link | Designed |
 | Link preview on hover | Designed |
 | Link to a missing note (create it) | Designed |
-| Backlinks | Data built (Rust link index, backlinks command); panel Designed |
+| Backlinks | Built (Windows: count under the note, hover lists them); full panel Designed |
 | Outgoing links and unlinked mentions | Designed (Windows, Android phone) |
 | Rename and update links | Rename Built (Windows, the file only); updating links Designed |
 
