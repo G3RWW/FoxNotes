@@ -315,3 +315,19 @@ button {
 .bar-button.accent {
   color: var(--accent);
 }
+
+.sidebar-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px 8px;
+}
+
+.sidebar-tabs [aria-pressed="true"] {
+  color: var(--text);
+}
+
+.tag-empty {
+  padding: 8px 12px;
+  text-transform: none;
+}

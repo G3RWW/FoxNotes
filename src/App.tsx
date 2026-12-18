@@ -8,12 +8,14 @@ import {
   deleteNote,
   lastVault,
   listNotes,
+  listTags,
   type NoteEntry,
   onNotesChanged,
   openVault,
   pickVaultFolder,
   readNote,
   renameNote,
+  taggedNotes,
   writeNote,
 } from "./vault";
 
@@ -25,6 +27,39 @@ export function App() {
   const [error, setError] = createSignal("");
   const [linkedFrom, setLinkedFrom] = createSignal<string[]>([]);
   const [notice, setNotice] = createSignal("");
+  // Sidebar shows tags instead of notes while this holds the tag list.
+  const [tagList, setTagList] = createSignal<[string, number][] | null>(null);
+  // The note list shows only these paths while a tag is picked.
+  const [tagFilter, setTagFilter] = createSignal<{ tag: string; paths: string[] } | null>(null);
+  const shownNotes = () => {
+    const f = tagFilter();
+    return (notes() ?? []).filter((n) => !f || f.paths.includes(n.path));
+  };
+
+  async function refreshTags() {
+    if (tagList()) setTagList(await listTags());
+    const f = tagFilter();
+    if (f) setTagFilter({ tag: f.tag, paths: await taggedNotes(f.tag) });
+  }
+
+  async function pickTag(tag: string) {
+    setError("");
+    try {
+      setTagFilter({ tag, paths: await taggedNotes(tag) });
+      setTagList(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showTags(on: boolean) {
+    setError("");
+    try {
+      setTagList(on ? await listTags() : null);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
   const [deleted, setDeleted] = createSignal<{ path: string; text: string } | null>(null);
   const [vaultName, setVaultName] = createSignal("");
   const [saveState, setSaveState] = createSignal<"saved" | "edited" | "saving">("saved");
@@ -63,6 +98,7 @@ export function App() {
     setVaultName(folder.split(/[\\/]/).filter(Boolean).pop() ?? folder);
     stopWatching ??= await onNotesChanged(async (paths) => {
       setNotes(await listNotes());
+      await refreshTags().catch(() => {});
       const path = current();
       if (path) setLinkedFrom(await backlinks(path).catch(() => []));
       if (path && paths.includes(path)) await reloadOpenNote(path);
@@ -264,8 +300,59 @@ export function App() {
           aria-label="Notes"
           style={{ flex: 1, "min-height": 0, display: "flex", "flex-direction": "column" }}
         >
-          <ul class="note-list">
-            <For each={notes() ?? []}>
+          <Show when={notes()}>
+            <div class="meta sidebar-tabs">
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={tagList() ? "false" : "true"}
+                onClick={() => showTags(false)}
+              >
+                Notes
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={tagList() ? "true" : "false"}
+                onClick={() => showTags(true)}
+              >
+                Tags
+              </button>
+              <Show when={!tagList() && tagFilter()}>
+                {(f) => (
+                  <button
+                    type="button"
+                    class="bar-button accent"
+                    aria-label={`Show all notes, not only #${f().tag}`}
+                    onClick={() => setTagFilter(null)}
+                  >
+                    #{f().tag} ×
+                  </button>
+                )}
+              </Show>
+            </div>
+          </Show>
+          <Show when={tagList()}>
+            {(tags) => (
+              <ul class="note-list">
+                <For each={tags()}>
+                  {([tag, count]) => (
+                    <li>
+                      <button type="button" class="note-link" onClick={() => pickTag(tag)}>
+                        <span style={{ flex: 1 }}>#{tag}</span>
+                        <span class="meta">{count}</span>
+                      </button>
+                    </li>
+                  )}
+                </For>
+                <Show when={!tags().length}>
+                  <li class="meta tag-empty">No tags yet. Type #tag in a note.</li>
+                </Show>
+              </ul>
+            )}
+          </Show>
+          <ul class="note-list" hidden={!!tagList()}>
+            <For each={shownNotes()}>
               {(note) => (
                 <li>
                   <button

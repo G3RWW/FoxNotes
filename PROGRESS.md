@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 4, chunk 8)
+- Last updated: 2026-12-18 (build step 4, chunk 9)
 
 ## Where things stand
 
@@ -199,7 +199,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Budget kept: 1,000 notes first 202 ms, cached 2.1 ms.
 - Checks: `cargo test` (18), clippy, rustfmt, Biome, tsc, Vitest (14). No screen yet.
 
+## Done 2026-12-18, build step 4, chunk 9
+
+- Tags view: a Notes / Tags switch at the top of the sidebar. Tags lists every tag with its note count; picking one filters the note list (nested tags included) and shows a `#tag ×` chip that clears it. Both refresh on `notes-changed`.
+- Tried in the browser pane with a mocked back end: tag list, filter, clear.
+- Checks: Biome, tsc, Vitest (14), `vite build` (first JS 19.0 KB). No Rust change.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -223,7 +230,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
-4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Tags are indexed. Next: the tag view screen, then the rename sheet and Undo. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
+4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Tags are indexed and shown in the sidebar. Next: the rename "Update N links?" sheet and Undo, then step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
