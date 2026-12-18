@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 4, chunk 9)
+- Last updated: 2026-12-18 (build step 4, chunk 10)
 
 ## Where things stand
 
@@ -205,7 +205,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried in the browser pane with a mocked back end: tag list, filter, clear.
 - Checks: Biome, tsc, Vitest (14), `vite build` (first JS 19.0 KB). No Rust change.
 
+## Done 2026-12-18, build step 4, chunk 10
+
+- Rename sheet and Undo: before a rename that changes links, "Update N links in M notes?" lists each note and its link count (`rename_preview`); Rename (focused) or Cancel / Esc. After any rename the top bar shows "Renamed…" with Undo until another note opens; `undo_rename` moves the file back first (refused if the old name is taken), then restores every rewritten note's old text. Command test covers preview, rename and undo.
+- Tried in the browser pane with a mocked back end: sheet, rename, Undo.
+- Checks: `cargo test` (18), clippy, rustfmt, Biome, tsc, Vitest (14), `vite build` (first JS 19.6 KB).
+- Step 4 is done apart from Markdown-link rewriting (comes with the link-format setting).
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -230,7 +238,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
-4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Tags are indexed and shown in the sidebar. Next: the rename "Update N links?" sheet and Undo, then step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
+4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.

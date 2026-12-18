@@ -19,6 +19,8 @@ const LAST_VAULT: &str = "lastVault";
 pub struct Renamed {
     pub path: String,
     pub links_updated: usize,
+    /// Each rewritten note's path before the rename and its text before, for Undo.
+    pub originals: Vec<(String, String)>,
 }
 
 struct Session {
@@ -79,8 +81,8 @@ impl OpenVault {
 
     /// Rename a note to `name` in its folder, first pointing every link to it at the new name
     /// (links first, file last, as Obsidian does).
-    /// shortcut: two notes with the same name in different folders share their links; the
-    /// "Update N links?" sheet and an Undo over every touched file come next.
+    /// shortcut: two notes with the same name in different folders share their links; resolve
+    /// by folder when folders get their own screen.
     pub fn rename(&self, from: &str, name: &str) -> Result<Renamed, String> {
         let to = crate::vault::renamed_path(from, name)?;
         self.with(|s| {
@@ -94,20 +96,60 @@ impl OpenVault {
             if !from.eq_ignore_ascii_case(&to) && s.store.stat(&to).is_ok() {
                 return Err(format!("{to} already exists"));
             }
-            let mut links_updated = 0;
+            let (mut links_updated, mut originals) = (0, Vec::new());
             for path in s.index.backlinks(&old) {
-                let (text, n) =
-                    crate::links::rewrite(&s.store.read_note(&path)?, &old, name.trim());
+                let before = s.store.read_note(&path)?;
+                let (text, n) = crate::links::rewrite(&before, &old, name.trim());
                 if n > 0 {
                     s.store.write_note(&path, &text)?;
                     links_updated += n;
+                    originals.push((path, before));
                 }
             }
             s.store.rename_note(from, &to)?;
             Ok(Renamed {
                 path: to.clone(),
                 links_updated,
+                originals,
             })
+        })
+    }
+
+    /// The notes whose links a rename of `from` would change, with how many links in each.
+    pub fn rename_preview(&self, from: &str) -> Result<Vec<(String, usize)>, String> {
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            let old = s
+                .index
+                .notes
+                .get(from)
+                .map(|n| n.name.clone())
+                .ok_or(format!("{from} no longer exists"))?;
+            let mut out = Vec::new();
+            for path in s.index.backlinks(&old) {
+                let n = crate::links::rewrite(&s.store.read_note(&path)?, &old, &old).1;
+                if n > 0 {
+                    out.push((path, n));
+                }
+            }
+            Ok(out)
+        })
+    }
+
+    /// Undo a rename: move the note at `path` back to `from` (refused if `from` is taken),
+    /// then write back every rewritten note's old text.
+    pub fn undo_rename(
+        &self,
+        path: &str,
+        from: &str,
+        originals: &[(String, String)],
+    ) -> Result<(), String> {
+        self.with(|s| {
+            s.store.rename_note(path, from)?;
+            for (p, text) in originals {
+                s.store.write_note(p, text)?;
+            }
+            Ok(())
         })
     }
 
@@ -234,6 +276,24 @@ pub fn tagged_notes(state: State<OpenVault>, tag: String) -> Result<Vec<String>,
 }
 
 #[tauri::command]
+pub fn rename_preview(
+    state: State<OpenVault>,
+    path: String,
+) -> Result<Vec<(String, usize)>, String> {
+    state.rename_preview(&path)
+}
+
+#[tauri::command]
+pub fn undo_rename(
+    state: State<OpenVault>,
+    path: String,
+    from: String,
+    originals: Vec<(String, String)>,
+) -> Result<(), String> {
+    state.undo_rename(&path, &from, &originals)
+}
+
+#[tauri::command]
 pub fn rename_note(state: State<OpenVault>, path: String, name: String) -> Result<Renamed, String> {
     state.rename(&path, &name)
 }
@@ -288,6 +348,10 @@ mod tests {
             "[[b]] [[B|x]] ![[b#h]]",
             "nothing touched"
         );
+        assert_eq!(
+            open.rename_preview("b.md").unwrap(),
+            [("a.md".to_owned(), 3), ("b.md".to_owned(), 1)]
+        );
         let done = open.rename("b.md", "Bee").unwrap();
         assert_eq!((done.path.as_str(), done.links_updated), ("Bee.md", 4));
         assert_eq!(
@@ -299,6 +363,17 @@ mod tests {
             "self [[Bee]]"
         );
         assert_eq!(fs::read_to_string(vault.join("c.md")).unwrap(), "[[bb]]");
+        open.undo_rename(&done.path, "b.md", &done.originals)
+            .unwrap();
+        assert!(!vault.join("Bee.md").exists());
+        assert_eq!(
+            fs::read_to_string(vault.join("b.md")).unwrap(),
+            "self [[b]]"
+        );
+        assert_eq!(
+            fs::read_to_string(vault.join("a.md")).unwrap(),
+            "[[b]] [[B|x]] ![[b#h]]"
+        );
         let _ = fs::remove_dir_all(&base);
     }
 
