@@ -1,7 +1,14 @@
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { Cover } from "../table/Cover";
 import type { NoteEntry } from "../vault";
-import { type Canvas, type CanvasNode, newId, parseCanvas, toCanvasText } from "./canvas";
+import {
+  type Canvas,
+  type CanvasNode,
+  newId,
+  parseCanvas,
+  pictureName,
+  toCanvasText,
+} from "./canvas";
 
 const IMAGE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
 const STEP = 10;
@@ -13,6 +20,7 @@ export function Moodboard(props: {
   read: (path: string) => Promise<string>;
   write: (path: string, text: string) => Promise<void>;
   readImage: (path: string) => Promise<ArrayBuffer>;
+  savePicture: (name: string, kind: string, bytes: ArrayBuffer) => Promise<string>;
 }) {
   const [boards, setBoards] = createSignal<NoteEntry[]>([]);
   const [path, setPath] = createSignal("");
@@ -83,6 +91,46 @@ export function Moodboard(props: {
     setText("");
     setBoard({ ...b });
     save();
+  };
+
+  // Save each picture into the vault, then add it as a file card under the others, at most 300 wide.
+  const addPictures = async (files: Iterable<File>) => {
+    const b = board();
+    if (!b) return;
+    for (const file of files) {
+      const parts = pictureName(file.name);
+      if (!parts) {
+        setStatus(`${file.name}: only PNG, JPEG, GIF and WebP pictures`);
+        continue;
+      }
+      try {
+        const bytes = await file.arrayBuffer();
+        const bitmap = await createImageBitmap(new Blob([bytes]));
+        const scale = Math.min(1, 300 / bitmap.width);
+        const [width, height] = [
+          Math.round(bitmap.width * scale),
+          Math.round(bitmap.height * scale),
+        ];
+        bitmap.close();
+        const saved = await savePicture(parts, bytes);
+        const y = Math.max(0, ...b.nodes.map((n) => n.y + n.height)) + 20;
+        b.nodes.push({ id: newId(), type: "file", file: saved, x: 0, y, width, height });
+        setBoard({ ...b });
+        await save();
+      } catch (e) {
+        fail(`${file.name}: ${e}`);
+      }
+    }
+  };
+  // A name already taken gets " 2", " 3"… (Rust never overwrites, so the first free one wins).
+  const savePicture = async ([base, kind]: [string, string], bytes: ArrayBuffer) => {
+    for (let i = 1; ; i++) {
+      try {
+        return await props.savePicture(i === 1 ? base : `${base} ${i}`, kind, bytes);
+      } catch (e) {
+        if (i >= 20 || !String(e).includes("already exists")) throw e;
+      }
+    }
   };
 
   // Board coordinates can be negative; shift so the top-left card sits at the surface's corner.
@@ -185,13 +233,36 @@ export function Moodboard(props: {
             </button>
           </form>
         </Show>
+        <Show when={board()}>
+          <label class="bar-button">
+            Add pictures
+            <input
+              type="file"
+              class="visually-hidden"
+              accept=".png,.jpg,.jpeg,.gif,.webp"
+              multiple
+              onChange={(e) => {
+                addPictures([...(e.currentTarget.files ?? [])]);
+                e.currentTarget.value = "";
+              }}
+            />
+          </label>
+        </Show>
         <span class="meta" role="status">
           {status()}
         </span>
       </div>
       <Show when={board()} fallback={<p class="meta">Pick a board or create one.</p>}>
         {(b) => (
-          <div class="moodboard-surface">
+          <section
+            class="moodboard-surface"
+            aria-label="Board. Drop pictures here."
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              addPictures([...(e.dataTransfer?.files ?? [])]);
+            }}
+          >
             <For each={b().nodes}>
               {(n) => (
                 <button
@@ -214,7 +285,7 @@ export function Moodboard(props: {
                 </button>
               )}
             </For>
-          </div>
+          </section>
         )}
       </Show>
     </section>
