@@ -310,6 +310,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/switcher/Search.tsx`](../../src/switcher/Search.tsx), the `changed` function.
 
+## Step 4, chunk 6: delete with undo
+
+**What was built:** a Delete button above the note. It deletes straight away, and the bar then offers Undo.
+
+**Files:**
+
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): `delete_note`.
+- [`src/App.tsx`](../../src/App.tsx): `remove` and `undoDelete`.
+
+**The one new idea:** *undo instead of "are you sure?".* A question before every delete trains you to click Yes without reading. Deleting at once and offering Undo is faster and safer. Here Rust hands back the deleted text, and Undo simply writes it again.
+
+**Look at this file:** [`src/App.tsx`](../../src/App.tsx), the `undoDelete` function: it refuses if a new note took the same name meanwhile.
+
 ## Next
 
 Back to the [course start](README.md).

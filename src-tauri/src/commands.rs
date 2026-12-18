@@ -76,6 +76,11 @@ impl OpenVault {
         Ok(to)
     }
 
+    /// Delete a note and return its text (for Undo).
+    pub fn delete(&self, path: &str) -> Result<String, String> {
+        self.with(|s| s.store.delete_note(path))
+    }
+
     /// Search note contents; see `search::search`. Uses the notes as of the last listing.
     pub fn search(&self, query: &str) -> Result<Vec<crate::search::Hit>, String> {
         self.with(|s| {
@@ -166,6 +171,11 @@ pub fn list_notes(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
 #[tauri::command]
 pub fn read_note(state: State<OpenVault>, path: String) -> Result<String, String> {
     state.read(&path)
+}
+
+#[tauri::command]
+pub fn delete_note(state: State<OpenVault>, path: String) -> Result<String, String> {
+    state.delete(&path)
 }
 
 #[tauri::command]
