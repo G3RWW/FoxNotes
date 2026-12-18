@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 5, chunk 2)
+- Last updated: 2026-12-18 (build step 5, chunk 3)
 
 ## Where things stand
 
@@ -225,7 +225,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried in the browser pane with a mocked back end: feed order, preview, Write today opens without creating a file.
 - Checks: `cargo test` (19), clippy, rustfmt, Biome, tsc, Vitest (16), `vite build` (first JS 19.9 KB).
 
+## Done 2026-12-18, build step 5, chunk 3
+
+- Yesterday / Tomorrow: on any daily note the top bar shows ‹ Yesterday and Tomorrow ›; a missing day opens empty and is created on the first keystroke. `shiftDay` and `dayName` in `src/journal/entries.ts` (test covers month and year edges). Today uses the same `openDay`.
+- Checks: Biome, tsc, Vitest (17), `vite build` (first JS 20.2 KB). No Rust change. Not tried in the browser pane.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -254,7 +260,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
-5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Next: Yesterday / Tomorrow pills on a daily note, then the quick-add line and On this day.
+5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Next: the quick-add line in the Journal (`- HH:MM text` appended to today), then On this day.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
 8. **Heavier features**, each lazy-loaded:
