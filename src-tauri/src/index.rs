@@ -106,6 +106,31 @@ impl NoteIndex {
         all
     }
 
+    /// Links between notes that exist, as (from path, to path) pairs, for the graph view. A link
+    /// target matches a note by path without `.md` or by name, ignoring case; self-links and
+    /// links to missing notes are left out.
+    pub fn graph(&self) -> Vec<(String, String)> {
+        let mut by_key = std::collections::HashMap::new();
+        for (path, n) in &self.notes {
+            by_key.entry(n.name.to_lowercase()).or_insert(path);
+            by_key.insert(path.trim_end_matches(".md").to_lowercase(), path);
+        }
+        let mut edges: Vec<(String, String)> = self
+            .notes
+            .iter()
+            .flat_map(|(from, n)| {
+                let by_key = &by_key;
+                n.links.iter().filter_map(move |t| {
+                    let to = by_key.get(&t.to_lowercase())?;
+                    (*to != from).then(|| (from.clone(), (*to).clone()))
+                })
+            })
+            .collect();
+        edges.sort();
+        edges.dedup();
+        edges
+    }
+
     /// Every note's properties, by path, for table views.
     pub fn properties(&self) -> Vec<(String, BTreeMap<String, String>)> {
         self.notes
