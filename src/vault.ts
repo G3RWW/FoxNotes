@@ -28,8 +28,13 @@ export const deleteNote = (path: string) => call<string>("delete_note", { path }
 /** Every tag with its note count, as [tag, count] pairs. */
 export const listTags = () => call<[string, number][]>("list_tags");
 export const taggedNotes = (tag: string) => call<string[]>("tagged_notes", { tag });
+export type Renamed = { path: string; linksUpdated: number; originals: [string, string][] };
 export const renameNote = (path: string, name: string) =>
-  call<{ path: string; linksUpdated: number }>("rename_note", { path, name });
+  call<Renamed>("rename_note", { path, name });
+/** Notes whose links a rename would change, as [path, link count] pairs. */
+export const renamePreview = (path: string) => call<[string, number][]>("rename_preview", { path });
+export const undoRename = (path: string, from: string, originals: [string, string][]) =>
+  call<void>("undo_rename", { path, from, originals });
 export const writeNote = (path: string, content: string) =>
   call<void>("write_note", { path, content });
 

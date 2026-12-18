@@ -13,9 +13,12 @@ import {
   onNotesChanged,
   openVault,
   pickVaultFolder,
+  type Renamed,
   readNote,
   renameNote,
+  renamePreview,
   taggedNotes,
+  undoRename,
   writeNote,
 } from "./vault";
 
@@ -27,6 +30,13 @@ export function App() {
   const [error, setError] = createSignal("");
   const [linkedFrom, setLinkedFrom] = createSignal<string[]>([]);
   const [notice, setNotice] = createSignal("");
+  // The last rename, for Undo; cleared when another note opens.
+  const [lastRename, setLastRename] = createSignal<(Renamed & { from: string }) | null>(null);
+  // "Update N links?" sheet: the pending rename and the notes it would change.
+  const [sheet, setSheet] = createSignal<{
+    input: HTMLInputElement;
+    preview: [string, number][];
+  } | null>(null);
   // Sidebar shows tags instead of notes while this holds the tag list.
   const [tagList, setTagList] = createSignal<[string, number][] | null>(null);
   // The note list shows only these paths while a tag is picked.
@@ -141,6 +151,7 @@ export function App() {
   async function openNote(path: string) {
     setError("");
     setNotice("");
+    setLastRename(null);
     try {
       await autosave?.flush();
       const [text, { createEditor }, { createAutosave }] = await Promise.all([
@@ -197,13 +208,57 @@ export function App() {
     setError("");
     try {
       await autosave?.flush();
+      const preview = await renamePreview(path);
+      if (preview.length) setSheet({ input, preview });
+      else await doRename(input);
+    } catch (e) {
+      input.value = noteName(path);
+      setError(String(e));
+    }
+  }
+
+  async function doRename(input: HTMLInputElement) {
+    const path = current();
+    if (!path) return;
+    setSheet(null);
+    setError("");
+    try {
       const done = await renameNote(path, input.value);
       setNotes(await listNotes());
       await openNote(done.path);
       const n = done.linksUpdated;
-      if (n) setNotice(`Renamed, ${n} ${n === 1 ? "link" : "links"} updated`);
+      setNotice(n ? `Renamed, ${n} ${n === 1 ? "link" : "links"} updated` : "Renamed");
+      setLastRename({ ...done, from: path });
     } catch (e) {
       input.value = noteName(path);
+      setError(String(e));
+    }
+  }
+
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const linksTitle = (p: [string, number][]) =>
+    `Update ${plural(
+      p.reduce((n, [, c]) => n + c, 0),
+      "link",
+    )} in ${plural(p.length, "note")}?`;
+
+  function cancelRename() {
+    const s = sheet();
+    const path = current();
+    if (s && path) s.input.value = noteName(path);
+    setSheet(null);
+  }
+
+  async function undoLastRename() {
+    const r = lastRename();
+    if (!r) return;
+    setError("");
+    try {
+      await autosave?.flush();
+      await undoRename(r.path, r.from, r.originals);
+      setNotes(await listNotes());
+      await openNote(r.from);
+    } catch (e) {
       setError(String(e));
     }
   }
@@ -388,6 +443,11 @@ export function App() {
           <span style={{ flex: 1 }} />
           <Show when={current()}>
             <span role="status">{notice() || saveState()}</span>
+            <Show when={lastRename()}>
+              <button type="button" class="bar-button accent" onClick={undoLastRename}>
+                Undo
+              </button>
+            </Show>
             <button type="button" class="bar-button" onClick={remove}>
               Delete
             </button>
@@ -452,6 +512,54 @@ export function App() {
           </div>
         </Show>
       </main>
+      <Show when={sheet()}>
+        {(s) => (
+          <div class="scrim">
+            <button
+              type="button"
+              class="scrim-close"
+              aria-label="Cancel rename"
+              tabindex={-1}
+              onClick={cancelRename}
+            />
+            <div
+              class="popup sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="rename-sheet-title"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") cancelRename();
+              }}
+            >
+              <h2 id="rename-sheet-title" class="sheet-title">
+                {linksTitle(s().preview)}{" "}
+              </h2>
+              <ul class="sheet-list">
+                <For each={s().preview}>
+                  {([path, count]) => (
+                    <li>
+                      {path.replace(/\.md$/i, "")} <span class="meta">· {count}</span>
+                    </li>
+                  )}
+                </For>
+              </ul>
+              <div class="sheet-actions">
+                <button type="button" class="bar-button" onClick={cancelRename}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  class="primary-button"
+                  ref={(b) => queueMicrotask(() => b.focus())}
+                  onClick={() => doRename(s().input)}
+                >
+                  Rename
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </Show>
       <Show when={search()}>
         {(Finder) => {
           const Component = Finder();
