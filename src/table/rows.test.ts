@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columns, fromBase, type Row, sortRows, toBase } from "./rows";
+import { columns, fromBase, groupRows, type Row, sortRows, toBase } from "./rows";
 
 const rows: Row[] = [
   { path: "b.md", props: { status: "draft", pages: "10" } },
@@ -35,5 +35,14 @@ describe("table rows", () => {
     const obsidian =
       'filters:\n  and:\n    - file.hasTag("book")\nviews:\n  - type: table\n    name: All\n    order:\n      - file.name\n      - note.status\n  - type: cards\n    order:\n      - other\n';
     expect(fromBase(obsidian)).toEqual({ cols: ["status"], sort: { key: "", ascending: true } });
+  });
+
+  it("groups rows into board columns, no value last", () => {
+    const groups = groupRows(rows, "status").map(([v, r]) => [v, r.map((x) => x.path)]);
+    expect(groups).toEqual([
+      ["done", ["a.md"]],
+      ["draft", ["b.md"]],
+      ["", ["c.md"]],
+    ]);
   });
 });
