@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 6, chunk 3)
+- Last updated: 2026-12-18 (build step 7, chunk 1)
 
 ## Where things stand
 
@@ -278,7 +278,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Auto-finding vaults waits: it would read Obsidian's own vault list, which belongs with the open question on reading Obsidian settings.
 - Checks: Biome, tsc, Vitest (19), `vite build` (first JS 21.1 KB).
 
+## Done 2026-12-18, build step 7, chunk 1
+
+- `src-tauri/src/props.rs`: top-level frontmatter properties per note (`key: value`, quotes dropped; `[a, b]` and `- a` lists joined with ", "), kept as display text. Nested maps and multi-line strings are skipped (`shortcut:` comment). 1 test.
+- Index: each note keeps its properties (cache VERSION 5, so old caches rebuild once). `note_properties` command (refreshes first), `noteProperties()` in `vault.ts`.
+- Checks: `cargo test` (22), clippy, rustfmt, Biome, tsc, Vitest (19). Budget test not rerun.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -318,7 +325,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunks 1 (Today) and 2 (Journal feed) are done. Yesterday / Tomorrow done. Journal: feed, Write today, Yesterday / Tomorrow, quick-add and On this day are done; week strip and mood wait. Built on Windows apart from reminders, which wait on the owner (see "Waiting on owner"). Next: step 6.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
-7. **Views**: `.base` table, then board (kanban), gallery and calendar.
+7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunk 1 (properties indexed) is done. Next: a Table view in the sidebar listing notes with their properties as columns, sortable by clicking a header; then saving it as a `.base` file.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD
    - moodboard

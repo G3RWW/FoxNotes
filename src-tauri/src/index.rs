@@ -4,6 +4,7 @@
 //! only when they differ (TECH.md performance budget).
 
 use crate::links;
+use crate::props;
 use crate::storage::VaultStorage;
 use crate::tags;
 use crate::tasks::{self, Task};
@@ -12,7 +13,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Bumped when the cached fields change, so an old cache rebuilds instead of showing no links.
-const VERSION: u32 = 4;
+const VERSION: u32 = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IndexedNote {
@@ -27,6 +28,8 @@ pub struct IndexedNote {
     pub tags: Vec<String>,
     /// Open checklist items (see `tasks::open_tasks`).
     pub tasks: Vec<Task>,
+    /// Top-level frontmatter properties as display text (see `props::properties`).
+    pub properties: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,6 +82,7 @@ impl NoteIndex {
                     links: links::targets(&text),
                     tags: tags::tags(&text),
                     tasks: tasks::open_tasks(&text),
+                    properties: props::properties(&text),
                 },
             );
         }
@@ -100,6 +104,14 @@ impl NoteIndex {
         // `None` sorts first, so key on (no date, date) to put dated tasks first.
         all.sort_by(|a, b| (a.1.due.is_none(), &a.1.due).cmp(&(b.1.due.is_none(), &b.1.due)));
         all
+    }
+
+    /// Every note's properties, by path, for table views.
+    pub fn properties(&self) -> Vec<(String, BTreeMap<String, String>)> {
+        self.notes
+            .iter()
+            .map(|(p, n)| (p.clone(), n.properties.clone()))
+            .collect()
     }
 
     pub fn tags(&self) -> BTreeMap<String, usize> {

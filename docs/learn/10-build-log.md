@@ -501,6 +501,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/App.tsx`](../../src/App.tsx), search for `welcome`.
 
+## Step 7, chunk 1: reading properties
+
+**What was built:** FoxNotes now reads the properties at the top of each note (the block between `---` lines, like `status: draft`). Nothing shows yet; the table view will use them next.
+
+**Files:**
+
+- [`src-tauri/src/props.rs`](../../src-tauri/src/props.rs): the reader and its test.
+
+**The one new idea:** *do the simple 90% first.* Real YAML has many forms. This reader handles the common ones and says in a `shortcut:` comment what it skips and when to upgrade.
+
+**Look at this file:** [`src-tauri/src/props.rs`](../../src-tauri/src/props.rs).
+
 ## Next
 
 Back to the [course start](README.md).
