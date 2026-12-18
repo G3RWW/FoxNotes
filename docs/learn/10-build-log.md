@@ -374,6 +374,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the test `rename_updates_links_then_the_file`.
 
+## Step 5, chunk 1: today's note
+
+**What was built:** a Today button. It opens the note named after today's date, like `2026-12-18.md`, and makes it if it is not there yet.
+
+**Files:**
+
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `daily`.
+- [`src/App.tsx`](../../src/App.tsx): `openToday`.
+
+**The one new idea:** *check the input at the border.* The date arrives from the screen as text. Rust checks it is exactly `YYYY-MM-DD` before using it as a file name, so a bad value can never reach another folder.
+
+**Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), the test `daily_note_is_created_once_and_kept`.
+
 ## Next
 
 Back to the [course start](README.md).

@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 4, chunk 10)
+- Last updated: 2026-12-18 (build step 5, chunk 1)
 
 ## Where things stand
 
@@ -212,7 +212,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Checks: `cargo test` (18), clippy, rustfmt, Biome, tsc, Vitest (14), `vite build` (first JS 19.6 KB).
 - Step 4 is done apart from Markdown-link rewriting (comes with the link-format setting).
 
+## Done 2026-12-18, build step 5, chunk 1
+
+- Daily note: `OpenVault::daily(date)` and the `daily_note` command open `YYYY-MM-DD.md` at the vault root, creating it empty if missing and never overwriting (test covers both and bad dates). The date comes from the front end's local clock. A Today button sits next to Notes / Tags.
+- Uses Obsidian's defaults (root folder, `YYYY-MM-DD`, no template) until the open question on reading `.obsidian/daily-notes.json` is decided (`shortcut:` comment).
+- Checks: `cargo test` (19), clippy, rustfmt, Biome, tsc, Vitest (14), `vite build` (first JS 19.7 KB). Not tried in the browser pane or the app.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -239,7 +246,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
-5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
+5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android). Chunk 1 (Today button opens or creates the daily note) is done. Next: the Journal feed of daily notes (newest first) with yesterday / tomorrow.
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.
 8. **Heavier features**, each lazy-loaded:
