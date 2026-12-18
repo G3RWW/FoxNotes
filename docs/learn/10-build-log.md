@@ -323,6 +323,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/App.tsx`](../../src/App.tsx), the `undoDelete` function: it refuses if a new note took the same name meanwhile.
 
+## Step 4, chunk 7: rename keeps links working
+
+**What was built:** rename a note and every `[[link]]` to it in other notes changes too, so nothing breaks.
+
+**Files:**
+
+- [`src-tauri/src/links.rs`](../../src-tauri/src/links.rs): `rewrite` changes just the target and keeps `|shown words` and `#heading`.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `OpenVault::rename`.
+
+**The one new idea:** *order matters when several files change.* FoxNotes checks the new name is free first, then fixes the links, and renames the file last. If anything fails halfway, the old note is still there under its old name.
+
+**Look at this file:** [`src-tauri/src/links.rs`](../../src-tauri/src/links.rs), the test `rewrite_keeps_alias_heading_folder_and_embeds`.
+
 ## Next
 
 Back to the [course start](README.md).

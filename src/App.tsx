@@ -24,6 +24,7 @@ export function App() {
   const [current, setCurrent] = createSignal<string | null>(null);
   const [error, setError] = createSignal("");
   const [linkedFrom, setLinkedFrom] = createSignal<string[]>([]);
+  const [notice, setNotice] = createSignal("");
   const [deleted, setDeleted] = createSignal<{ path: string; text: string } | null>(null);
   const [vaultName, setVaultName] = createSignal("");
   const [saveState, setSaveState] = createSignal<"saved" | "edited" | "saving">("saved");
@@ -103,6 +104,7 @@ export function App() {
 
   async function openNote(path: string) {
     setError("");
+    setNotice("");
     try {
       await autosave?.flush();
       const [text, { createEditor }, { createAutosave }] = await Promise.all([
@@ -159,9 +161,11 @@ export function App() {
     setError("");
     try {
       await autosave?.flush();
-      const newPath = await renameNote(path, input.value);
+      const done = await renameNote(path, input.value);
       setNotes(await listNotes());
-      await openNote(newPath);
+      await openNote(done.path);
+      const n = done.linksUpdated;
+      if (n) setNotice(`Renamed, ${n} ${n === 1 ? "link" : "links"} updated`);
     } catch (e) {
       input.value = noteName(path);
       setError(String(e));
@@ -296,7 +300,7 @@ export function App() {
           <span>{current() ?? ""}</span>
           <span style={{ flex: 1 }} />
           <Show when={current()}>
-            <span role="status">{saveState()}</span>
+            <span role="status">{notice() || saveState()}</span>
             <button type="button" class="bar-button" onClick={remove}>
               Delete
             </button>
