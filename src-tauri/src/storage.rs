@@ -19,6 +19,8 @@ pub trait VaultStorage: Send + Sync {
     fn write_note(&self, path: &str, content: &str) -> Result<(), String>;
     fn stat(&self, path: &str) -> Result<NoteStat, String>;
     fn rename_note(&self, from: &str, to: &str) -> Result<(), String>;
+    /// Delete a note, returning its text for Undo.
+    fn delete_note(&self, path: &str) -> Result<String, String>;
 }
 
 /// A vault on the local file system (Windows, and desktop in general).
@@ -51,6 +53,10 @@ impl VaultStorage for FsVault {
 
     fn rename_note(&self, from: &str, to: &str) -> Result<(), String> {
         vault::rename_note(&self.root, from, to)
+    }
+
+    fn delete_note(&self, path: &str) -> Result<String, String> {
+        vault::delete_note(&self.root, path)
     }
 
     fn stat(&self, path: &str) -> Result<NoteStat, String> {

@@ -170,6 +170,14 @@ pub fn rename_note(vault: &Path, from: &str, to: &str) -> Result<(), String> {
     fs::rename(&src, &dst).map_err(|e| e.to_string())
 }
 
+/// Delete a note and return its text, so the caller can offer Undo by writing it back.
+/// shortcut: removes the file outright, no system recycle bin; file recovery snapshots cover it later.
+pub fn delete_note(vault: &Path, path: &str) -> Result<String, String> {
+    let text = read_note(vault, path)?;
+    fs::remove_file(resolve(vault, path)?).map_err(|e| e.to_string())?;
+    Ok(text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -227,6 +235,19 @@ mod tests {
         assert!(write_note(&v, ".obsidian/app.md", "x").is_err());
         assert!(!v.join(".obsidian/app.md").exists());
         let _ = fs::remove_dir_all(&v);
+    }
+
+    #[test]
+    fn delete_returns_the_text_and_removes_the_file() {
+        let dir = std::env::temp_dir().join(format!("foxnotes-test-{}-delete", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        write_note(&dir, "a.md", "keep me").unwrap();
+        assert_eq!(delete_note(&dir, "a.md").unwrap(), "keep me");
+        assert!(!dir.join("a.md").exists());
+        assert!(delete_note(&dir, "a.md").is_err(), "already gone");
+        assert!(delete_note(&dir, ".obsidian/app.md").is_err());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

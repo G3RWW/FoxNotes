@@ -298,3 +298,20 @@ button {
   gap: 0;
   padding: 8px 12px;
 }
+
+.bar-button {
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+.bar-button:hover {
+  color: var(--text);
+}
+
+.bar-button.accent {
+  color: var(--accent);
+}

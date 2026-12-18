@@ -24,6 +24,7 @@ export const searchNotes = (query: string) => call<SearchHit[]>("search_notes", 
 export const backlinks = (path: string) => call<string[]>("backlinks", { path });
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
+export const deleteNote = (path: string) => call<string>("delete_note", { path });
 export const renameNote = (path: string, name: string) =>
   call<string>("rename_note", { path, name });
 export const writeNote = (path: string, content: string) =>

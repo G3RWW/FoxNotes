@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (search, links and backlinks built on Windows)
+- Last updated: 2026-12-18 (delete with undo built on Windows)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -87,7 +87,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Feature | Status |
 | --- | --- |
 | Move to folder, note actions (long-press) | Designed |
-| Delete with undo | Designed |
+| Delete with undo | Built (Windows: Delete in the top bar, Undo until the next delete; no recycle bin yet) |
 | Conflict review when a note changed in Obsidian / on disk | Designed |
 | File recovery: snapshot every 5 min, kept 7 days, diff, restore (undoable), stored outside the vault | Designed (Windows, Android phone) |
 
