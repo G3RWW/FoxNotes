@@ -93,3 +93,15 @@ export function fromBase(text: string): View {
   if (view.sort.key === "file.name") view.sort.key = "";
   return view;
 }
+
+/** Board columns: rows grouped by one property's value, in sorted order; "" (no value) last. */
+export function groupRows(rows: Row[], key: string): [string, Row[]][] {
+  const groups = new Map<string, Row[]>();
+  for (const r of rows) {
+    const value = r.props[key] ?? "";
+    groups.set(value, [...(groups.get(value) ?? []), r]);
+  }
+  return [...groups].sort(([a], [b]) =>
+    !a || !b ? (a ? -1 : b ? 1 : 0) : a.localeCompare(b, undefined, { numeric: true }),
+  );
+}
