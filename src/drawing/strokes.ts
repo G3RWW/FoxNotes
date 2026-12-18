@@ -48,3 +48,18 @@ export function drawingName(d: Date): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `Drawing ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
 }
+
+/**
+ * Ink colours. These are drawing content saved into the PNG, not interface colours, so they are
+ * fixed values that look the same in every theme and in Obsidian. "" means the theme's text colour.
+ */
+export const INKS: [name: string, color: string][] = [
+  ["Theme", ""],
+  ["Black", "#111111"],
+  ["White", "#FFFFFF"],
+  ["Orange", "#F28C3A"],
+  ["Purple", "#7C5CFF"],
+  ["Red", "#E5484D"],
+  ["Blue", "#3E8BFF"],
+  ["Green", "#30A46C"],
+];

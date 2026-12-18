@@ -638,6 +638,18 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), `save_png`.
 
+## Step 8, chunk 3: ink colours
+
+**What was built:** colour dots on the Draw screen: the theme's own colour plus black, white and five more.
+
+**Files:**
+
+- [`src/drawing/strokes.ts`](../../src/drawing/strokes.ts): `INKS`.
+
+**The one new idea:** *interface colours and content colours are different.* Buttons follow the theme, so they use colour names like `--accent`. Ink is part of your picture, so it is a fixed colour that looks the same everywhere.
+
+**Look at this file:** [`src/drawing/strokes.ts`](../../src/drawing/strokes.ts), `INKS`.
+
 ## Next
 
 Back to the [course start](README.md).
