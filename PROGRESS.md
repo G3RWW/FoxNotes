@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 4, chunk 6)
+- Last updated: 2026-12-18 (build step 4, chunk 7)
 
 ## Where things stand
 
@@ -187,7 +187,14 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Fixed PROGRESS: step 4 still has tags and rename with link updates (the last entry wrongly said step 4 was done).
 - Checks: `cargo test` (15), clippy, rustfmt, Biome, tsc, Vitest (14), `vite build` (first JS 18.5 KB).
 
+## Done 2026-12-18, build step 4, chunk 7
+
+- Rename updates links: `links::rewrite` points `[[Old]]`, `[[Old|words]]`, `![[Old#Part]]` and `[[Folder/Old]]` at the new name (2 tests). `OpenVault::rename` refreshes the index, refuses an existing target before touching anything, rewrites linking notes, then renames the file, and returns `{ path, linksUpdated }`. The top bar shows "Renamed, N links updated".
+- Not yet (`shortcut:` comments): the "Update N links?" sheet, Undo over every touched file, Markdown links `[x](Old.md)`, and same-named notes in different folders share links.
+- Checks: `cargo test` (17), clippy, rustfmt, Biome, tsc, Vitest (14), `vite build` (first JS 18.5 KB). Not tried by hand.
+
 ## Next launch: build plan, in order
+
 
 
 
@@ -209,7 +216,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - `created` / `updated` dates written automatically.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
-4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Next: rename updates links in other notes, then tags. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
+4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Next: tags (index `#tags`, then the tag view), then the rename sheet and Undo. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
 5. **Daily notes and Journal**, then Today, tasks and reminders (inexact alarms on Android).
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar.

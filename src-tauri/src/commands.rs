@@ -13,6 +13,14 @@ use tauri_plugin_store::StoreExt;
 const SETTINGS: &str = "settings.json";
 const LAST_VAULT: &str = "lastVault";
 
+/// What a rename did: the note's new path and how many links in other notes now point to it.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Renamed {
+    pub path: String,
+    pub links_updated: usize,
+}
+
 struct Session {
     store: Box<dyn VaultStorage>,
     index: NoteIndex,
@@ -69,11 +77,38 @@ impl OpenVault {
         self.with(|s| s.store.write_note(path, content))
     }
 
-    /// Rename a note to `name` in its folder and return its new path.
-    pub fn rename(&self, from: &str, name: &str) -> Result<String, String> {
+    /// Rename a note to `name` in its folder, first pointing every link to it at the new name
+    /// (links first, file last, as Obsidian does).
+    /// shortcut: two notes with the same name in different folders share their links; the
+    /// "Update N links?" sheet and an Undo over every touched file come next.
+    pub fn rename(&self, from: &str, name: &str) -> Result<Renamed, String> {
         let to = crate::vault::renamed_path(from, name)?;
-        self.with(|s| s.store.rename_note(from, &to))?;
-        Ok(to)
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            let old = s
+                .index
+                .notes
+                .get(from)
+                .map(|n| n.name.clone())
+                .ok_or(format!("{from} no longer exists"))?;
+            if !from.eq_ignore_ascii_case(&to) && s.store.stat(&to).is_ok() {
+                return Err(format!("{to} already exists"));
+            }
+            let mut links_updated = 0;
+            for path in s.index.backlinks(&old) {
+                let (text, n) =
+                    crate::links::rewrite(&s.store.read_note(&path)?, &old, name.trim());
+                if n > 0 {
+                    s.store.write_note(&path, &text)?;
+                    links_updated += n;
+                }
+            }
+            s.store.rename_note(from, &to)?;
+            Ok(Renamed {
+                path: to.clone(),
+                links_updated,
+            })
+        })
     }
 
     /// Delete a note and return its text (for Undo).
@@ -179,7 +214,7 @@ pub fn delete_note(state: State<OpenVault>, path: String) -> Result<String, Stri
 }
 
 #[tauri::command]
-pub fn rename_note(state: State<OpenVault>, path: String, name: String) -> Result<String, String> {
+pub fn rename_note(state: State<OpenVault>, path: String, name: String) -> Result<Renamed, String> {
     state.rename(&path, &name)
 }
 
@@ -210,6 +245,42 @@ pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Res
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn rename_updates_links_then_the_file() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-rename-links", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        fs::write(vault.join("a.md"), "[[b]] [[B|x]] ![[b#h]]").unwrap();
+        fs::write(vault.join("b.md"), "self [[b]]").unwrap();
+        fs::write(vault.join("c.md"), "[[bb]]").unwrap();
+        fs::write(vault.join("d.md"), "taken").unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+        assert!(
+            open.rename("b.md", "d").is_err(),
+            "never replaces another note"
+        );
+        assert_eq!(
+            fs::read_to_string(vault.join("a.md")).unwrap(),
+            "[[b]] [[B|x]] ![[b#h]]",
+            "nothing touched"
+        );
+        let done = open.rename("b.md", "Bee").unwrap();
+        assert_eq!((done.path.as_str(), done.links_updated), ("Bee.md", 4));
+        assert_eq!(
+            fs::read_to_string(vault.join("a.md")).unwrap(),
+            "[[Bee]] [[Bee|x]] ![[Bee#h]]"
+        );
+        assert_eq!(
+            fs::read_to_string(vault.join("Bee.md")).unwrap(),
+            "self [[Bee]]"
+        );
+        assert_eq!(fs::read_to_string(vault.join("c.md")).unwrap(), "[[bb]]");
+        let _ = fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn open_list_read_write() {
