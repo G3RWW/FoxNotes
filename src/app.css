@@ -354,3 +354,37 @@ button {
   align-items: center;
   gap: 12px;
 }
+
+.journal-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.journal-title {
+  flex: 1;
+  margin: 0;
+}
+
+.journal-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.journal-preview {
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.journal-entry:hover .journal-preview {
+  color: var(--text);
+}

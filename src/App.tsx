@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { Autosave } from "./editor/autosave";
+import type { Journal } from "./journal/Journal";
 import type { Search } from "./switcher/Search";
 import type { Switcher } from "./switcher/Switcher";
 import {
@@ -31,6 +32,8 @@ export function App() {
   const [error, setError] = createSignal("");
   const [linkedFrom, setLinkedFrom] = createSignal<string[]>([]);
   const [notice, setNotice] = createSignal("");
+  // The Journal feed, loaded on first use; shown in place of the editor while set.
+  const [journalView, setJournalView] = createSignal<typeof Journal | null>(null);
   // The last rename, for Undo; cleared when another note opens.
   const [lastRename, setLastRename] = createSignal<(Renamed & { from: string }) | null>(null);
   // "Update N links?" sheet: the pending rename and the notes it would change.
@@ -149,14 +152,16 @@ export function App() {
     else setError(`No note called "${target}" yet.`);
   }
 
-  async function openNote(path: string) {
+  // `fresh`: the note has no file yet (a new daily note); the first save creates it.
+  async function openNote(path: string, fresh = false) {
+    setJournalView(null);
     setError("");
     setNotice("");
     setLastRename(null);
     try {
       await autosave?.flush();
       const [text, { createEditor }, { createAutosave }] = await Promise.all([
-        readNote(path),
+        fresh ? "" : readNote(path),
         import("./editor/editor"),
         import("./editor/autosave"),
       ]);
@@ -309,8 +314,22 @@ export function App() {
       const path = await dailyNote(
         `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`,
       );
-      setNotes(await listNotes());
-      await openNote(path);
+      await openNote(path, !notes()?.some((n) => n.path === path));
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showJournal() {
+    setError("");
+    try {
+      if (autosave && !(await autosave.flush())) return;
+      const { Journal } = await import("./journal/Journal");
+      editor?.destroy();
+      editor = undefined;
+      autosave = undefined;
+      setCurrent(null);
+      setJournalView(() => Journal);
     } catch (e) {
       setError(String(e));
     }
@@ -396,6 +415,14 @@ export function App() {
                 onClick={openToday}
               >
                 Today
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={journalView() ? "true" : "false"}
+                onClick={showJournal}
+              >
+                Journal
               </button>
               <Show when={!tagList() && tagFilter()}>
                 {(f) => (
@@ -488,7 +515,20 @@ export function App() {
           </Show>
         </div>
         <div class="editor-scroll">
-          <article class="article">
+          <Show when={journalView()}>
+            {(View) => {
+              const Component = View();
+              return (
+                <Component
+                  notes={notes() ?? []}
+                  read={readNote}
+                  onOpen={(path) => openNote(path)}
+                  onToday={openToday}
+                />
+              );
+            }}
+          </Show>
+          <article class="article" hidden={!!journalView()}>
             <Show when={error()}>
               <p role="alert" class="error">
                 {error()}
