@@ -665,3 +665,48 @@ button {
 .gallery-cover-empty {
   background: var(--surface-2);
 }
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.calendar-head h2 {
+  min-width: 160px;
+  margin: 0;
+  text-align: center;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(90px, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 72px;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.calendar-other {
+  opacity: 0.5;
+}
+
+.calendar-today {
+  outline: 1px solid var(--accent);
+}
+
+.calendar-note {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
