@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod index;
 pub mod links;
+pub mod props;
 pub mod search;
 pub mod storage;
 pub mod tags;
@@ -32,6 +33,7 @@ pub fn run() {
             commands::list_tags,
             commands::tagged_notes,
             commands::open_tasks,
+            commands::note_properties,
             commands::complete_task,
             commands::delete_note,
             commands::write_note,
