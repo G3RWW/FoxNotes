@@ -940,6 +940,21 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/import.rs`](../../src-tauri/src/import.rs), `place` and `rename_new`.
 
+## Step 8, chunk 25: one bad file must not stop the rest
+
+**What was fixed:** if a single note couldn't be read, FoxNotes showed no notes at all. A note can be unreadable because it was saved in an old text encoding, or because another program has it locked. Now that note stays in the list, and everything else works.
+
+**Files:**
+
+- [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs): marks a note it couldn't read and tries again next time.
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): skips a folder it can't read, and explains the encoding error.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): a rename reads all linking notes before it writes any.
+- [`src-tauri/src/import.rs`](../../src-tauri/src/import.rs): no longer refuses such a file.
+
+**The one new idea:** *one bad item shouldn't fail the whole list.* In Rust, `?` means "if this fails, stop and pass the error up". That is right for saving one file, but inside a loop over a thousand notes it throws away the other 999. There, handle the error for that one note and carry on. Where a half-done job would be worse, as in a rename, do all the reading first and only then write.
+
+**Look at this file:** [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs), `refresh`.
+
 ## Next
 
 Back to the [course start](README.md).

@@ -60,7 +60,12 @@ fn list_files(vault: &Path, ext: &str) -> Result<Vec<NoteEntry>, String> {
     let mut out = Vec::new();
     let mut dirs = vec![vault.to_path_buf()];
     while let Some(dir) = dirs.pop() {
-        let entries = fs::read_dir(&dir).map_err(|e| e.to_string())?;
+        let entries = match fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            // Only the vault itself must be readable; a subfolder that isn't is skipped.
+            Err(e) if dir == vault => return Err(e.to_string()),
+            Err(_) => continue,
+        };
         for entry in entries.filter_map(Result::ok) {
             let name = entry.file_name();
             if is_hidden(&name) {
@@ -107,7 +112,11 @@ pub fn list_folders(vault: &Path) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     let mut dirs = vec![(vault.to_path_buf(), String::new())];
     while let Some((dir, parent)) = dirs.pop() {
-        let entries = fs::read_dir(&dir).map_err(|e| e.to_string())?;
+        let entries = match fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(e) if parent.is_empty() => return Err(e.to_string()),
+            Err(_) => continue,
+        };
         for entry in entries.filter_map(Result::ok) {
             if is_hidden(&entry.file_name()) || !entry.file_type().is_ok_and(|k| k.is_dir()) {
                 continue;
@@ -202,7 +211,16 @@ pub fn read_image(vault: &Path, path: &str) -> Result<Vec<u8>, String> {
 }
 
 pub fn read_note(vault: &Path, path: &str) -> Result<String, String> {
-    fs::read_to_string(resolve(vault, path)?).map_err(|e| e.to_string())
+    fs::read_to_string(resolve(vault, path)?).map_err(|e| match e.kind() {
+        std::io::ErrorKind::InvalidData => not_utf8(path),
+        _ => e.to_string(),
+    })
+}
+
+fn not_utf8(path: &str) -> String {
+    format!(
+        "{path} isn't saved as UTF-8 text, so FoxNotes can't read it. In Notepad, use Save as and pick the encoding UTF-8."
+    )
 }
 
 /// The vault-root folder called `name` in any letter case, created when missing. Returns its
@@ -232,9 +250,14 @@ pub fn find_or_make_folder(vault: &Path, name: &str) -> Result<(String, bool), S
 }
 
 /// Save a note without ever leaving a half-written file: write a hidden temp file next to it,
-/// flush it to disk, then rename it over the note.
+/// flush it to disk, then rename it over the note. A file that isn't UTF-8 is never replaced:
+/// another program can have saved it that way while the note was open here.
 pub fn write_note(vault: &Path, path: &str, content: &str) -> Result<(), String> {
-    write_file(resolve(vault, path)?, content.as_bytes())
+    let full = resolve(vault, path)?;
+    if fs::read_to_string(&full).is_err_and(|e| e.kind() == std::io::ErrorKind::InvalidData) {
+        return Err(not_utf8(path));
+    }
+    write_file(full, content.as_bytes())
 }
 
 /// Save a new drawing file (flattened PNG, layered PSD) or moodboard picture. Never overwrites.
@@ -314,6 +337,32 @@ pub fn delete_note(vault: &Path, path: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn a_subfolder_that_cannot_be_read_is_skipped() {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_BACKUP_SEMANTICS;
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-locked-dir", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("shut")).unwrap();
+        fs::write(base.join("a.md"), "one").unwrap();
+        fs::write(base.join("shut/b.md"), "two").unwrap();
+        let lock = fs::File::options()
+            .read(true)
+            .share_mode(0)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(base.join("shut"))
+            .unwrap();
+        assert!(fs::read_dir(base.join("shut")).is_err());
+        let notes: Vec<_> = list_notes(&base).unwrap();
+        assert_eq!(notes.iter().map(|n| &n.path).collect::<Vec<_>>(), ["a.md"]);
+        assert_eq!(list_folders(&base).unwrap(), ["shut"]);
+        drop(lock);
+        assert_eq!(list_notes(&base).unwrap().len(), 2);
+        let _ = fs::remove_dir_all(&base);
+    }
 
     fn temp_vault(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("foxnotes-test-{}-{tag}", std::process::id()));
