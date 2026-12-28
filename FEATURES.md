@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (import)
+- Last updated: 2026-12-28 (unreadable notes)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -39,6 +39,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | The web clipper is a bookmark and a `foxnotes://` link that only fills the capture window | Works in every browser, no extension to publish, and no website can write to the vault |
 | An export is complete or it fails: a file that can't be read stops it and no zip is left | People keep the zip as a backup |
 | An import never overwrites: a folder is copied into a new folder of its own, a text file into a new note in `inbox/`, and a failed import leaves nothing visible behind | Trying an import can't harm the notes already there, and it is easy to delete again |
+| A note that can't be read (not UTF-8, or locked) stays in the list and is never written over; a rename that would need to change it is refused | One bad file must not hide the other notes or lose its own content |
 
 ## Core
 
