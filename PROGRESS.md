@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 17)
+- Last updated: 2026-12-28 (build step 8, chunk 18)
 
 ## Where things stand
 
@@ -447,6 +447,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - `is_taken` in `vault.rs` asks the disk whether two names are the same file, so a rename never replaces another note.
 - Checks: cargo test (29), clippy, fmt, Biome. Not tried in the real app window.
 
+## Done 2026-12-28, build step 8, chunk 18
+
+- Quick capture: Ctrl Shift N or the sidebar's "Capture" button opens a small window (`src/capture/Capture.tsx`, lazy). Ctrl Enter adds the text to `inbox/YYYY-MM-DD capture.md`; Cancel or Esc keeps it as a draft until the app closes.
+- `capture_note` creates the `inbox` folder (or uses `Inbox`) and keeps what the note already holds, with its line endings. If that note is open, its typing is saved first and it is reloaded after.
+- The sidebar buttons now wrap onto a second line when they don't fit.
+- Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, and a browser test with a simulated vault (draft, failed save, double press, open capture note, Esc). Not tried in the real app window.
+
 ## Next launch: build plan, in order
 
 
@@ -510,10 +517,10 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Chunk 8 (PSD export) is done. Later: open a saved drawing again, lock / reorder / opacity / blend.
-   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Chunk 12 (colour swatches from pictures) is done. Chunk 13 (link cards to notes) is done. Chunk 14 (making, moving and naming groups) is done. Chunk 15 (renaming a note updates its board cards) is done. Chunk 16 (deleting cards, with Undo) is done. Chunk 17 (renames and backlinks ignore case in every alphabet) is done. Next: capture and share.
+   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Chunk 12 (colour swatches from pictures) is done. Chunk 13 (link cards to notes) is done. Chunk 14 (making, moving and naming groups) is done. Chunk 15 (renaming a note updates its board cards) is done. Chunk 16 (deleting cards, with Undo) is done. Chunk 17 (renames and backlinks ignore case in every alphabet) is done.
    - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
    - map (`maplibre-gl` + `pmtiles` installed): build it reading a local PMTiles file; the tile source question is in "Waiting on owner".
-   - capture and share
+   - capture and share. Chunk 18 (capture window) is done. Next: the system-wide Win+Alt+N shortcut and "Paste clipboard".
    - widgets
    - locked and encrypted notes
    - export and import

@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (rename ignores case in every alphabet)
+- Last updated: 2026-12-28 (quick capture)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -34,6 +34,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | The first-launch tutorial practises on an in-memory sample note that is never saved unless the owner taps "Keep this note" | Learning must not touch the vault |
 | Device calendar events are read-only and never copied into the vault; only a "Meeting note" the owner creates is saved | Keep the vault plain notes; no calendar sync to manage |
 | No separate proof tests for pen pressure, PSD output or `.base` files; each is checked when its feature is built | Owner's choice (2026-12-17): start building directly |
+| Quick captures go to one note per day, `inbox/YYYY-MM-DD capture.md` | Quick jottings don't litter the vault |
 
 ## Core
 
@@ -157,6 +158,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 
 | Feature | Status |
 | --- | --- |
+| Quick capture into the inbox | Built (Windows: Ctrl Shift N or the Capture button opens a small window; Ctrl Enter adds the text to today's `inbox/YYYY-MM-DD capture.md`); Android planned |
 | Voice note, with optional dictation into text | Designed (Android phone) |
 | Scan a document with the camera into a picture or PDF in the note | Designed (Android phone) |
 | Clipboard to note | Designed (Windows, Android phone) |
