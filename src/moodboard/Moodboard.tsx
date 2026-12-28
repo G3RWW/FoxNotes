@@ -2,11 +2,16 @@ import { createSignal, For, onSettled, Show } from "solid-js";
 import { Cover } from "../table/Cover";
 import type { NoteEntry } from "../vault";
 import {
+  bounds,
   type Canvas,
   type CanvasNode,
   newId,
   parseCanvas,
   pictureName,
+  resetRotation,
+  rotate,
+  rotation,
+  scale,
   toCanvasText,
 } from "./canvas";
 
@@ -14,7 +19,8 @@ const IMAGE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
 const STEP = 10;
 
 // Moodboards: `.canvas` files (JSON Canvas). Pick or create a board, drag cards (or move them with
-// the arrow keys), add text cards. Every change is saved to the file straight away.
+// the arrow keys), scale and rotate the selected card, add text cards. Every change is saved to the
+// file straight away.
 export function Moodboard(props: {
   list: () => Promise<NoteEntry[]>;
   read: (path: string) => Promise<string>;
@@ -30,6 +36,8 @@ export function Moodboard(props: {
   const [status, setStatus] = createSignal("");
   const [name, setName] = createSignal("");
   const [text, setText] = createSignal("");
+  const [selected, setSelected] = createSignal("");
+  const current = () => board()?.nodes.find((n) => n.id === selected());
 
   const fail = (e: unknown) => setStatus(String(e));
   const refresh = () => props.list().then(setBoards).catch(fail);
@@ -41,6 +49,7 @@ export function Moodboard(props: {
     setStatus("");
     try {
       setBoard(parseCanvas(await props.read(p)));
+      if (p !== path()) setSelected("");
       setPath(p);
     } catch (e) {
       fail(e);
@@ -136,7 +145,7 @@ export function Moodboard(props: {
   // Board coordinates can be negative; shift so the top-left card sits at the surface's corner.
   const origin = () => {
     tick();
-    const nodes = board()?.nodes ?? [];
+    const nodes = (board()?.nodes ?? []).map(bounds);
     return {
       x: Math.min(0, ...nodes.map((n) => n.x)) - 20,
       y: Math.min(0, ...nodes.map((n) => n.y)) - 20,
@@ -145,11 +154,32 @@ export function Moodboard(props: {
   const place = (n: CanvasNode) => {
     tick();
     const o = origin();
-    return `translate(${n.x - o.x}px, ${n.y - o.y}px)`;
+    return `translate(${n.x - o.x}px, ${n.y - o.y}px) rotate(${rotation(n)}deg)`;
+  };
+  const size = (side: number) => {
+    tick();
+    return `${side}px`;
+  };
+  const angle = () => {
+    tick();
+    const n = current();
+    return n ? rotation(n) : 0;
+  };
+  const canRotate = () => !!current() && current()?.type !== "group";
+  const change = (n: CanvasNode, edit: (n: CanvasNode) => void) => {
+    edit(n);
+    setTick(tick() + 1);
+    save();
+  };
+
+  const changeSelected = (edit: (n: CanvasNode) => void) => {
+    const n = current();
+    if (n) change(n, edit);
   };
 
   let drag: { node: CanvasNode; x: number; y: number; moved: boolean } | null = null;
   const down = (n: CanvasNode, e: PointerEvent) => {
+    setSelected(n.id);
     drag = { node: n, x: e.clientX, y: e.clientY, moved: false };
     try {
       (e.currentTarget as Element).setPointerCapture(e.pointerId);
@@ -169,6 +199,14 @@ export function Moodboard(props: {
     drag = null;
   };
   const key = (n: CanvasNode, e: KeyboardEvent) => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const factor = { "-": 1 / 1.1, "+": 1.1, "=": 1.1 }[e.key];
+    const turn = n.type === "group" ? undefined : { "[": -15, "]": 15 }[e.key];
+    if (factor || turn) {
+      e.preventDefault();
+      change(n, (c) => (factor ? scale(c, factor) : rotate(c, turn ?? 0)));
+      return;
+    }
     const d = {
       ArrowLeft: [-STEP, 0],
       ArrowRight: [STEP, 0],
@@ -248,6 +286,49 @@ export function Moodboard(props: {
             />
           </label>
         </Show>
+        {/* Always there while a board is open, so selecting a card never shifts the board. */}
+        <Show when={board()}>
+          <button
+            type="button"
+            class="bar-button"
+            disabled={!current()}
+            onClick={() => changeSelected((c) => scale(c, 1 / 1.1))}
+          >
+            Smaller
+          </button>
+          <button
+            type="button"
+            class="bar-button"
+            disabled={!current()}
+            onClick={() => changeSelected((c) => scale(c, 1.1))}
+          >
+            Larger
+          </button>
+          <button
+            type="button"
+            class="bar-button"
+            disabled={!canRotate()}
+            onClick={() => changeSelected((c) => rotate(c, -15))}
+          >
+            Rotate −15°
+          </button>
+          <button
+            type="button"
+            class="bar-button"
+            disabled={!canRotate()}
+            onClick={() => changeSelected((c) => rotate(c, 15))}
+          >
+            Rotate +15°
+          </button>
+          <button
+            type="button"
+            class="bar-button"
+            disabled={!canRotate() || angle() === 0}
+            onClick={() => changeSelected(resetRotation)}
+          >
+            Reset rotation
+          </button>
+        </Show>
         <span class="meta" role="status">
           {status()}
         </span>
@@ -268,8 +349,10 @@ export function Moodboard(props: {
                 <button
                   type="button"
                   class={{ "moodboard-card": true, "moodboard-group": n.type === "group" }}
-                  aria-label={`${n.type} card: ${label(n)}. Arrow keys move it.`}
-                  style={{ width: `${n.width}px`, height: `${n.height}px`, transform: place(n) }}
+                  aria-label={`${n.type} card: ${label(n)}. Arrow keys move it, minus and plus resize it${n.type === "group" ? "" : ", [ and ] rotate it"}.`}
+                  aria-pressed={selected() === n.id ? "true" : "false"}
+                  style={{ width: size(n.width), height: size(n.height), transform: place(n) }}
+                  onFocus={() => setSelected(n.id)}
                   onPointerDown={(e) => down(n, e)}
                   onPointerMove={move}
                   onPointerUp={up}
