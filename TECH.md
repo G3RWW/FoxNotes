@@ -85,7 +85,7 @@ Solid 2 is four weeks old, so pin exact versions.
 | Full-text index | Start with a simple in-memory index; consider `tantivy` 0.27 only for vaults far above 10k notes | – |
 | Encryption | `age` (passphrase / X25519), files `*.md.age` | 0.13 |
 | Windows APIs (Hello, calendar) | `windows` + `windows-core`, same version | 0.101 |
-| Screenshots: opening Windows' snipping tool, watching the clipboard (`snip.rs`) | `windows-sys`, Windows only | 0.101 |
+| Screenshots: opening Windows' snipping tool, watching the clipboard (`snip.rs`). Import: old text encodings, renaming without replacing (`import.rs`) | `windows-sys`, Windows only | 0.101 |
 | Clipboard pictures as PNG (`picture.rs`) | `png` | 0.18 |
 | Export as a zip (`export.rs`) | `zip`, desktop only, default features off, only `deflate-flate2-zlib-rs` | 9.10. Streams, writes files over 4 GB (zip64), and its deflate is pure Rust |
 | Notes as web pages in an export (`html.rs`) | `pulldown-cmark`, desktop only, default features off, only `html` | 0.13. Small, pure Rust, reads Obsidian's wikilinks, tables, tasks and footnotes, and hands over each piece so unsafe HTML and addresses can be stopped |
@@ -96,7 +96,7 @@ Solid 2 is four weeks old, so pin exact versions.
 
 | Plugin | Version | Windows | Android | Use |
 | --- | --- | --- | --- | --- |
-| dialog | 2.9 | ✓ | ✓ | Folder and file pickers. The save dialog for a zip opens from Rust, so the web view never supplies a path |
+| dialog | 2.9 | ✓ | ✓ | Folder and file pickers. The dialogs for export and import open from Rust, so the web view never supplies a path |
 | fs | 2.8 | ✓ | app folders only | Desktop vault I/O, with the `watch` feature |
 | store | 2.5 | ✓ | ✓ | FoxNotes' own settings |
 | window-state | 2.5 | ✓ | – | Window size and position |

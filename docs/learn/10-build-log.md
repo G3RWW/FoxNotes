@@ -925,6 +925,21 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/html.rs`](../../src-tauri/src/html.rs), `harmless_tag` and `place`.
 
+## Step 8, chunk 24: import a folder and text files
+
+**What was built:** the Export window is now "Export and import". You can copy a folder of notes into the vault, or turn `.txt` files into notes in your inbox. Your original files stay where they are.
+
+**Files:**
+
+- [`src-tauri/src/import.rs`](../../src-tauri/src/import.rs): copies the folder and turns text files into notes.
+- [`src-tauri/src/export.rs`](../../src-tauri/src/export.rs): the import uses its list of visible files, and only one export or import can run at a time.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `import_folder` and `import_texts` open the Windows dialogs.
+- [`src/export/Export.tsx`](../../src/export/Export.tsx): the "Import from" column.
+
+**The one new idea:** *don't check, then act.* "Is this name free? Then use it" has a gap: another program can take the name between the two steps, and its file would be lost. So the import asks Windows to do both at once: "give it this name, but only if nothing has it". If something does, it tries the next number.
+
+**Look at this file:** [`src-tauri/src/import.rs`](../../src-tauri/src/import.rs), `place` and `rename_new`.
+
 ## Next
 
 Back to the [course start](README.md).
