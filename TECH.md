@@ -88,6 +88,7 @@ Solid 2 is four weeks old, so pin exact versions.
 | Screenshots: opening Windows' snipping tool, watching the clipboard (`snip.rs`) | `windows-sys`, Windows only | 0.101 |
 | Clipboard pictures as PNG (`picture.rs`) | `png` | 0.18 |
 | Export as a zip (`export.rs`) | `zip`, desktop only, default features off, only `deflate-flate2-zlib-rs` | 9.10. Streams, writes files over 4 GB (zip64), and its deflate is pure Rust |
+| Notes as web pages in an export (`html.rs`) | `pulldown-cmark`, desktop only, default features off, only `html` | 0.13. Small, pure Rust, reads Obsidian's wikilinks, tables, tasks and footnotes, and hands over each piece so unsafe HTML and addresses can be stopped |
 | Local time of files in a zip | `time` with `local-offset`, desktop only | 0.3. Tauri already brings it in |
 | Key storage on Windows | `keyring` 4.x *(verify Windows backend features)* or DPAPI | – |
 

@@ -2,8 +2,8 @@ import { createSignal, For, flush, onSettled, Show } from "solid-js";
 import { exportZip, listFolders } from "../vault";
 import { savedText } from "./summary";
 
-// Export (Settings, "Your notes"): a zip of the vault or of one folder. Rust asks where to save
-// it and writes it. Loaded on first use.
+// Export (Settings, "Your notes"): a zip of the vault or of one folder, as Markdown or as web
+// pages. Rust asks where to save it and writes it. Loaded on first use.
 
 export function Export(props: {
   /** Save pending typing; an error stops the export. */
@@ -13,6 +13,7 @@ export function Export(props: {
   const [scope, setScope] = createSignal<"vault" | "folder">("vault");
   const [folders, setFolders] = createSignal<string[]>([]);
   const [folder, setFolder] = createSignal("");
+  const [format, setFormat] = createSignal<"markdown" | "html">("markdown");
   const [stage, setStage] = createSignal<"form" | "busy" | "done">("form");
   const [status, setStatus] = createSignal("");
   const [error, setError] = createSignal("");
@@ -58,7 +59,7 @@ export function Export(props: {
     let failed = "";
     try {
       await props.prepare();
-      const done = await exportZip(scope() === "folder" ? folder() : "");
+      const done = await exportZip(scope() === "folder" ? folder() : "", format());
       if (done) saved = savedText(done);
     } catch (e) {
       failed = `Couldn't export: ${e instanceof Error ? e.message : e}`;
@@ -127,15 +128,37 @@ export function Export(props: {
           </Show>
         </div>
       </fieldset>
-      <div class="export-part">
-        <h3 class="meta">Format</h3>
-        <div class="export-card">
-          Zip of Markdown
-          <small>
-            Notes, attachments and drawings, as in the vault. Obsidian's settings are left out.
-          </small>
+      <fieldset class="export-part" disabled={stage() !== "form"}>
+        <legend class="meta">Format</legend>
+        <div class="export-formats">
+          <label class="export-card">
+            <input
+              type="radio"
+              name="export-format"
+              checked={format() === "markdown"}
+              onChange={() => setFormat("markdown")}
+            />
+            <span>
+              Zip of Markdown
+              <small>
+                Notes, attachments and drawings, as in the vault. Obsidian's settings are left out.
+              </small>
+            </span>
+          </label>
+          <label class="export-card">
+            <input
+              type="radio"
+              name="export-format"
+              checked={format() === "html"}
+              onChange={() => setFormat("html")}
+            />
+            <span>
+              HTML
+              <small>One page per note, links kept. Unzip it and open index.html.</small>
+            </span>
+          </label>
         </div>
-      </div>
+      </fieldset>
       <Show when={error()}>
         <p role="alert" class="error">
           {error()}
