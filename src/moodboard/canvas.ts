@@ -100,6 +100,22 @@ export function bounds(n: CanvasNode) {
   return { x: n.x + (n.width - width) / 2, y: n.y + (n.height - height) / 2, width, height };
 }
 
+/** The nodes, other groups included, whose upright box lies fully within the group's rectangle. */
+export function inside(group: CanvasNode, nodes: CanvasNode[]): CanvasNode[] {
+  // A little slack: the box of a card turned a quarter is off by a rounding error.
+  const slack = 0.001;
+  return nodes.filter((n) => {
+    if (n === group) return false;
+    const b = bounds(n);
+    return (
+      b.x >= group.x - slack &&
+      b.y >= group.y - slack &&
+      b.x + b.width <= group.x + group.width + slack &&
+      b.y + b.height <= group.y + group.height + slack
+    );
+  });
+}
+
 /** A picture file's vault name and kind: plain ASCII (the name travels in a request header). */
 export function pictureName(file: string): [string, string] | null {
   const m = /^(.*)\.(png|jpe?g|gif|webp)$/i.exec(file);

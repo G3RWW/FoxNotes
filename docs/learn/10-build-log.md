@@ -777,6 +777,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/moodboard/notes.ts`](../../src/moodboard/notes.ts), `findNote`.
 
+## Step 8, chunk 14: group frames
+
+**What was built:** select a card on a board and press "Add group" to put a frame around it. Drag the frame and everything inside comes along. Type in "Group name" to rename it.
+
+**Files:**
+
+- [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts): `inside`, and its tests.
+- [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx): the button, the name box and moving a group.
+
+**The one new idea:** *a group does not keep a list of its cards.* The file saves only the frame's rectangle. When you start to drag it, the app checks which cards lie fully inside.
+
+**Look at this file:** [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts), `inside`.
+
 ## Next
 
 Back to the [course start](README.md).
