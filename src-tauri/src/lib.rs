@@ -6,6 +6,8 @@ pub mod commands;
 pub mod export;
 #[cfg(desktop)]
 mod html;
+#[cfg(desktop)]
+pub mod import;
 pub mod index;
 pub mod links;
 pub mod picture;
@@ -111,7 +113,7 @@ pub fn run() {
     let builder = builder
         .manage(commands::Watching::default())
         .manage(clip::PendingClip::default())
-        .manage(export::Exporting::default())
+        .manage(export::Transfer::default())
         .setup(|app| {
             use tauri::Manager;
             let registered = register_capture_shortcut(app);
@@ -162,6 +164,10 @@ pub fn run() {
             commands::list_folders,
             #[cfg(desktop)]
             commands::export_zip,
+            #[cfg(desktop)]
+            commands::import_folder,
+            #[cfg(desktop)]
+            commands::import_texts,
         ])
         .run(tauri::generate_context!())
         .expect("FoxNotes failed to start");

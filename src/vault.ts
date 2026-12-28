@@ -55,6 +55,11 @@ export type Exported = { name: string; files: number; size: number; links: numbe
  * when the user cancelled. */
 export const exportZip = (folder: string, format: "markdown" | "html") =>
   call<Exported | null>("export_zip", { folder, format });
+export type Imported = { folder: string; files: number; links: number };
+/** Ask for a folder and copy it into the vault as a new folder; null when the user cancelled. */
+export const importFolder = () => call<Imported | null>("import_folder");
+/** Ask for .txt files and save them as notes in the inbox; null when the user cancelled. */
+export const importTexts = () => call<Imported | null>("import_texts");
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });

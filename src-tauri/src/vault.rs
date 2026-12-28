@@ -208,6 +208,11 @@ pub fn read_note(vault: &Path, path: &str) -> Result<String, String> {
 /// The vault-root folder called `name` in any letter case, created when missing. Returns its
 /// name as it is on disk.
 pub fn ensure_folder(vault: &Path, name: &str) -> Result<String, String> {
+    find_or_make_folder(vault, name).map(|(found, _)| found)
+}
+
+/// `ensure_folder`, also telling whether this call created the folder.
+pub fn find_or_make_folder(vault: &Path, name: &str) -> Result<(String, bool), String> {
     if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':']) {
         return Err("invalid folder name".into());
     }
@@ -220,10 +225,10 @@ pub fn ensure_folder(vault: &Path, name: &str) -> Result<String, String> {
         .collect();
     // The exact name wins where the disk keeps both (Android).
     if let Some(found) = folders.iter().find(|n| *n == name).or(folders.first()) {
-        return Ok(found.clone());
+        return Ok((found.clone(), false));
     }
     fs::create_dir(vault.join(name)).map_err(|e| e.to_string())?;
-    Ok(name.to_string())
+    Ok((name.to_string(), true))
 }
 
 /// Save a note without ever leaving a half-written file: write a hidden temp file next to it,

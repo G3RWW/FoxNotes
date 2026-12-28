@@ -1,4 +1,4 @@
-import type { Exported } from "../vault";
+import type { Exported, Imported } from "../vault";
 
 /** A file size for people, counted in 1024s like Windows does: "512 B", "1.4 MB", "36 MB". */
 export function sizeText(bytes: number): string {
@@ -21,4 +21,10 @@ export function savedText(done: Exported): string {
   const parts = [`Saved ${done.name}`, count(done.files, "file"), sizeText(done.size)];
   if (done.links) parts.push(`${count(done.links, "link")} skipped`);
   return parts.join(" · ");
+}
+
+/** The line shown when an import is done. */
+export function importedText(done: Imported): string {
+  const text = `Imported ${count(done.files, "file")} into "${done.folder}"`;
+  return done.links ? `${text} · ${count(done.links, "link")} skipped` : text;
 }
