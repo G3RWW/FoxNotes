@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-18 (moodboard pictures)
+- Last updated: 2026-12-28 (moodboard scale and rotate)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -27,6 +27,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Moodboards saved as JSON Canvas (`.canvas`) | Obsidian's open format, opens in Obsidian |
 | Database views saved as Obsidian Bases (`.base`), built from note frontmatter | Views open in Obsidian; board, gallery and calendar are FoxNotes extras that Obsidian shows as a table |
 | Raster pictures are never converted to vector; rotation only changes how they're shown | Owner requirement |
+| A moodboard card's angle is saved as the extra key `foxnotes-rotation` in the `.canvas` file | JSON Canvas 1.0 has no rotation; Obsidian shows the card upright |
 | Copy Obsidian's ideas, never its code or look | Obsidian is proprietary |
 | Every note records `created` and `updated` in its frontmatter, written in the same save as the text; old notes are never bulk-edited without a preview and undo | Obsidian has no reliable created/edited dates; file times are reset by sync tools |
 | The first-launch tutorial practises on an in-memory sample note that is never saved unless the owner taps "Keep this note" | Learning must not touch the vault |
@@ -118,8 +119,8 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 
 | Feature | Status |
 | --- | --- |
-| Board with raster pictures, free move, scale, rotate | Pictures shown, free move (drag or arrow keys) Built (Windows); scale, rotate Designed |
-| Rotate controls (±15°, reset) | Designed (Windows, Android phone, Android tablet) |
+| Board with raster pictures, free move, scale, rotate | Pictures shown, free move (drag or arrow keys), scale and rotate Built (Windows) |
+| Rotate controls (±15°, reset) | Built (Windows); Designed (Android phone, Android tablet) |
 | Text cards, link cards to notes, group frames | Add text cards Built; all card types shown Built (Windows); linking and making groups Designed |
 | Colour swatches taken from the pictures | Designed (Windows, Android phone, Android tablet) |
 | Drop images onto the board (saved to the vault's attachments folder) | Built (Windows: drop or "Add pictures"; saved at the vault root until the `.obsidian` question is answered) |
@@ -221,7 +222,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 
 - How should a single task carry a due date? FoxNotes reads the Obsidian Tasks plugin form `📅 2026-12-20` today (so existing vaults work); choose whether FoxNotes also writes that form or something else.
 - May FoxNotes read (never write) `.obsidian/app.json` and `daily-notes.json` to follow the vault's link and daily-note settings automatically? CLAUDE.md forbids reading `.obsidian/` today, so until decided these are FoxNotes settings.
-- Moodboard picture rotation has no field in JSON Canvas 1.0; it would be a FoxNotes-only key. Check that Obsidian keeps unknown keys.
+- Check that Obsidian keeps the unknown `foxnotes-rotation` key when it saves a board.
 - Reading Windows calendar events needs package identity (sparse package); fallback is `.ics` import.
 - Android reminders must use inexact alarms (Play forbids exact alarms for notes apps), so they can fire a few minutes late.
 

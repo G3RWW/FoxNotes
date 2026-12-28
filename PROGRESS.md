@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-18 (build step 8, chunk 10)
+- Last updated: 2026-12-28 (build step 8, chunk 11)
 
 ## Where things stand
 
@@ -401,6 +401,12 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Tried in the browser pane: a dropped 600×200 PNG became "Sky 2.png" (the first name was taken) at 300×100; a dropped `.md` was refused.
 - Checks: `cargo test` (23), clippy, rustfmt, Biome, tsc, Vitest (39), `vite build`.
 
+## Done 2026-12-28, build step 8, chunk 11
+
+- Moodboard cards scale and rotate. The toolbar has Smaller, Larger, Rotate −15°, Rotate +15° and Reset rotation for the selected card; keys `-` `+` `=` resize and `[` `]` rotate. Group cards resize only. The angle is the `foxnotes-rotation` key; `scale`, `rotate` and `bounds` are in `canvas.ts` with tests.
+- Tried in the browser pane on an in-memory board: select, resize, rotate, reset, keys, and dragging another card while one is rotated. Not tried in the real app window.
+- Checks: Biome, tsc, Vitest (44), `vite build`.
+
 ## Next launch: build plan, in order
 
 
@@ -464,7 +470,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Chunk 8 (PSD export) is done. Later: open a saved drawing again, lock / reorder / opacity / blend.
-   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Next: scale and rotate (±15°, reset), then colour swatches.
+   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Next: colour swatches.
    - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
    - map (`maplibre-gl` + `pmtiles` installed): build it reading a local PMTiles file; the tile source question is in "Waiting on owner".
    - capture and share
@@ -478,6 +484,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 
 ## Waiting on owner
 
+- Moodboard rotation: open a board with a rotated card in Obsidian, move a card there, and check that `foxnotes-rotation` is still in the file.
 - Map view (step 8): where map tiles come from: a PMTiles file you download into the vault (works offline; the default the build will use), or an online tile service (and its terms)?
 - Reminders (step 5): decide how a task carries its due date and reminder time (FEATURES.md open question). Then they need the Windows scheduled-toast API (fires while FoxNotes is closed) and an installed build to test; Android uses inexact alarms.
 - Android: `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` are not set on this PC. The SDK folder exists under `%LOCALAPPDATA%\Android\Sdk`. Needed for the Android build and its licences.
