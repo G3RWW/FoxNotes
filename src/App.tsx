@@ -765,6 +765,8 @@ export function App() {
                   read={readNote}
                   write={writeNote}
                   readImage={readImage}
+                  notes={() => notes() ?? []}
+                  openNote={(path) => openNote(path)}
                 />
               );
             }}
