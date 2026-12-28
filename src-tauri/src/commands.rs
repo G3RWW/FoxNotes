@@ -13,13 +13,13 @@ use tauri_plugin_store::StoreExt;
 const SETTINGS: &str = "settings.json";
 const LAST_VAULT: &str = "lastVault";
 
-/// What a rename did: the note's new path and how many links in other notes now point to it.
+/// What a rename did: the note's new path and how many links and board cards now point to it.
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Renamed {
     pub path: String,
     pub links_updated: usize,
-    /// Each rewritten note's path before the rename and its text before, for Undo.
+    /// Each rewritten note's or board's path before the rename and its text before, for Undo.
     pub originals: Vec<(String, String)>,
 }
 
@@ -37,6 +37,15 @@ pub struct OpenVault(Mutex<Option<Session>>);
 #[cfg(desktop)]
 #[derive(Default)]
 pub struct Watching(Mutex<Option<crate::watcher::VaultWatcher>>);
+
+/// Every board's path and text; one that can't be read is skipped, so it never blocks a rename.
+fn boards(store: &dyn VaultStorage) -> Result<Vec<(String, String)>, String> {
+    Ok(store
+        .list_canvases()?
+        .into_iter()
+        .filter_map(|b| store.read_note(&b.path).ok().map(|text| (b.path, text)))
+        .collect())
+}
 
 impl OpenVault {
     /// Open the folder at `root` as the vault, using the index cached under `cache_dir`.
@@ -79,8 +88,8 @@ impl OpenVault {
         self.with(|s| s.store.write_note(path, content))
     }
 
-    /// Rename a note to `name` in its folder, first pointing every link to it at the new name
-    /// (links first, file last, as Obsidian does).
+    /// Rename a note to `name` in its folder, first pointing every link and board card to it at the
+    /// new name (links first, file last, as Obsidian does).
     /// shortcut: two notes with the same name in different folders share their links; resolve
     /// by folder when folders get their own screen.
     pub fn rename(&self, from: &str, name: &str) -> Result<Renamed, String> {
@@ -106,6 +115,14 @@ impl OpenVault {
                     originals.push((path, before));
                 }
             }
+            for (path, before) in boards(s.store.as_ref())? {
+                let (text, n) = crate::canvas::repoint(&before, from, &to);
+                if n > 0 {
+                    s.store.write_note(&path, &text)?;
+                    links_updated += n;
+                    originals.push((path, before));
+                }
+            }
             s.store.rename_note(from, &to)?;
             Ok(Renamed {
                 path: to.clone(),
@@ -115,7 +132,8 @@ impl OpenVault {
         })
     }
 
-    /// The notes whose links a rename of `from` would change, with how many links in each.
+    /// The notes, then boards, that a rename of `from` would change, with how many links or cards
+    /// in each.
     pub fn rename_preview(&self, from: &str) -> Result<Vec<(String, usize)>, String> {
         self.with(|s| {
             s.index.refresh(s.store.as_ref())?;
@@ -132,12 +150,18 @@ impl OpenVault {
                     out.push((path, n));
                 }
             }
+            for (path, text) in boards(s.store.as_ref())? {
+                let n = crate::canvas::repoint(&text, from, from).1;
+                if n > 0 {
+                    out.push((path, n));
+                }
+            }
             Ok(out)
         })
     }
 
     /// Undo a rename: move the note at `path` back to `from` (refused if `from` is taken),
-    /// then write back every rewritten note's old text.
+    /// then write back every rewritten note's and board's old text.
     pub fn undo_rename(
         &self,
         path: &str,
@@ -772,6 +796,89 @@ mod tests {
             fs::read_to_string(vault.join("a.md")).unwrap(),
             "[[b]] [[B|x]] ![[b#h]]"
         );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn rename_updates_board_cards_and_undo_restores_them() {
+        let base = std::env::temp_dir().join(format!(
+            "foxnotes-test-{}-rename-boards",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(vault.join("Work")).unwrap();
+        fs::write(vault.join("Work/Plan.md"), "plan").unwrap();
+        fs::write(vault.join("Plan.md"), "another plan").unwrap();
+        fs::write(vault.join("a.md"), "[[Plan]]").unwrap();
+        let board = concat!(
+            "{ \"nodes\":[\r\n\t{\"id\":\"1\",\"type\":\"file\",\"file\":\"Work/Plan.md\",\"x\":1.50},",
+            "{\"id\":\"2\",\"type\":\"file\",\"file\":\"work\\/plan.md\"},",
+            "{\"id\":\"3\",\"type\":\"file\",\"file\":\"Plan.md\"}], \"edges\":[] }\n"
+        );
+        let other = "{\"nodes\":[{\"type\":\"file\",\"file\":\"Plan.md\"}]}";
+        fs::write(vault.join("Work/Board.canvas"), board).unwrap();
+        fs::write(vault.join("Other.canvas"), other).unwrap();
+        fs::write(vault.join("Empty.canvas"), "").unwrap();
+        fs::write(vault.join("Broken.canvas"), "{\"nodes\":[").unwrap();
+        fs::write(vault.join("Binary.canvas"), [0xff, 0xfe, 0x00]).unwrap();
+        let read = |p: &str| fs::read_to_string(vault.join(p)).unwrap();
+        let untouched = || {
+            assert_eq!(read("Other.canvas"), other);
+            assert_eq!(read("Empty.canvas"), "");
+            assert_eq!(read("Broken.canvas"), "{\"nodes\":[");
+            assert_eq!(
+                fs::read(vault.join("Binary.canvas")).unwrap(),
+                [0xff, 0xfe, 0x00]
+            );
+        };
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+
+        let preview = open.rename_preview("Work/Plan.md").unwrap();
+        assert_eq!(
+            preview,
+            [("a.md".to_owned(), 1), ("Work/Board.canvas".to_owned(), 2)]
+        );
+        assert_eq!(read("Work/Board.canvas"), board, "a preview writes nothing");
+
+        let done = open.rename("Work/Plan.md", "Žemėlapis").unwrap();
+        assert_eq!(done.path, "Work/Žemėlapis.md");
+        assert_eq!(
+            done.links_updated,
+            preview.iter().map(|(_, n)| n).sum::<usize>()
+        );
+        assert!(
+            done.originals
+                .iter()
+                .map(|(p, _)| p)
+                .eq(preview.iter().map(|(p, _)| p)),
+            "the preview lists exactly the files the rename changes"
+        );
+        assert_eq!(
+            read("Work/Board.canvas"),
+            board
+                .replace("Work/Plan.md", "Work/Žemėlapis.md")
+                .replace("work\\/plan.md", "Work/Žemėlapis.md")
+        );
+        untouched();
+
+        open.undo_rename(&done.path, "Work/Plan.md", &done.originals)
+            .unwrap();
+        assert_eq!(read("Work/Board.canvas"), board);
+        assert_eq!(read("Work/Plan.md"), "plan");
+        untouched();
+
+        // Only the letter case changes.
+        let done = open.rename("Work/Plan.md", "PLAN").unwrap();
+        assert_eq!(
+            (done.path.as_str(), done.links_updated),
+            ("Work/PLAN.md", 3)
+        );
+        assert!(read("Work/Board.canvas").contains("\"Work/PLAN.md\",\"x\":1.50"));
+        open.undo_rename(&done.path, "Work/Plan.md", &done.originals)
+            .unwrap();
+        assert_eq!(read("Work/Board.canvas"), board);
         let _ = fs::remove_dir_all(&base);
     }
 
