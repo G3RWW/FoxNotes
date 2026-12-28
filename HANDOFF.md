@@ -1,19 +1,20 @@
 # FoxNotes build handoff
 
-Status: active
+Status: free
 PC: Umbra
-Updated: 2026-12-28T07:59:15Z
+Updated: 2026-12-28T12:43:18Z
 WIP branch: none
 
 ## Where the build is
-Build step 8 (heavier features), chunks 1–10 done and merged to main (latest: PR #72, pictures on moodboards). Chunk in progress: none. Remaining step 8 work, in order: moodboard scale and rotate (±15°, reset), then colour swatches, then the rest of the moodboard, then capture and share, widgets, locked notes, export and import, device calendar. Map waits on the owner. Steps 1–7 are done (step 2 and step 3's Android parts wait on the owner's Android setup).
+Step 8 (heavier features): chunks 1–29 are merged. What is left of it waits on the owner (map, locked notes, Android widgets and phone calendar). The build went back to a leftover of step 3, note dates: `created` / `updated` are written automatically (PR #95) and notes keep their line endings (PR #96). Chunk in progress: none.
 
 ## Next action
-Step 8, moodboard chunk 11: scale and rotate cards in `src/moodboard/Moodboard.tsx` (JSON Canvas 1.0 has no rotation field, so the angle needs a FoxNotes-only key; FEATURES.md says to check Obsidian keeps unknown keys. Pick the key name when building it.). Read PROGRESS.md "Next launch" first.
+Step 3, note dates: show "Created 16 Dec · Edited 2h ago" under the note's title (`docs/dates-journal-calendar.md` section 1). After that, in Settings: the names of the date properties, and dates for old notes with a preview and undo. Then the "later" items in PROGRESS.md, then step 9.
 
 ## Notes
-- Nothing is unpushed. Main is at c6d4764 and has every merged chunk; no build branches are open.
-- Waiting on owner (PROGRESS.md "Waiting on owner"): the map tile source (a local PMTiles file or an online service); Android SDK/NDK and the phone; the Android signing key; the app id `app.foxnotes.notes`; the reminders due-date decision.
-- Packages installed and merged: `ag-psd` 34.2.8, `maplibre-gl` 6.22.0, `pmtiles` 4.5.0.
-- Open question: does Obsidian's attachment setting live in `.obsidian` (reading it is not allowed without owner approval), so pictures and drawings currently go in the vault root.
-- Untested in the real app window: PSD opening in Photoshop / Clip Studio / SAI; the drawing save path through real IPC; pictures dropped in the real window.
+- Nothing is unpushed. Main is at 248a16a and has every merged chunk; no build branches are open.
+- Usage limits are the account's, not the PC's. At the handoff: 5-hour 58% (resets 2026-12-28 15:10 UTC), weekly 17%. The loop does no work from 60% of the 5-hour limit and stops at 40% of the weekly one.
+- Last checks on main's code: cargo test 164, Vitest 142, clippy, fmt, Biome and build all pass.
+- Waiting on owner (full list in PROGRESS.md): Android setup, how locked notes are protected, the map tile source, the reminders due-date format, the app id `app.foxnotes.notes` before the first release.
+- Android setup is per PC. On Umbra the SDK and NDK are installed; the environment variables, the Rust targets and Developer Mode were still to do.
+- Not tried in the real app window: note dates (use a copy of a vault), Meeting note, a real `.ics` calendar, a real Notion export, the PDF, export and import dialogs, Win+Alt+N, the clipboard and screenshots.
