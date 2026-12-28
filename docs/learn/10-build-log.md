@@ -986,6 +986,22 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/pdf.rs`](../../src-tauri/src/pdf.rs), `answer`.
 
+## Step 8, chunk 28: a calendar with your events
+
+**What was built:** a Calendar screen. It shows a month, with a dot on each day that has a daily note. Pick a day to open its note or write one. You can also add a calendar file (`.ics`), which most calendar apps can export, and its events show up on their days.
+
+**Files:**
+
+- [`src-tauri/src/ics.rs`](../../src-tauri/src/ics.rs): reads a calendar file and works out which events fall on the days you see.
+- [`src-tauri/src/calendars.rs`](../../src-tauri/src/calendars.rs): the files you added, and what was in them.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): the commands to add, list and remove files and to get the events.
+- [`src/calendar/Calendar.tsx`](../../src/calendar/Calendar.tsx): the screen.
+- [`src/calendar/days.ts`](../../src/calendar/days.ts): small sums with days, such as which days an event covers.
+
+**The one new idea:** *a time on the clock is not a moment.* "Every Monday at 09:30" is a time on the clock. The real moment depends on the time zone, and it moves by an hour when the clocks change. If FoxNotes added exactly 7 days of 24 hours each time, the event would jump to 10:30 in spring. So it first works out the repeats on the clock, and only then turns each one into a real moment.
+
+**Look at this file:** [`src-tauri/src/ics.rs`](../../src-tauri/src/ics.rs), `moment`.
+
 ## Next
 
 Back to the [course start](README.md).
