@@ -1,7 +1,7 @@
 import { createSignal, onSettled, Show } from "solid-js";
 import { dayName } from "../journal/entries";
-import { captureShortcut, readClipboard } from "../vault";
-import { plainLines } from "./paste";
+import { captureShortcut, pastePicture, readClipboard, takeScreenshot } from "../vault";
+import { plainLines, stampName, withPicture } from "./paste";
 
 // Quick capture (Ctrl Shift N, or Win Alt N from any program): jot something into the inbox without leaving the current note.
 // Loaded on first use.
@@ -9,24 +9,68 @@ import { plainLines } from "./paste";
 /** Unsaved text, kept in memory so reopening shows it again. */
 let draft = "";
 
+// Waiting for the clipboard or a screenshot. Shared by every opening of the window: it can be
+// closed and opened again while a snip is still going on. The plain flag is for a second press
+// that arrives before the signal updates.
+let waiting = false;
+const [isWaiting, setIsWaiting] = createSignal(false);
+
+/** The open capture window, for a picture that arrives after the one that asked for it closed. */
+let live: {
+  input: HTMLTextAreaElement;
+  setText: (text: string) => void;
+  setStatus: (text: string) => void;
+  setError: (text: string) => void;
+} | null = null;
+
+const canScreenshot = "__TAURI_INTERNALS__" in window && navigator.userAgent.includes("Windows");
+
+/** Link a saved picture at the cursor, or at the end of the draft when the window is closed. */
+function addPicture(path: string) {
+  // After a selection, not over it: a picture must not replace what was typed.
+  const next = withPicture(draft, live ? live.input.selectionEnd : draft.length, path);
+  draft = next.text;
+  if (!live) return;
+  live.input.value = draft;
+  live.input.setSelectionRange(next.cursor, next.cursor);
+  live.setText(draft);
+}
+
+/** Run one clipboard or screenshot job, with its errors shown and the cursor back in the text. */
+async function waitFor(job: () => Promise<void>, failed: string) {
+  waiting = true;
+  setIsWaiting(true);
+  live?.setError("");
+  live?.setStatus("");
+  // The pressed button turns off, which would drop the focus.
+  live?.input.focus();
+  try {
+    await job();
+  } catch (e) {
+    live?.setError(`${failed}: ${e}`);
+  }
+  waiting = false;
+  setIsWaiting(false);
+  live?.input.focus();
+}
+
 export function Capture(props: { save: (text: string) => Promise<void>; onClose: () => void }) {
   const [text, setText] = createSignal(draft);
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal("");
   const [status, setStatus] = createSignal("");
-  const [pasting, setPasting] = createSignal(false);
   const [hasShortcut, setHasShortcut] = createSignal(false);
   let dialog!: HTMLDialogElement;
   let input!: HTMLTextAreaElement;
   let before: Element | null = null;
   // A plain flag too: a second Ctrl Enter can arrive before the `saving` signal updates.
   let busy = false;
-  let reading = false;
 
   onSettled(() => {
     before = document.activeElement;
     dialog.showModal();
     input.focus();
+    live = { input, setText, setStatus, setError };
     captureShortcut().then(setHasShortcut, () => {});
   });
 
@@ -36,6 +80,7 @@ export function Capture(props: { save: (text: string) => Promise<void>; onClose:
   function close() {
     if (gone) return;
     gone = true;
+    live = null;
     dialog.close();
     props.onClose();
     // A pop-up can have opened underneath meanwhile (the rename sheet): focus belongs there.
@@ -45,32 +90,36 @@ export function Capture(props: { save: (text: string) => Promise<void>; onClose:
     if (back instanceof HTMLElement) back.focus();
   }
 
-  async function paste() {
-    if (busy || reading) return;
-    reading = true;
-    setPasting(true);
-    setError("");
-    setStatus("");
-    try {
+  function paste() {
+    if (busy || waiting) return;
+    waitFor(async () => {
       const added = plainLines(await readClipboard());
       if (gone) return;
       if (added) {
         input.setRangeText(added, input.selectionStart, input.selectionEnd, "end");
         draft = input.value;
         setText(draft);
-      } else setStatus("No text on the clipboard");
-    } catch (e) {
-      if (!gone) setError(`Couldn't read the clipboard: ${e}`);
-    }
-    reading = false;
-    setPasting(false);
-    if (!gone) input.focus();
+        return;
+      }
+      const picture = await pastePicture(stampName(new Date()));
+      if (picture) addPicture(picture);
+      else live?.setStatus("Nothing to paste");
+    }, "Couldn't paste the clipboard");
+  }
+
+  function screenshot() {
+    if (busy || waiting) return;
+    waitFor(async () => {
+      const picture = await takeScreenshot(stampName(new Date()));
+      if (picture) addPicture(picture);
+      else live?.setStatus("No screenshot taken");
+    }, "Couldn't take a screenshot");
   }
 
   async function save() {
     const value = input.value;
-    // Not while the clipboard is being read: the save would miss its text.
-    if (busy || reading || !value.trim()) return;
+    // Not while the clipboard or a screenshot is awaited: the save would miss it.
+    if (busy || waiting || !value.trim()) return;
     busy = true;
     setSaving(true);
     setError("");
@@ -126,22 +175,52 @@ export function Capture(props: { save: (text: string) => Promise<void>; onClose:
           setStatus("");
         }}
       />
-      <button type="button" class="capture-paste" disabled={saving()} onClick={paste}>
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+      <div class="capture-tools">
+        <button
+          type="button"
+          class="capture-paste"
+          disabled={saving() || isWaiting()}
+          onClick={paste}
         >
-          <path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 3h6v4H9z" />
-        </svg>
-        Paste clipboard
-      </button>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 3h6v4H9z" />
+          </svg>
+          Paste clipboard
+        </button>
+        <Show when={canScreenshot}>
+          <button
+            type="button"
+            class="capture-paste"
+            disabled={saving() || isWaiting()}
+            onClick={screenshot}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 17l5-5 4 4 3-3 6 6M16 8h.01" />
+            </svg>
+            Screenshot
+          </button>
+        </Show>
+      </div>
       <p role="status" class="capture-status">
         {status()}
       </p>
@@ -158,7 +237,7 @@ export function Capture(props: { save: (text: string) => Promise<void>; onClose:
         <button
           type="button"
           class="primary-button"
-          disabled={saving() || pasting() || !text().trim()}
+          disabled={saving() || isWaiting() || !text().trim()}
           onClick={save}
         >
           Save · Ctrl Enter

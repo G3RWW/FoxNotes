@@ -861,6 +861,22 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs), `register_capture_shortcut`.
 
+## Step 8, chunk 20: screenshot to note
+
+**What was built:** press "Screenshot" in the capture window. FoxNotes steps aside, Windows' own snipping tool opens, and the piece of screen you pick lands in your text as a picture. "Paste clipboard" now takes copied pictures too.
+
+**Files:**
+
+- [`src-tauri/src/snip.rs`](../../src-tauri/src/snip.rs): opens the snipping tool and waits for the picture.
+- [`src-tauri/src/picture.rs`](../../src-tauri/src/picture.rs): turns the picture into a PNG file.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `take_screenshot`, `paste_picture` and `save_picture`.
+- [`src/capture/Capture.tsx`](../../src/capture/Capture.tsx): the button.
+- [`src/capture/paste.ts`](../../src/capture/paste.ts): puts the picture's link on its own line.
+
+**The one new idea:** *keep the deciding apart from the looking.* The snipping tool never tells FoxNotes "the user cancelled", so FoxNotes has to work it out from what it sees: which window is in front, and whether the clipboard changed. The part that looks needs a real Windows screen. The part that decides is plain code, so a test can play out every ending without taking a single snip.
+
+**Look at this file:** [`src-tauri/src/snip.rs`](../../src-tauri/src/snip.rs), `Watch`.
+
 ## Next
 
 Back to the [course start](README.md).

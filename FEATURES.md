@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (global capture shortcut)
+- Last updated: 2026-12-28 (screenshot to note)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -35,6 +35,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Device calendar events are read-only and never copied into the vault; only a "Meeting note" the owner creates is saved | Keep the vault plain notes; no calendar sync to manage |
 | No separate proof tests for pen pressure, PSD output or `.base` files; each is checked when its feature is built | Owner's choice (2026-12-17): start building directly |
 | Quick captures go to one note per day, `inbox/YYYY-MM-DD capture.md` | Quick jottings don't litter the vault |
+| Screenshots use Windows' own snipping tool | Familiar, and no screen-grabbing code of our own |
 
 ## Core
 
@@ -158,10 +159,11 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 
 | Feature | Status |
 | --- | --- |
-| Quick capture into the inbox | Built (Windows: Ctrl Shift N, the Capture button, or Win Alt N from any app opens a small window; Paste clipboard adds the clipboard's text; Ctrl Enter adds the text to today's `inbox/YYYY-MM-DD capture.md`); Android planned |
+| Quick capture into the inbox | Built (Windows: Ctrl Shift N, the Capture button, or Win Alt N from any app opens a small window; Paste clipboard adds copied text or a copied picture; Screenshot adds a snip; Ctrl Enter adds the text to today's `inbox/YYYY-MM-DD capture.md`); Android planned |
 | Voice note, with optional dictation into text | Designed (Android phone) |
 | Scan a document with the camera into a picture or PDF in the note | Designed (Android phone) |
-| Clipboard to note | Built (Windows: Paste clipboard in quick capture, text only; the clipboard is read only when it is pressed); Android phone designed |
+| Clipboard to note | Built (Windows: Paste clipboard in quick capture: text, or else a picture, saved as a PNG at the vault root; the clipboard is read only when it is pressed); Android phone designed |
+| Screenshot to note (Windows) | Built (Windows: Screenshot in quick capture opens Windows' snipping tool; the snip is saved as `Screenshot YYYY-MM-DD HHMMSS.png` at the vault root and linked in the text) |
 | Global capture shortcut (Windows) | Built (Windows: Win Alt N, while FoxNotes is running; off when another program has the key) |
 | Web clipper: save a page as a note with its link and title | Designed (Windows; Android via share) |
 
