@@ -994,6 +994,10 @@ button.export-card {
   margin-bottom: 8px;
 }
 
+.settings-about {
+  margin: 0;
+}
+
 .clipper {
   align-items: flex-start;
   gap: 12px;

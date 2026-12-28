@@ -2,11 +2,14 @@
 // time a note opens, so none of this is in the first load (TECH.md budget: < 120 KB gzip).
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { Annotation } from "@codemirror/state";
+import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { linkAt } from "./links";
 import { markdown } from "./markdown-lite";
+import { foldedProperties, fromDisk, startOf } from "./properties";
+
+export { createSaver, replaceText } from "./disk";
 
 const markdownStyle = HighlightStyle.define([
   { tag: tags.heading1, fontSize: "1.6em", fontWeight: "600" },
@@ -27,23 +30,11 @@ const theme = EditorView.theme(
     ".cm-scroller": { fontFamily: "var(--font-ui)", fontSize: "17px", lineHeight: "1.75" },
     ".cm-content": { caretColor: "var(--accent)", padding: "0" },
     ".cm-cursor": { borderLeftColor: "var(--accent)" },
+    // In line with the text below it.
+    ".properties-row": { padding: "4px 6px", outlineOffset: "-2px" },
   },
   { dark: true },
 );
-
-// Marks text loaded from disk, so it is not saved straight back.
-const fromDisk = Annotation.define<boolean>();
-
-/** Replace the whole text with the note as it is on disk, keeping the cursor where it can. */
-export function replaceText(view: EditorView, text: string) {
-  if (view.state.doc.toString() === text) return;
-  const head = Math.min(view.state.selection.main.head, text.length);
-  view.dispatch({
-    changes: { from: 0, to: view.state.doc.length, insert: text },
-    selection: { anchor: head },
-    annotations: fromDisk.of(true),
-  });
-}
 
 export function createEditor(
   parent: HTMLElement,
@@ -51,10 +42,10 @@ export function createEditor(
   onChange: (text: string) => void,
   onLink: (target: string) => void,
 ) {
-  return new EditorView({
-    parent,
+  const state = EditorState.create({
     doc,
     extensions: [
+      foldedProperties,
       history(),
       keymap.of([...defaultKeymap, ...historyKeymap]),
       markdown(),
@@ -82,5 +73,9 @@ export function createEditor(
         }
       }),
     ],
+  });
+  return new EditorView({
+    parent,
+    state: state.update({ selection: { anchor: startOf(state.doc) } }).state,
   });
 }

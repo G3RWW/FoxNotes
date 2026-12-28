@@ -2,8 +2,10 @@
 //! the vault is ever replaced, and an import that fails leaves nothing visible behind: files are
 //! written under a hidden name and get their real one at the end.
 
+use crate::dates::{Change, dated};
 use crate::export::{self, Found};
 use crate::vault;
+use chrono::NaiveDateTime;
 use std::collections::HashSet;
 use std::fs;
 use std::io::{self, Read, Write};
@@ -80,9 +82,16 @@ fn import_folder_with<R: Read>(
     }
 }
 
-/// Save each `.txt` file as a note in the vault's inbox folder.
-pub fn import_texts(vault: &Path, files: &[PathBuf]) -> Result<Imported, String> {
-    import_texts_with(vault, files, |file, text| file.write_all(text.as_bytes()))
+/// Save each `.txt` file as a new note in the vault's inbox folder, with its dates when there is a
+/// `now`.
+pub fn import_texts(
+    vault: &Path,
+    files: &[PathBuf],
+    now: Option<NaiveDateTime>,
+) -> Result<Imported, String> {
+    import_texts_with(vault, files, |file, text| {
+        file.write_all(dated(text.to_owned(), now, Change::New).as_bytes())
+    })
 }
 
 /// `import_texts`, with the way a note is written supplied, so tests can make one fail.
@@ -667,7 +676,7 @@ mod tests {
         let watcher = crate::watcher::watch_vault(&vault, |_| {}).unwrap();
         import_folder(&vault, &source).unwrap();
         let texts = write_all(&dir, &[("todo.txt", b"[[soup]] milk")]);
-        import_texts(&vault, &texts).unwrap();
+        import_texts(&vault, &texts, None).unwrap();
 
         let paths: Vec<_> = open.list().unwrap().into_iter().map(|n| n.path).collect();
         let deep = "Recipes/Sriubos/Šaltibarščiai 🦊.md";
@@ -698,7 +707,7 @@ mod tests {
             ],
         );
         let before = tree(&dir.join("1"));
-        assert_eq!(import_texts(&vault, &files), Ok(done("Inbox", 6, 0)));
+        assert_eq!(import_texts(&vault, &files, None), Ok(done("Inbox", 6, 0)));
         let read = |name: &str| fs::read(vault.join("Inbox").join(name)).unwrap();
         assert_eq!(read("LAPĖ 🦊.md"), b"mine");
         assert_eq!(read("lapė 🦊 2.md"), b"one\r\ntwo\nthree");
@@ -708,6 +717,15 @@ mod tests {
         assert_eq!(read("Untitled.md"), b"d");
         assert_eq!(read("Untitled 2.md"), b"");
         assert_eq!(fs::read_dir(vault.join("Inbox")).unwrap().count(), 7);
+        // With dates on, the notes get them; the files they come from stay as they are.
+        let now =
+            chrono::NaiveDate::from_ymd_opt(2026, 12, 28).and_then(|day| day.and_hms_opt(9, 5, 0));
+        import_texts(&vault, &files[..1], now).unwrap();
+        assert_eq!(
+            read("lapė 🦊 3.md"),
+            "---\r\ncreated: 2026-12-28T09:05:00\r\nupdated: 2026-12-28T09:05:00\r\n---\r\none\r\ntwo\nthree"
+                .as_bytes()
+        );
         assert_eq!(tree(&dir.join("1")), before);
         fs::remove_dir_all(&dir).unwrap();
     }
@@ -761,14 +779,14 @@ mod tests {
         let before = tree(&vault);
         let others = [dir.join("missing.txt")];
         for bad in bad.iter().chain(&secret).chain(&others) {
-            let e = import_texts(&vault, &[good[0].clone(), bad.clone()]).unwrap_err();
+            let e = import_texts(&vault, &[good[0].clone(), bad.clone()], None).unwrap_err();
             assert!(
                 e.contains(bad.file_name().unwrap().to_str().unwrap()),
                 "{e}"
             );
             assert_eq!(tree(&vault), before);
         }
-        assert!(import_texts(&vault, &[]).is_err());
+        assert!(import_texts(&vault, &[], None).is_err());
         assert_eq!(tree(&vault), before);
         fs::remove_dir_all(&dir).unwrap();
     }

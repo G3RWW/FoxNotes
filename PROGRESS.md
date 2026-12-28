@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 29)
+- Last updated: 2026-12-28 (build step 3, chunk "note dates")
 
 ## Where things stand
 
@@ -560,6 +560,20 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - In narrow windows a day now shows "+3" instead of a cut-off "+3 more".
 - Checks: cargo test, clippy, fmt, Biome, Vitest and `npm run build`. The screen was tried in a browser with a stand-in for Rust. The whole path in the real app window was not tried.
 
+## Done 2026-12-28, build step 3, note dates
+
+- FoxNotes now writes `created` and `updated` in a note's properties, in the same save as the change. A new note gets both. An edited note gets only `updated`; a missing `created` is not guessed. The rule is in one place, `src-tauri/src/dates.rs`.
+- Dated: typing, New note, daily notes, quick-add, capture and clips, meeting notes, imported `.txt` files, ticked tasks, and properties changed from the board or table. Not dated: Undo of a delete or rename, links updated by a rename, imported folders and Notion exports, `.base` and `.canvas` files.
+- When it isn't clear that a note starts with properties, or that a value is a date, nothing is changed.
+- After a save the editor shows the new date without moving the cursor and outside Undo (`src/editor/disk.ts`). It waits while you type, compose a word or have the cursor in the properties. If you type over or delete a date yourself, that note's dates are left alone until you open it again.
+- The properties at the top of a note are folded to one row, "Properties · 3" (`src/editor/properties.ts`). While folded, the cursor, Select all and Backspace stay out of them.
+- Settings has the switch "Record dates in notes", on by default, kept on this PC.
+- Search lists the lines that only hold a note's own date last, so they don't push out other results. Properties after a byte order mark are now read too.
+- Known from before: a note with Windows line endings gets plain ones when you type in it. Typing and undoing no longer rewrites it.
+- Checks: cargo test (163), clippy, fmt, Biome, Vitest (142) and `npm run build` (editor chunk 102.7 KB gzip). The editor was tried in a browser with a stand-in for Rust. The real app window was not tried.
+- Fix: "Couldn't save" goes away once the note is saved after all.
+- Next, a small fix first: typing in a note with Windows line endings (CRLF) saves the whole note with LF. It was so before the dates.
+
 ## Next launch: build plan, in order
 
 
@@ -614,7 +628,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
 3. **Editor loop.** Done on Windows: open and reopen a vault, edit with autosave, new note, reload on outside change, rename, and the designed main screen. Next: step 4, find and navigate.
    - Note list, open, edit and autosave, and conflict detection before every save.
-   - `created` / `updated` dates written automatically.
+   - `created` / `updated` dates written automatically: done on Windows, with the switch in Settings. Next: show the dates under the title, then the names and dates for old notes in Settings.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
@@ -630,7 +644,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - widgets: only for Android, so they wait for the Android setup ("Waiting on owner").
    - locked and encrypted notes: wait for the owner's decision on the key ("Waiting on owner").
    - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages), 24 (import a Markdown folder and text files), 25 (unreadable notes), 26 (import a Notion export) and 27 (the open note as a PDF) are done.
-   - device calendar. Chunks 28 (Calendar screen with events from `.ics` files) and 29 ("Meeting note" and the notes of the day) are done on Windows. The phone's own calendar waits for the Android setup ("Waiting on owner"). Next: `created` / `updated` dates written automatically, left over from step 3.
+   - device calendar. Chunks 28 (Calendar screen with events from `.ics` files) and 29 ("Meeting note" and the notes of the day) are done on Windows. The phone's own calendar waits for the Android setup ("Waiting on owner"). Next: the note's dates shown under the title, then their names and dates for old notes in Settings (step 3).
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 
 Still open before step 2: how notes sync between devices, and where the encryption key lives (FEATURES.md open questions). Neither blocks steps 1–4.
@@ -638,6 +652,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 ## Waiting on owner
 
 - Locked notes (step 8): decide where the encryption key is kept and what happens when it is lost, and whether locked notes should be encrypted or only hidden behind Windows Hello.
+- Note dates: try them on a copy of a real vault first. Edit some old notes, make a new one and a daily note, tick a task, then look at the properties in Obsidian. Switch "Record dates in notes" off in Settings and check that nothing is written.
 - Export: export a vault from Settings and open the zip. Then export it as HTML, unzip it and open `index.html`.
 - PDF: open a note with a picture, a table and some code, go to Settings, press "Export and import", then Export with "This note" chosen. Open the PDF and check how it looks.
 - Import: in Settings, press "Export and import". Import a folder with some notes, then a `.txt` file, and look for them in the note list.

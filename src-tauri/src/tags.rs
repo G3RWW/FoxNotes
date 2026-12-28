@@ -5,6 +5,7 @@
 
 pub fn tags(text: &str) -> Vec<String> {
     let mut out = Vec::new();
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut lines = text.lines().peekable();
     if lines.peek() == Some(&"---") {
         lines.next();
@@ -74,6 +75,7 @@ mod tests {
         let note = "---\ntags: [Work, \"#ideas\"]\ntitle: x\n---\n# Heading\nSee #Work and #area/sub-1 #2024 a#b\n`#code` ok #ünïcode\n```\n#fenced\n```";
         assert_eq!(tags(note), ["area/sub-1", "ideas", "work", "ünïcode"]);
         assert_eq!(tags("---\ntags:\n  - a\n  - b\n---\n#c"), ["a", "b", "c"]);
+        assert_eq!(tags("\u{feff}---\ntags: a\n---\n"), ["a"]);
         assert!(tags("no tags # here, url.com/#x").is_empty());
     }
 }

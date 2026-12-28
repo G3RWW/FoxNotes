@@ -14,7 +14,7 @@ export function dailyEntries(notes: NoteEntry[]) {
 
 /** The start of a note's text for the feed: frontmatter dropped, lines joined, cut to 280 characters. */
 export function preview(text: string) {
-  const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+  const body = text.replace(/^\ufeff?---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
   const flat = body.replace(/\s+/g, " ").trim();
   return flat.length > 280 ? `${flat.slice(0, 279)}…` : flat;
 }

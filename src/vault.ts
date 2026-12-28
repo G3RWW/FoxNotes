@@ -130,8 +130,15 @@ export const renameNote = (path: string, name: string) =>
 export const renamePreview = (path: string) => call<[string, number][]>("rename_preview", { path });
 export const undoRename = (path: string, from: string, originals: [string, string][]) =>
   call<void>("undo_rename", { path, from, originals });
+/** Write a file exactly as given; typed text goes through `saveNote`. */
 export const writeNote = (path: string, content: string) =>
   call<void>("write_note", { path, content });
+/** Save typed text, with the note's dates unless `date` is null; returns the text as written. */
+export const saveNote = (path: string, text: string, date: "new" | "edited" | null) =>
+  call<string>("save_note", { path, text, date });
+/** Whether FoxNotes writes `created` and `updated` in notes. */
+export const recordDates = () => call<boolean>("record_dates");
+export const setRecordDates = (on: boolean) => call<void>("set_record_dates", { on });
 
 /** Desktop: run `onChange` when notes change outside FoxNotes. Returns a function that stops listening. */
 export async function onNotesChanged(onChange: (paths: string[]) => void): Promise<() => void> {

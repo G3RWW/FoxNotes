@@ -282,7 +282,7 @@ mod tests {
         let open = OpenVault::default();
         open.open(&vault, &base.join("data")).unwrap();
 
-        let path = open.meeting_note(&at_two("Plan")).unwrap();
+        let path = open.meeting_note(&at_two("Plan"), None).unwrap();
         assert_eq!(path, "Plan 2026-12-16 3.md");
         assert_eq!(
             fs::read_to_string(vault.join("plan 2026-12-16.md")).unwrap(),
@@ -292,10 +292,13 @@ mod tests {
         assert_eq!(text, at_two("Plan").note().unwrap().text);
 
         // Again, also with something written in it, renamed and moved.
-        assert_eq!(open.meeting_note(&at_two("Plan")).unwrap(), path);
+        assert_eq!(open.meeting_note(&at_two("Plan"), None).unwrap(), path);
         fs::write(vault.join(&path), format!("{text}typed")).unwrap();
         fs::rename(vault.join(&path), vault.join("Work/Notes.md")).unwrap();
-        assert_eq!(open.meeting_note(&at_two("Plan")).unwrap(), "Work/Notes.md");
+        assert_eq!(
+            open.meeting_note(&at_two("Plan"), None).unwrap(),
+            "Work/Notes.md"
+        );
         assert!(
             fs::read_to_string(vault.join("Work/Notes.md"))
                 .unwrap()
@@ -304,17 +307,20 @@ mod tests {
 
         // Another time of a repeating event has its own note.
         let next = meeting("Plan", "2026-12-23T14:00", "2026-12-23T15:30");
-        assert_eq!(open.meeting_note(&next).unwrap(), "Plan 2026-12-23.md");
+        assert_eq!(
+            open.meeting_note(&next, None).unwrap(),
+            "Plan 2026-12-23.md"
+        );
         // Titles that lose something are found again too.
         for title in ["Q: it's \"so\"", "a/b\n<c>", "", "../../x", "CON"] {
-            let path = open.meeting_note(&at_two(title)).unwrap();
+            let path = open.meeting_note(&at_two(title), None).unwrap();
             assert!(!path.contains('/') && vault.join(&path).is_file(), "{path}");
-            assert_eq!(open.meeting_note(&at_two(title)).unwrap(), path);
+            assert_eq!(open.meeting_note(&at_two(title), None).unwrap(), path);
         }
 
         // Many at the same moment.
         let paths: Vec<_> = std::thread::scope(|scope| {
-            let ask = || scope.spawn(|| open.meeting_note(&at_two("Twice")).unwrap());
+            let ask = || scope.spawn(|| open.meeting_note(&at_two("Twice"), None).unwrap());
             let asked: Vec<_> = (0..8).map(|_| ask()).collect();
             asked.into_iter().map(|a| a.join().unwrap()).collect()
         });
@@ -325,7 +331,7 @@ mod tests {
         assert!(!vault.join("Twice 2026-12-16 2.md").exists());
 
         let before = open.list().unwrap().len();
-        assert!(open.meeting_note(&meeting("Bad", "x", "y")).is_err());
+        assert!(open.meeting_note(&meeting("Bad", "x", "y"), None).is_err());
         assert_eq!(open.list().unwrap().len(), before);
         let _ = fs::remove_dir_all(&base);
     }

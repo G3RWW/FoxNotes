@@ -24,6 +24,8 @@ tauri-plugin-dialog = "2.9.0"
 tauri-plugin-store = "2.5.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
+# The dates in a note (dates.rs), and calendar files (ics.rs): keep it at the version rrule uses.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
 # File watching is desktop-only: Android has no watcher on content:// (TECH.md).
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
@@ -39,10 +41,9 @@ zip = { version = "9.10.1", default-features = false, features = ["deflate-flate
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
 # The local time of files in a zip and of its name. Already in the tree through Tauri.
 time = { version = "0.3", features = ["local-offset"] }
-# Repeating events of calendar files (ics.rs). chrono and chrono-tz only because rrule's own API
-# is made of their types: keep them at the versions rrule uses.
+# Repeating events of calendar files (ics.rs). chrono-tz only because rrule's own API is made of
+# its types: keep it at the version rrule uses.
 rrule = { version = "0.14.0", default-features = false }
-chrono = { version = "0.4", default-features = false, features = ["clock"] }
 chrono-tz = { version = "0.10", default-features = false }
 
 # Screenshots through Windows' own snipping overlay (snip.rs). Import (import.rs): Globalization

@@ -11,24 +11,28 @@ The answer: dates on every note, a journal, and calendar events, all kept in pla
 
 **Created and updated properties.** Each note's properties get:
 ```yaml
-created: 2026-12-16T14:03
-updated: 2026-12-16T18:41
+created: 2026-12-16T14:03:00
+updated: 2026-12-16T18:41:00
 ```
 
 **When they're written**
 - **New note:** FoxNotes writes `created` and `updated` straight away. This covers notes made from the calendar, journal, share sheet and widgets.
-- **Editing in FoxNotes:** `updated` is refreshed in the same save as the text, so there's no extra write and no extra sync conflict. Only real text changes count; opening or scrolling a note does not.
+- **Editing in FoxNotes:** `updated` is refreshed in the same save as the text, so there's no extra write and no extra sync conflict. Only real text changes count; opening or scrolling a note does not, nor does typing something and undoing it. An old note without `created` doesn't get one, because it would be a guess.
+- **Left as they are:** Undo of a delete or rename, links updated by a rename, imported folders and Notion exports. A note that starts with `---` but doesn't plainly have properties is never touched.
+- **While you edit the properties:** the date waits until the cursor is out of them. If you type over or delete a date (or a `---`) yourself, FoxNotes leaves that note's dates alone until you open it again.
 - **Notes changed outside FoxNotes**, for example in Obsidian: the date is shown from the file's modified time and nothing is written. The property is filled in next time the note is edited in FoxNotes.
-- **Old notes with no dates:** shown using the file's times, marked "about" because sync tools reset file times. Nothing is written in bulk unless the user runs **Settings → Dates → Add dates to old notes**. That shows a preview count first and can be undone.
+- **Old notes with no dates:** shown using the file's times, marked "about" because sync tools reset file times (not built yet). Nothing is written in bulk unless the user runs **Settings → Dates → Add dates to old notes**. That shows a preview count first and can be undone.
 
 **Property names**
-- If the vault already uses other names, such as `date created`, `modified` or names set by an Obsidian plugin, FoxNotes detects and uses those.
-- The names can be changed in Settings.
+- If the note already uses another common name, FoxNotes keeps it: `date created` or `creation date`, and `modified`, `date modified`, `last modified`, `date updated` or `edited`, in any case.
+- Such a date is refreshed in the form it has (`YYYY-MM-DD`, with or without a time). Anything else, such as a quoted date or one with a time zone, stays as it is.
+- Not built yet: the names can be changed in Settings.
 - The format follows Obsidian's datetime property type, so dates show correctly in Obsidian.
 
 **Visibility**
-- Every note shows "Created 16 Dec · Edited 2h ago" under its title. Tapping it opens Note info: created, edited, words, links, and the file path.
-- Note lists can sort and group by Created or Edited.
+- In the editor the properties are folded to one row, "Properties · 3". Click it, press Enter on it, or move up into it with the arrow keys to unfold it.
+- Not built yet: every note shows "Created 16 Dec · Edited 2h ago" under its title. Tapping it opens Note info: created, edited, words, links, and the file path.
+- Not built yet: note lists can sort and group by Created or Edited.
 
 **Setting:** "Record dates in notes", on by default, can be switched off. When off, FoxNotes only reads file times.
 

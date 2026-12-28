@@ -1,7 +1,7 @@
 import { createSignal, For, flush, onSettled, Show } from "solid-js";
 import { bookmarkCode } from "../capture/clip";
 import { applyTheme, savedTheme, type ThemeId, themes } from "../theme";
-import { clipLinkOn, isWindowsApp, turnOnClipLink } from "../vault";
+import { clipLinkOn, isWindowsApp, recordDates, setRecordDates, turnOnClipLink } from "../vault";
 
 // Settings. The look (DESIGN.md themes) applies at once and is kept on this device.
 export function Settings(props: { onExport: (() => void) | undefined }) {
@@ -39,10 +39,62 @@ export function Settings(props: { onExport: (() => void) | undefined }) {
           </button>
         </fieldset>
       </Show>
+      <Show when={"__TAURI_INTERNALS__" in window}>
+        <Dates />
+      </Show>
       <Show when={isWindowsApp}>
         <WebClipper />
       </Show>
     </section>
+  );
+}
+
+// Whether Rust writes `created` and `updated` in notes. Kept on this PC, like the vault's place.
+function Dates() {
+  // Null until the setting is read.
+  const [on, setOn] = createSignal<boolean | null>(null);
+  const [error, setError] = createSignal("");
+
+  onSettled(() => {
+    recordDates().then(setOn, (e) => setError(`Couldn't read this setting: ${e}`));
+  });
+
+  async function change(box: HTMLInputElement) {
+    const wanted = box.checked;
+    setError("");
+    try {
+      await setRecordDates(wanted);
+      setOn(wanted);
+    } catch (e) {
+      box.checked = !wanted;
+      setError(`Couldn't change this setting: ${e}`);
+    }
+  }
+
+  return (
+    <fieldset class="settings-group">
+      <legend class="meta accent">Dates</legend>
+      <label class="theme-option">
+        <input
+          type="checkbox"
+          role="switch"
+          aria-describedby="dates-about"
+          checked={on() === true}
+          aria-checked={on() ? "true" : "false"}
+          disabled={on() === null}
+          onChange={(e) => change(e.currentTarget)}
+        />
+        Record dates in notes
+      </label>
+      <p id="dates-about" class="settings-about">
+        Writes when a note was created and last edited in its properties.
+      </p>
+      <Show when={error()}>
+        <p role="alert" class="error">
+          {error()}
+        </p>
+      </Show>
+    </fieldset>
   );
 }
 
