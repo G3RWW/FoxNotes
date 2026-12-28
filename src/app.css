@@ -834,6 +834,39 @@ button {
   border-style: dashed;
 }
 
+.moodboard-swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.moodboard-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.moodboard-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 72px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.moodboard-swatch-colour {
+  align-self: stretch;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

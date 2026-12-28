@@ -14,13 +14,14 @@ import {
   scale,
   toCanvasText,
 } from "./canvas";
+import { inkOn, palette, samplePicture, swatchColour } from "./swatches";
 
 const IMAGE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
 const STEP = 10;
 
 // Moodboards: `.canvas` files (JSON Canvas). Pick or create a board, drag cards (or move them with
-// the arrow keys), scale and rotate the selected card, add text cards. Every change is saved to the
-// file straight away.
+// the arrow keys), scale and rotate the selected card, add text cards and colour swatches. Every
+// change is saved to the file straight away.
 export function Moodboard(props: {
   list: () => Promise<NoteEntry[]>;
   read: (path: string) => Promise<string>;
@@ -37,6 +38,9 @@ export function Moodboard(props: {
   const [name, setName] = createSignal("");
   const [text, setText] = createSignal("");
   const [selected, setSelected] = createSignal("");
+  const [colours, setColours] = createSignal<string[]>([]);
+  // Counts board switches, so colours read for an earlier board are thrown away.
+  let opened = 0;
   const current = () => board()?.nodes.find((n) => n.id === selected());
 
   const fail = (e: unknown) => setStatus(String(e));
@@ -49,7 +53,11 @@ export function Moodboard(props: {
     setStatus("");
     try {
       setBoard(parseCanvas(await props.read(p)));
-      if (p !== path()) setSelected("");
+      if (p !== path()) {
+        setSelected("");
+        setColours([]);
+        opened++;
+      }
       setPath(p);
     } catch (e) {
       fail(e);
@@ -83,23 +91,52 @@ export function Moodboard(props: {
       fail(err);
     }
   };
-  const addText = (e: SubmitEvent) => {
-    e.preventDefault();
+  // A new text card goes under all the others.
+  const addCard = (card: { text: string; width: number; height: number; color?: string }) => {
     const b = board();
-    if (!b || !text().trim()) return;
+    if (!b) return;
     const y = Math.max(0, ...b.nodes.map((n) => n.y + n.height)) + 20;
-    b.nodes.push({
-      id: newId(),
-      type: "text",
-      text: text().trim(),
-      x: 0,
-      y,
-      width: 250,
-      height: 60,
-    });
-    setText("");
+    b.nodes.push({ id: newId(), type: "text", x: 0, y, ...card });
     setBoard({ ...b });
     save();
+  };
+  const addText = (e: SubmitEvent) => {
+    e.preventDefault();
+    if (!board() || !text().trim()) return;
+    addCard({ text: text().trim(), width: 250, height: 60 });
+    setText("");
+  };
+
+  const pictures = () => [
+    ...new Set(
+      (board()?.nodes ?? []).flatMap((n) =>
+        n.type === "file" && n.file && IMAGE.test(n.file) ? [n.file] : [],
+      ),
+    ),
+  ];
+  // One picture at a time, so only one is ever decoded in memory.
+  const readColours = async () => {
+    const start = opened;
+    const pixels: Uint8ClampedArray[] = [];
+    let skipped = 0;
+    setStatus("Reading colours…");
+    for (const file of pictures()) {
+      try {
+        pixels.push(await samplePicture(await props.readImage(file)));
+      } catch {
+        skipped++;
+      }
+      if (start !== opened) return;
+    }
+    const found = palette(pixels);
+    setColours(found);
+    setStatus(
+      skipped
+        ? `Skipped ${skipped} unreadable ${skipped === 1 ? "picture" : "pictures"}`
+        : found.length
+          ? ""
+          : "No colours found",
+    );
   };
 
   // Save each picture into the vault, then add it as a file card under the others, at most 300 wide.
@@ -286,6 +323,16 @@ export function Moodboard(props: {
             />
           </label>
         </Show>
+        <Show when={board()}>
+          <button
+            type="button"
+            class="bar-button"
+            disabled={pictures().length === 0}
+            onClick={readColours}
+          >
+            Colours from pictures
+          </button>
+        </Show>
         {/* Always there while a board is open, so selecting a card never shifts the board. */}
         <Show when={board()}>
           <button
@@ -345,31 +392,59 @@ export function Moodboard(props: {
             }}
           >
             <For each={b().nodes}>
-              {(n) => (
-                <button
-                  type="button"
-                  class={{ "moodboard-card": true, "moodboard-group": n.type === "group" }}
-                  aria-label={`${n.type} card: ${label(n)}. Arrow keys move it, minus and plus resize it${n.type === "group" ? "" : ", [ and ] rotate it"}.`}
-                  aria-pressed={selected() === n.id ? "true" : "false"}
-                  style={{ width: size(n.width), height: size(n.height), transform: place(n) }}
-                  onFocus={() => setSelected(n.id)}
-                  onPointerDown={(e) => down(n, e)}
-                  onPointerMove={move}
-                  onPointerUp={up}
-                  onPointerCancel={up}
-                  onKeyDown={(e) => key(n, e)}
-                >
-                  <Show
-                    when={n.type === "file" && IMAGE.test(n.file ?? "")}
-                    fallback={<span>{label(n)}</span>}
+              {(n) => {
+                const fill = swatchColour(n);
+                return (
+                  <button
+                    type="button"
+                    class={{ "moodboard-card": true, "moodboard-group": n.type === "group" }}
+                    aria-label={`${n.type} card: ${label(n)}. Arrow keys move it, minus and plus resize it${n.type === "group" ? "" : ", [ and ] rotate it"}.`}
+                    aria-pressed={selected() === n.id ? "true" : "false"}
+                    style={{
+                      width: size(n.width),
+                      height: size(n.height),
+                      transform: place(n),
+                      ...(fill ? { "background-color": fill, color: inkOn(fill) } : {}),
+                    }}
+                    onFocus={() => setSelected(n.id)}
+                    onPointerDown={(e) => down(n, e)}
+                    onPointerMove={move}
+                    onPointerUp={up}
+                    onPointerCancel={up}
+                    onKeyDown={(e) => key(n, e)}
                   >
-                    <Cover path={n.file ?? null} read={props.readImage} />
-                  </Show>
-                </button>
-              )}
+                    <Show
+                      when={n.type === "file" && IMAGE.test(n.file ?? "")}
+                      fallback={<span>{label(n)}</span>}
+                    >
+                      <Cover path={n.file ?? null} read={props.readImage} />
+                    </Show>
+                  </button>
+                );
+              }}
             </For>
           </section>
         )}
+      </Show>
+      <Show when={colours().length > 0}>
+        <section class="moodboard-swatches" aria-label="Swatches from pictures">
+          <span class="meta">Swatches · from pictures</span>
+          <div class="moodboard-swatch-row">
+            <For each={colours()}>
+              {(colour) => (
+                <button
+                  type="button"
+                  class="moodboard-swatch"
+                  aria-label={`Add ${colour} to the board`}
+                  onClick={() => addCard({ text: colour, color: colour, width: 100, height: 100 })}
+                >
+                  <span class="moodboard-swatch-colour" style={{ "background-color": colour }} />
+                  <span class="meta">{colour}</span>
+                </button>
+              )}
+            </For>
+          </div>
+        </section>
       </Show>
     </section>
   );
