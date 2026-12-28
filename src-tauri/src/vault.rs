@@ -269,6 +269,28 @@ pub fn write_note(vault: &Path, path: &str, content: &str) -> Result<(), String>
     write_file(full, content.as_bytes())
 }
 
+/// Save a new note. Returns false, and changes nothing, when something already has that name, also
+/// when another program makes it at the same moment.
+pub fn create_note(vault: &Path, path: &str, content: &str) -> Result<bool, String> {
+    let full = resolve(vault, path)?;
+    let mut file = match fs::File::create_new(&full) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(false),
+        // Windows says "access denied" for some of them, such as a folder.
+        Err(_) if full.exists() => return Ok(false),
+        Err(e) => return Err(e.to_string()),
+    };
+    let written = file
+        .write_all(content.as_bytes())
+        .and_then(|()| file.sync_all());
+    drop(file);
+    if let Err(e) = written {
+        let _ = fs::remove_file(&full);
+        return Err(e.to_string());
+    }
+    Ok(true)
+}
+
 /// Save a new drawing file (flattened PNG, layered PSD) or moodboard picture. Never overwrites.
 pub fn create_drawing(vault: &Path, path: &str, bytes: &[u8]) -> Result<(), String> {
     let full = resolve_with(vault, path, &["png", "psd", "jpg", "jpeg", "gif", "webp"])?;

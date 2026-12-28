@@ -77,6 +77,8 @@ export type CalendarEvent = {
   allDay: boolean;
   start: string;
   end: string;
+  /** The `event` property a meeting note for it has: the title, cleaned. */
+  eventProperty: string;
 };
 export type CalendarEvents = { events: CalendarEvent[]; cut: boolean };
 /** Windows only. Ask for a calendar file and add it to the list; false when the user cancelled. */
@@ -87,6 +89,8 @@ export const removeCalendarFile = (path: string) => call<void>("remove_calendar_
 /** Events on the days `from` to `to` (YYYY-MM-DD, both included, 62 at most). */
 export const calendarEvents = (from: string, to: string) =>
   call<CalendarEvents>("calendar_events", { from, to });
+/** Windows only. Create an event's note, or find the one it has; returns its path. */
+export const meetingNote = (event: CalendarEvent) => call<string>("meeting_note", { event });
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });
