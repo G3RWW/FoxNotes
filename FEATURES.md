@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (web clipper)
+- Last updated: 2026-12-28 (zip export)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -37,6 +37,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Quick captures go to one note per day, `inbox/YYYY-MM-DD capture.md` | Quick jottings don't litter the vault |
 | Screenshots use Windows' own snipping tool | Familiar, and no screen-grabbing code of our own |
 | The web clipper is a bookmark and a `foxnotes://` link that only fills the capture window | Works in every browser, no extension to publish, and no website can write to the vault |
+| An export is complete or it fails: a file that can't be read stops it and no zip is left | People keep the zip as a backup |
 
 ## Core
 
@@ -184,7 +185,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | Feature | Status |
 | --- | --- |
 | Viewers for PDF, audio and video inside notes | Designed (Windows; PDF on Android phone) |
-| Export a note or the vault to PDF, HTML or zip | Designed (Windows, Android phone) |
+| Export a note or the vault to PDF, HTML or zip | Zip of the vault or one folder Built (Windows: from Settings, everything except hidden folders such as `.obsidian/`); HTML, PDF and exporting one note Designed (Windows, Android phone) |
 | Import from Notion export, Markdown folders and plain text | Designed (Windows) |
 
 ## Writing extras
@@ -236,7 +237,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 - Do Clip Studio Paint and Paint Tool SAI import FoxNotes PSD layers correctly? Check when PSD export is built.
 - Does pen pressure reach the Tauri webview on the owner's Windows 11 PC and Android device (Wacom needs "Use Windows Ink" on)? Check when drawing is built.
 - How notes sync between devices: a folder-sync tool (OneDrive, Dropbox, Syncthing) or FoxNotes' own sync.
-- Where the encryption key is kept, and what happens if it's lost.
+- Where the encryption key is kept, and what happens if it's lost; and whether locked notes are encrypted or only hidden behind Windows Hello.
 - Phone and tablet layouts still missing for: table view, focus mode, split view, code/maths/table editing, import, property types, icons.
 - Where map tiles come from (needs internet; which provider), and whether places can be picked offline.
 - Whether Journal gets its own slot in the Android bottom bar (today NOTES · TAGS · VAULT), or stays reached from Home and Today.

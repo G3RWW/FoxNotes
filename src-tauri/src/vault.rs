@@ -27,7 +27,7 @@ pub fn modified_ms(meta: &fs::Metadata) -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
-fn is_hidden(name: &OsStr) -> bool {
+pub fn is_hidden(name: &OsStr) -> bool {
     name.to_string_lossy().starts_with('.')
 }
 
@@ -101,6 +101,34 @@ fn list_files(vault: &Path, ext: &str) -> Result<Vec<NoteEntry>, String> {
     Ok(out)
 }
 
+/// Every visible folder in the vault as a vault-relative path, sorted case-insensitively.
+/// Links are left out, like in `list_files`.
+pub fn list_folders(vault: &Path) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    let mut dirs = vec![(vault.to_path_buf(), String::new())];
+    while let Some((dir, parent)) = dirs.pop() {
+        let entries = fs::read_dir(&dir).map_err(|e| e.to_string())?;
+        for entry in entries.filter_map(Result::ok) {
+            if is_hidden(&entry.file_name()) || !entry.file_type().is_ok_and(|k| k.is_dir()) {
+                continue;
+            }
+            // A name that isn't valid text can't be asked for again, so it isn't offered.
+            let Ok(name) = entry.file_name().into_string() else {
+                continue;
+            };
+            let path = if parent.is_empty() {
+                name
+            } else {
+                format!("{parent}/{name}")
+            };
+            dirs.push((entry.path(), path.clone()));
+            out.push(path);
+        }
+    }
+    out.sort_by_key(|p| p.to_lowercase());
+    Ok(out)
+}
+
 /// Turn a vault-relative path into a full path to a Markdown note.
 /// Rejects absolute paths, `..`, hidden files and folders (so `.obsidian/` is never touched),
 /// files other than `.md` notes and `.base` views, and links that lead outside the vault.
@@ -113,6 +141,30 @@ pub const IMAGES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"
 
 /// `resolve`, allowing only the given extensions.
 pub fn resolve_with(vault: &Path, path: &str, exts: &[&str]) -> Result<PathBuf, String> {
+    let rel = visible(path)?;
+    if !exts.iter().any(|e| has_extension(rel, e)) {
+        return Err(format!("only {} files can be opened here", exts.join(", ")));
+    }
+    inside(vault, rel)
+}
+
+/// Turn a vault-relative path into the full path of an existing folder, as it is spelled on
+/// disk. The same rules as for notes; a folder reached through a link is refused.
+pub fn resolve_folder(vault: &Path, path: &str) -> Result<PathBuf, String> {
+    let root = fs::canonicalize(vault).map_err(|e| e.to_string())?;
+    let full = inside(vault, visible(path)?)?;
+    let through_link = full
+        .ancestors()
+        .take_while(|p| *p != root)
+        .any(Path::is_symlink);
+    if through_link || !full.is_dir() {
+        return Err(format!("{path} is not a folder in the vault"));
+    }
+    fs::canonicalize(&full).map_err(|e| e.to_string())
+}
+
+/// A vault-relative path without `..`, a drive, or hidden names.
+fn visible(path: &str) -> Result<&Path, String> {
     let rel = Path::new(path);
     if path.is_empty() || rel.is_absolute() {
         return Err("invalid path".into());
@@ -124,9 +176,11 @@ pub fn resolve_with(vault: &Path, path: &str, exts: &[&str]) -> Result<PathBuf, 
     if !only_visible_names {
         return Err("invalid path".into());
     }
-    if !exts.iter().any(|e| has_extension(rel, e)) {
-        return Err(format!("only {} files can be opened here", exts.join(", ")));
-    }
+    Ok(rel)
+}
+
+/// The full path, refused when a link leads it outside the vault.
+fn inside(vault: &Path, rel: &Path) -> Result<PathBuf, String> {
     let root = fs::canonicalize(vault).map_err(|e| e.to_string())?;
     let full = root.join(rel);
     // The note may not exist yet, so check the deepest part that does.
@@ -287,6 +341,32 @@ mod tests {
         assert!(resolve(&v, "").is_err());
         assert!(resolve(&v, "C:/Windows/x.md").is_err());
         let _ = fs::remove_dir_all(&v);
+    }
+
+    #[test]
+    fn folders_are_listed_and_resolved_without_hidden_ones() {
+        let v = temp_vault("folders");
+        fs::create_dir_all(v.join("archive/Žiema 🦊")).unwrap();
+        fs::create_dir_all(v.join("Projects/.secret")).unwrap();
+        fs::write(v.join("note.md"), "x").unwrap();
+        assert_eq!(
+            list_folders(&v).unwrap(),
+            ["archive", "archive/Žiema 🦊", "Projects"]
+        );
+        assert!(resolve_folder(&v, "archive/Žiema 🦊").is_ok());
+        for bad in [
+            "",
+            ".",
+            "..",
+            "../x",
+            ".obsidian",
+            "Projects/.secret",
+            "note.md",
+            "missing",
+        ] {
+            assert!(resolve_folder(&v, bad).is_err(), "should be refused: {bad}");
+        }
+        fs::remove_dir_all(&v).unwrap();
     }
 
     #[test]

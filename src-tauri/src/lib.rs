@@ -2,6 +2,8 @@ pub mod canvas;
 #[cfg(desktop)]
 pub mod clip;
 pub mod commands;
+#[cfg(desktop)]
+pub mod export;
 pub mod index;
 pub mod links;
 pub mod picture;
@@ -107,6 +109,7 @@ pub fn run() {
     let builder = builder
         .manage(commands::Watching::default())
         .manage(clip::PendingClip::default())
+        .manage(export::Exporting::default())
         .setup(|app| {
             use tauri::Manager;
             let registered = register_capture_shortcut(app);
@@ -154,6 +157,9 @@ pub fn run() {
             commands::clip_link_on,
             #[cfg(desktop)]
             commands::turn_on_clip_link,
+            commands::list_folders,
+            #[cfg(desktop)]
+            commands::export_zip,
         ])
         .run(tauri::generate_context!())
         .expect("FoxNotes failed to start");
