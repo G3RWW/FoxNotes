@@ -955,6 +955,21 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs), `refresh`.
 
+## Step 8, chunk 26: import a Notion export
+
+**What was built:** a "Notion export" button next to the other imports. Notion can save your pages as a zip of Markdown and CSV files, but they are full of long ids, and the links only work in that folder. FoxNotes unpacks the zip into a new folder, cleans up the names, and turns links, properties and callouts into the form Obsidian uses.
+
+**Files:**
+
+- [`src-tauri/src/notion.rs`](../../src-tauri/src/notion.rs): reads the zip, picks the new names and rewrites the pages.
+- [`src-tauri/src/import.rs`](../../src-tauri/src/import.rs): shares its hidden folder and safe rename.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): the `import_notion` command, which asks for the zip.
+- [`src/export/Export.tsx`](../../src/export/Export.tsx): the new button.
+
+**The one new idea:** *don't trust a file from outside.* A zip is a list of names and contents, and anyone can write any name in it, such as `../../something`. A program that unpacks it without looking would write outside the folder you chose. This trick is called "zip slip". So FoxNotes checks every name first, reads no more than each file says it holds, and stops when the total gets too big.
+
+**Look at this file:** [`src-tauri/src/notion.rs`](../../src-tauri/src/notion.rs), `safe_path`.
+
 ## Next
 
 Back to the [course start](README.md).

@@ -1,5 +1,5 @@
 // Which wikilink, if any, sits at a spot in a line: `[[Target|shown]]` gives "Target".
-// Same rules as src-tauri/src/links.rs, so following a link and backlinks agree.
+// In a table the `|` is written `\|`. Same rules as src-tauri/src/links.rs, so following a link and backlinks agree.
 export function linkAt(line: string, offset: number): string | null {
   const start = line.lastIndexOf("[[", offset);
   if (start < 0) return null;
@@ -7,7 +7,7 @@ export function linkAt(line: string, offset: number): string | null {
   if (end < 0 || offset > end + 2) return null;
   const target = line
     .slice(start + 2, end)
-    .split(/[|#]/)[0]
+    .split(/\\*\||#/)[0]
     .trim();
   return target || null;
 }
