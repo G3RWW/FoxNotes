@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 26)
+- Last updated: 2026-12-28 (build step 8, chunk 27)
 
 ## Where things stand
 
@@ -530,6 +530,16 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Known gap: when two notes have the same name, the import links to the full path. Obsidian opens the right one, but FoxNotes looks only at the name and can open the other.
 - Checks: cargo test, clippy, fmt, Biome, Vitest and `npm run build`, with zips made in the tests. No real Notion export has been tried, and neither has the button in the real app window.
 
+## Done 2026-12-28, build step 8, chunk 27
+
+- Export the open note as a PDF (Windows): when a note is open, the export window starts with a new choice, "This note", and the format "PDF". Folder and vault exports are unchanged. Opening Settings closes the note, so the app now remembers which one it was.
+- `src-tauri/src/html.rs` makes the page: A4, black on white, no "All notes" link. Links to other notes become plain text, web links stay clickable, web pictures become links, and `<details>` are unfolded. Headings stay with their text, and pictures, code blocks and table rows aren't cut in two when they fit on a page.
+- `src-tauri/src/pdf.rs` prints it in a hidden window with WebView2's `PrintToPdf`. That window has scripts off, no network, and gets only the page and its own pictures. It stops after 60 seconds.
+- An older PDF is replaced only by a complete new one. A file that isn't a PDF is never replaced, and a picture that can't be read stops the export.
+- Fix: Tauri lets every window of the app call the app's own commands, also without a capability. Now only the main window can (`from_main_only` in `src-tauri/src/lib.rs`).
+- Known gap: in tables with 7 or more columns, words can break in the middle so the table fits the page.
+- Checks: cargo test, clippy, fmt, Biome, Vitest and `npm run build`. A 12-page test note was printed through the real code and looked at page by page, and a local test server saw no requests. The window was tried in a browser with a stand-in for Rust. The save dialog and the whole path in the real app window were not tried.
+
 ## Next launch: build plan, in order
 
 
@@ -599,7 +609,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - capture and share. Chunks 18 (capture window), 19 (Win+Alt+N from any program, "Paste clipboard"), 20 (screenshot to note, pasted pictures) and 21 (web clipper) are done. The Windows part of capture is finished.
    - widgets: only for Android, so they wait for the Android setup ("Waiting on owner").
    - locked and encrypted notes: wait for the owner's decision on the key ("Waiting on owner").
-   - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages), 24 (import a Markdown folder and text files), 25 (unreadable notes) and 26 (import a Notion export) are done. Next: PDF export, then exporting one note.
+   - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages), 24 (import a Markdown folder and text files), 25 (unreadable notes), 26 (import a Notion export) and 27 (the open note as a PDF) are done. Next: device calendar.
    - device calendar
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 
@@ -609,6 +619,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 
 - Locked notes (step 8): decide where the encryption key is kept and what happens when it is lost, and whether locked notes should be encrypted or only hidden behind Windows Hello.
 - Export: export a vault from Settings and open the zip. Then export it as HTML, unzip it and open `index.html`.
+- PDF: open a note with a picture, a table and some code, go to Settings, press "Export and import", then Export with "This note" chosen. Open the PDF and check how it looks.
 - Import: in Settings, press "Export and import". Import a folder with some notes, then a `.txt` file, and look for them in the note list.
 - Notion import: in Notion, export some pages and a database as "Markdown & CSV", then import the zip with "Notion export". Check the names, links, pictures and properties, and open the folder in Obsidian too.
 - Quick capture: with FoxNotes running, press Win+Alt+N from another program, and try "Paste clipboard" in the capture window.

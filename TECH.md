@@ -89,6 +89,7 @@ Solid 2 is four weeks old, so pin exact versions.
 | Clipboard pictures as PNG (`picture.rs`) | `png` | 0.18 |
 | Export as a zip (`export.rs`), reading a Notion export (`notion.rs`) | `zip`, desktop only, default features off, only `deflate-flate2-zlib-rs` | 9.10. Streams, writes files over 4 GB (zip64), and its deflate is pure Rust |
 | Notes as web pages in an export (`html.rs`), finding links and code in a Notion export (`notion.rs`) | `pulldown-cmark`, desktop only, default features off, only `html` | 0.13. Small, pure Rust, reads Obsidian's wikilinks, tables, tasks and footnotes, and hands over each piece so unsafe HTML and addresses can be stopped |
+| A note as a PDF (`pdf.rs`): WebView2's own `PrintToPdf` | `webview2-com` and `windows` (default features off, only `Win32_Foundation`), Windows only | 0.39.1 and 0.62.2, the versions Tauri already brings in through `wry`. No PDF library needed. Update them only together with Tauri, because its WebView2 objects fit only the same version |
 | Local time of files in a zip | `time` with `local-offset`, desktop only | 0.3. Tauri already brings it in |
 | Key storage on Windows | `keyring` 4.x *(verify Windows backend features)* or DPAPI | – |
 

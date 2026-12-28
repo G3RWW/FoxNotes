@@ -23,6 +23,10 @@ export function savedText(done: Exported): string {
   return parts.join(" · ");
 }
 
+/** The line shown when a note is saved as a PDF. */
+export const savedPdfText = (done: Pick<Exported, "name" | "size">) =>
+  `Saved ${done.name} · ${sizeText(done.size)}`;
+
 /** The line shown when an import is done. */
 export function importedText(done: Imported): string {
   const text = `Imported ${count(done.files, "file")} into "${done.folder}"`;
