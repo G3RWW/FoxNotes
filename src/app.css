@@ -361,7 +361,7 @@ button {
   gap: 12px;
 }
 
-/* Quick capture (Ctrl Shift N). */
+/* Quick capture (Ctrl Shift N, or Win Alt N from any program). */
 .capture {
   width: min(620px, calc(100% - 32px));
   margin-top: 15vh;
@@ -377,8 +377,28 @@ button {
   background: transparent;
 }
 
+.capture-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.capture-keys {
+  display: flex;
+  gap: 4px;
+}
+
+.capture-keys span {
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: 12px / 20px var(--font-mono);
+  color: var(--text-muted);
+}
+
 .capture-title {
-  margin: 0 0 12px;
+  margin: 0;
   font-family: var(--font-logo);
   font-weight: 700;
   font-size: 24px;
@@ -395,6 +415,35 @@ button {
   color: var(--text);
   font: 15px var(--font-ui);
   resize: vertical;
+}
+
+.capture-paste {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: transparent;
+  font: inherit;
+  color: var(--text);
+}
+
+.capture-paste:disabled {
+  opacity: 0.5;
+}
+
+/* Always in the page, empty until needed, so screen readers announce the change. */
+.capture-status {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.capture-status:not(:empty) {
+  margin-top: 8px;
 }
 
 .capture-path {

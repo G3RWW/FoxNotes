@@ -30,6 +30,10 @@ export const appendDaily = (date: string, line: string) =>
 /** Add text to `inbox/{date} capture.md`; returns that path. */
 export const captureNote = (date: string, text: string) =>
   call<string>("capture_note", { date, text });
+/** Whether Win+Alt+N opens quick capture from any program. */
+export const captureShortcut = () => call<boolean>("capture_shortcut");
+/** The clipboard's text, empty when it holds none. Call it only when the user asks to paste. */
+export const readClipboard = () => call<string>("read_clipboard");
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });
@@ -76,4 +80,10 @@ export const writeNote = (path: string, content: string) =>
 export async function onNotesChanged(onChange: (paths: string[]) => void): Promise<() => void> {
   const { listen } = await import("@tauri-apps/api/event");
   return listen<string[]>("notes-changed", (e) => onChange(e.payload));
+}
+
+/** Desktop: run `onPress` when Win+Alt+N is pressed in any program. Returns a function that stops listening. */
+export async function onQuickCapture(onPress: () => void): Promise<() => void> {
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen("quick-capture", () => onPress());
 }

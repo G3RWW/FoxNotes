@@ -845,6 +845,22 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), `capture_note`.
 
+## Step 8, chunk 19: capture from any program
+
+**What was built:** while FoxNotes is running, press Win Alt N in any other program and the capture window opens in front. Its new "Paste clipboard" button puts copied text where your cursor is.
+
+**Files:**
+
+- [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs): `register_capture_shortcut`.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `capture_shortcut` and `read_clipboard`.
+- [`src/App.tsx`](../../src/App.tsx): opens capture when the shortcut is pressed.
+- [`src/capture/Capture.tsx`](../../src/capture/Capture.tsx): the key labels and the button.
+- [`src/capture/paste.ts`](../../src/capture/paste.ts): tidies the line breaks in pasted text.
+
+**The one new idea:** *ask Windows, and accept a no.* A normal shortcut only works while its own window is in front. For this one, FoxNotes asks Windows to pass on the key from anywhere. Only one program can have a key, so the answer can be no; then FoxNotes starts as usual, just without that shortcut.
+
+**Look at this file:** [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs), `register_capture_shortcut`.
+
 ## Next
 
 Back to the [course start](README.md).
