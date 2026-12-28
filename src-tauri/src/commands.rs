@@ -2,11 +2,13 @@
 //! vault and its cached index, so the logic is testable without a running app.
 
 use crate::index::NoteIndex;
+use crate::picture;
 use crate::storage::{FsVault, VaultStorage};
 use crate::vault::NoteEntry;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use tauri::image::Image;
 use tauri::{Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_store::StoreExt;
@@ -345,6 +347,26 @@ impl OpenVault {
         Ok(path)
     }
 
+    /// Save a clipboard picture as `{prefix} {stamp}.png`, adding " 2", " 3" and so on when that
+    /// name is taken. `stamp` is the front end's local time, `YYYY-MM-DD HHMMSS`.
+    pub fn save_picture(&self, prefix: &str, stamp: &str, png: &[u8]) -> Result<String, String> {
+        if !picture::is_stamp(stamp) {
+            return Err(format!("{stamp} is not a date and time"));
+        }
+        for n in 1..10 {
+            let name = match n {
+                1 => format!("{prefix} {stamp}"),
+                n => format!("{prefix} {stamp} {n}"),
+            };
+            let saved = self.save_drawing(&name, "png", png);
+            // The message `vault::create_drawing` gives for a name in use.
+            if saved != Err(format!("{name}.png already exists")) {
+                return saved;
+            }
+        }
+        Err("too many pictures with this name".into())
+    }
+
     /// Every `.base` view file in the vault.
     pub fn bases(&self) -> Result<Vec<NoteEntry>, String> {
         self.with(|s| s.store.list_bases())
@@ -679,6 +701,71 @@ fn text_or_empty(read: Result<String, String>) -> Result<String, String> {
     }
 }
 
+/// Save the clipboard's picture into the vault; returns its path, or nothing when the clipboard
+/// holds no picture. Called only by the Paste clipboard button.
+#[tauri::command]
+pub async fn paste_picture(app: tauri::AppHandle, stamp: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let image = picture_or_none(app.clipboard().read_image().map_err(|e| e.to_string()))?;
+        save_image(&app, "Pasted image", &stamp, image)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Let the user take a snip and save it into the vault; returns its path, or nothing when they
+/// cancelled.
+#[cfg(windows)]
+#[tauri::command]
+pub async fn take_screenshot(
+    app: tauri::AppHandle,
+    stamp: String,
+) -> Result<Option<String>, String> {
+    if !picture::is_stamp(&stamp) {
+        return Err(format!("{stamp} is not a date and time"));
+    }
+    // This waits for the user, so never on the main thread.
+    tauri::async_runtime::spawn_blocking(move || {
+        let window = app
+            .get_webview_window("main")
+            .ok_or("the window is missing")?;
+        let image = crate::snip::take(&window, || {
+            picture_or_none(app.clipboard().read_image().map_err(|e| e.to_string()))
+        })?;
+        save_image(&app, "Screenshot", &stamp, image)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn save_image(
+    app: &tauri::AppHandle,
+    prefix: &str,
+    stamp: &str,
+    image: Option<Image>,
+) -> Result<Option<String>, String> {
+    let Some(image) = image else {
+        return Ok(None);
+    };
+    let png = picture::encode_png(image.rgba(), image.width(), image.height())?;
+    app.state::<OpenVault>()
+        .save_picture(prefix, stamp, &png)
+        .map(Some)
+}
+
+/// "The clipboard holds no picture" is not an error, told apart by its message as in
+/// `text_or_empty`: Windows first, then Android, where the plugin can't read pictures.
+fn picture_or_none<T>(read: Result<T, String>) -> Result<Option<T>, String> {
+    const NO_PICTURE: [&str; 2] = [
+        "not available in the requested format",
+        "Unsupported on this platform",
+    ];
+    match read {
+        Err(e) if NO_PICTURE.iter().any(|m| e.contains(m)) => Ok(None),
+        other => other.map(Some),
+    }
+}
+
 #[tauri::command]
 pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Result<(), String> {
     state.write(&path, &content)
@@ -804,6 +891,50 @@ mod tests {
             Ok(String::new())
         );
         assert!(text_or_empty(Err("the clipboard is in use".into())).is_err());
+    }
+
+    #[test]
+    fn a_clipboard_without_a_picture_is_none_but_other_errors_stay() {
+        assert_eq!(picture_or_none(Ok(1)), Ok(Some(1)));
+        #[cfg(desktop)]
+        assert_eq!(
+            picture_or_none::<()>(Err(arboard::Error::ContentNotAvailable.to_string())),
+            Ok(None)
+        );
+        assert_eq!(
+            picture_or_none::<()>(Err("Unsupported on this platform".into())),
+            Ok(None)
+        );
+        assert!(picture_or_none::<()>(Err("the clipboard is in use".into())).is_err());
+    }
+
+    #[test]
+    fn a_picture_whose_name_is_taken_gets_a_number() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-picture", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+
+        let stamp = "2026-12-28 153045";
+        let png = picture::encode_png(&[1, 2, 3, 255], 1, 1).unwrap();
+        let save = || open.save_picture("Screenshot", stamp, &png);
+        assert_eq!(save().unwrap(), "Screenshot 2026-12-28 153045.png");
+        assert_eq!(save().unwrap(), "Screenshot 2026-12-28 153045 2.png");
+        assert_eq!(save().unwrap(), "Screenshot 2026-12-28 153045 3.png");
+        for _ in 4..10 {
+            save().unwrap();
+        }
+        assert!(save().is_err(), "gives up after a few");
+        assert_eq!(
+            fs::read(vault.join("Screenshot 2026-12-28 153045 2.png")).unwrap(),
+            png
+        );
+        assert!(open.save_picture("Screenshot", "../x", &png).is_err());
+        assert!(open.save_picture("Screenshot", stamp, b"no png").is_err());
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]

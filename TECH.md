@@ -85,6 +85,8 @@ Solid 2 is four weeks old, so pin exact versions.
 | Full-text index | Start with a simple in-memory index; consider `tantivy` 0.27 only for vaults far above 10k notes | – |
 | Encryption | `age` (passphrase / X25519), files `*.md.age` | 0.13 |
 | Windows APIs (Hello, calendar) | `windows` + `windows-core`, same version | 0.101 |
+| Screenshots: opening Windows' snipping tool, watching the clipboard (`snip.rs`) | `windows-sys`, Windows only | 0.101 |
+| Clipboard pictures as PNG (`picture.rs`) | `png` | 0.18 |
 | Key storage on Windows | `keyring` 4.x *(verify Windows backend features)* or DPAPI | – |
 
 ### Tauri plugins
@@ -98,7 +100,7 @@ Solid 2 is four weeks old, so pin exact versions.
 | single-instance | 2.5 | ✓ | – | One window per vault |
 | global-shortcut | 2.4 | ✓ | – | Win+Alt+N quick capture. From Rust only: no npm package or permission |
 | notification | 2.8 | ✓ (installed builds only) | ✓ | Reminders |
-| clipboard-manager | 2.5 | ✓ | ✓ | "Paste clipboard" in quick capture. From Rust only (`read_clipboard`): no npm package or permission |
+| clipboard-manager | 2.5 | ✓ | ✓ | "Paste clipboard" and "Screenshot" in quick capture. From Rust only (`read_clipboard`, `paste_picture`, `take_screenshot`): no npm package or permission |
 | opener | 2.5+ | ✓ | ✓ | Open links and files. Replaces `shell.open`. |
 | deep-link | 2.6 | ✓ | ✓ | `foxnotes://` links |
 | biometric | 2.5 | – | ✓ | Locked notes on Android |
