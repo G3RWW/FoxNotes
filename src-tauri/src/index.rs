@@ -165,7 +165,7 @@ impl NoteIndex {
                 n.links.iter().any(|l| {
                     l.rsplit('/')
                         .next()
-                        .is_some_and(|last| last.eq_ignore_ascii_case(name))
+                        .is_some_and(|last| crate::links::same_name(last, name))
                 })
             })
             .map(|(path, _)| path.clone())
