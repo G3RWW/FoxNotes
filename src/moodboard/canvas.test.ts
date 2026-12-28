@@ -6,7 +6,9 @@ import {
   newId,
   parseCanvas,
   pictureName,
+  removeNode,
   resetRotation,
+  restoreNode,
   rotate,
   rotation,
   scale,
@@ -144,5 +146,53 @@ describe("inside", () => {
     const [a, b] = [group("a"), group("b")];
     expect(inside(a, [a, b])).toEqual([b]);
     expect(inside(b, [a, b])).toEqual([a]);
+  });
+});
+
+describe("removeNode and restoreNode", () => {
+  const edge = (id: string, fromNode: string, toNode: string) => ({ id, fromNode, toNode });
+  const board = () => ({
+    nodes: ["a", "b", "c"].map((id) => ({ ...card(), id })),
+    edges: [edge("1", "a", "b"), edge("2", "a", "c"), edge("3", "b", "c")],
+  });
+  const ids = (list: { id: string }[]) => list.map((x) => x.id);
+
+  it("takes the node and its edges, and puts them back as they were", () => {
+    const c = board();
+    const before = toCanvasText(c);
+    const removed = removeNode(c, "b");
+    expect(ids(c.nodes)).toEqual(["a", "c"]);
+    expect(ids(c.edges)).toEqual(["2"]);
+    if (!removed) throw new Error("not removed");
+    restoreNode(c, removed);
+    expect(toCanvasText(c)).toBe(before);
+  });
+
+  it("returns null for an id that is not there", () => {
+    const c = board();
+    expect(removeNode(c, "x")).toBeNull();
+    expect(toCanvasText(c)).toBe(toCanvasText(board()));
+  });
+
+  it("keeps later changes and skips edges with a missing end", () => {
+    const c = board();
+    const removed = removeNode(c, "c");
+    if (!removed) throw new Error("not removed");
+    removeNode(c, "a");
+    c.nodes.push({ ...card(), id: "d" });
+    c.edges.push(edge("4", "b", "d"));
+    restoreNode(c, removed);
+    expect(ids(c.nodes)).toEqual(["b", "d", "c"]);
+    expect(ids(c.edges)).toEqual(["4", "3"]);
+  });
+
+  it("does nothing when the id is taken", () => {
+    const c = board();
+    const removed = removeNode(c, "b");
+    if (!removed) throw new Error("not removed");
+    c.nodes.push({ ...card(), id: "b" });
+    const before = toCanvasText(c);
+    restoreNode(c, removed);
+    expect(toCanvasText(c)).toBe(before);
   });
 });

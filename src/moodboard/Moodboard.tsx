@@ -1,4 +1,4 @@
-import { createSignal, For, onSettled, Show } from "solid-js";
+import { createSignal, For, flush, onSettled, Show } from "solid-js";
 import { Cover } from "../table/Cover";
 import type { NoteEntry } from "../vault";
 import {
@@ -9,7 +9,10 @@ import {
   newId,
   parseCanvas,
   pictureName,
+  type Removed,
+  removeNode,
   resetRotation,
+  restoreNode,
   rotate,
   rotation,
   scale,
@@ -66,6 +69,15 @@ export function Moodboard(props: {
     setTick(tick() + 1);
     save();
   };
+  // The last deleted card, for one undo. A plain variable, so it can be read right after it is set.
+  let removed: Removed | null = null;
+  const [canUndo, setCanUndo] = createSignal(false);
+  const keep = (taken: Removed | null) => {
+    removed = taken;
+    setCanUndo(!!taken);
+  };
+  let section: HTMLElement | undefined;
+  let undoButton: HTMLButtonElement | undefined;
   // A pending name is saved before the selection moves on.
   const select = (id: string) => {
     commitName();
@@ -83,6 +95,7 @@ export function Moodboard(props: {
     setStatus("");
     try {
       setBoard(parseCanvas(await props.read(p)));
+      keep(null); // The board's cards are new objects now.
       if (p !== path()) {
         setSelected("");
         setColours([]);
@@ -95,12 +108,14 @@ export function Moodboard(props: {
   };
   const save = async () => {
     const b = board();
-    if (!b) return;
+    if (!b) return false;
     try {
       await props.write(path(), toCanvasText(b));
       setStatus("Saved");
+      return true;
     } catch (e) {
       fail(e);
+      return false;
     }
   };
   const create = async (e: SubmitEvent) => {
@@ -342,6 +357,11 @@ export function Moodboard(props: {
       openCard(n);
       return;
     }
+    if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      remove(n.id, true);
+      return;
+    }
     const factor = { "-": 1 / 1.1, "+": 1.1, "=": 1.1 }[e.key];
     const turn = n.type === "group" ? undefined : { "[": -15, "]": 15 }[e.key];
     if (factor || turn) {
@@ -361,6 +381,41 @@ export function Moodboard(props: {
     save();
   };
 
+  // Only the board file changes; the picture or note a card points at is left alone.
+  const remove = async (id: string, byKeyboard: boolean) => {
+    const b = board();
+    const taken = b && removeNode(b, id);
+    if (!taken) return;
+    keep(taken);
+    if (drag?.nodes.includes(taken.node)) drag = null;
+    // A name typed for the deleted group is dropped; one typed for another group is saved.
+    if (editing?.node === taken.node) {
+      editing = null;
+      setDraft(null);
+    } else commitName();
+    setSelected("");
+    setBoard({ ...b });
+    if (byKeyboard) {
+      flush(); // The button is disabled until the screen catches up.
+      undoButton?.focus();
+    }
+    if ((await save()) && removed === taken) setStatus("Deleted. Undo delete brings it back.");
+  };
+  const undoRemove = (byKeyboard: boolean) => {
+    const b = board();
+    if (!b || !removed) return;
+    restoreNode(b, removed);
+    const { id } = removed.node;
+    keep(null);
+    setBoard({ ...b });
+    select(id);
+    save();
+    if (byKeyboard) {
+      flush();
+      section?.querySelector<HTMLElement>('.moodboard-card[aria-pressed="true"]')?.focus();
+    }
+  };
+
   const label = (n: CanvasNode) => {
     if (n.type === "text") return n.text ?? "";
     if (n.type === "file") return n.file ?? "";
@@ -370,7 +425,7 @@ export function Moodboard(props: {
   };
 
   return (
-    <section class="article moodboard" aria-label="Moodboard">
+    <section ref={section} class="article moodboard" aria-label="Moodboard">
       <div class="drawing-tools">
         <For each={boards()}>
           {(b) => (
@@ -521,6 +576,24 @@ export function Moodboard(props: {
           >
             Reset rotation
           </button>
+          {/* A click with no `detail` came from the keyboard. */}
+          <button
+            type="button"
+            class="bar-button"
+            disabled={!current()}
+            onClick={(e) => remove(selected(), e.detail === 0)}
+          >
+            Delete card
+          </button>
+          <button
+            ref={undoButton}
+            type="button"
+            class="bar-button"
+            disabled={!canUndo()}
+            onClick={(e) => undoRemove(e.detail === 0)}
+          >
+            Undo delete
+          </button>
         </Show>
         <span class="meta" role="status">
           {status()}
@@ -544,7 +617,7 @@ export function Moodboard(props: {
                   <button
                     type="button"
                     class={{ "moodboard-card": true, "moodboard-group": n.type === "group" }}
-                    aria-label={`${n.type} card: ${label(n)}. Arrow keys move it, minus and plus resize it${n.type === "group" ? "" : ", [ and ] rotate it"}.${isNote(n) ? " Enter opens it." : ""}`}
+                    aria-label={`${n.type} card: ${label(n)}. Arrow keys move it, minus and plus resize it${n.type === "group" ? "" : ", [ and ] rotate it"}. Delete removes it.${isNote(n) ? " Enter opens it." : ""}`}
                     aria-pressed={selected() === n.id ? "true" : "false"}
                     style={{
                       width: size(n.width),

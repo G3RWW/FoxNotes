@@ -804,6 +804,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/canvas.rs`](../../src-tauri/src/canvas.rs), `repoint`.
 
+## Step 8, chunk 16: deleting cards, with Undo
+
+**What was built:** select a card on a board and press "Delete card", or press the Delete key. "Undo delete" brings it back. The picture or note behind the card stays in your vault.
+
+**Files:**
+
+- [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts): `removeNode` and `restoreNode`, and their tests.
+- [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx): the two buttons and the keys.
+
+**The one new idea:** *to undo, keep what you took out and where it was.* The app remembers the card, its lines and their places in the lists, so it can put them back in the same order.
+
+**Look at this file:** [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts), `removeNode`.
+
 ## Next
 
 Back to the [course start](README.md).
