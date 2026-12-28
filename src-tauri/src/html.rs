@@ -2,7 +2,8 @@
 //! Notes can hold text clipped from websites, so nothing in a note may run or reach outside:
 //! raw HTML is escaped apart from `HARMLESS`, a local address is written only when it leads to
 //! an exported file, and every page forbids scripts, frames and forms. Comments, which Obsidian
-//! hides, are taken out before any of these checks.
+//! hides, are taken out before any of these checks. The page that is printed as a PDF (pdf.rs)
+//! comes from here too.
 
 use crate::props;
 use pulldown_cmark::{
@@ -31,6 +32,11 @@ const PICTURES: &[&str] = &[
 const POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; \
     img-src 'self' https:; base-uri 'none'; form-action 'none'";
 
+/// The page for a PDF gets pictures only from where it comes from itself: the scheme in pdf.rs.
+#[cfg(any(windows, test))]
+pub const PRINT_POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; \
+    img-src 'self'; base-uri 'none'; form-action 'none'";
+
 /// The colours are Nature Fox from DESIGN.md.
 const STYLE: &str = "
 :root{color-scheme:light dark;--bg:#FBF7F1;--surface:#FFFFFF;--surface-2:#F1EAE0;--text:#1E1A16;--text-muted:#6B6259;--accent:#A84E0E;--border:#E0D6C8}
@@ -57,6 +63,40 @@ mark{background:var(--surface-2);color:inherit;border-bottom:2px solid var(--acc
 .footnote{font-size:14px}
 .footnote>p:first-of-type{display:inline}
 @media print{body{max-width:none;padding:0;background:none}nav{display:none}pre{white-space:pre-wrap}pre,blockquote,img,tr{break-inside:avoid}}
+";
+
+/// For paper: black on white, the other colours are Nature Fox (light). A picture is never taller
+/// than an A4 page, and long words and code lines wrap because paper can't scroll.
+/// Only tables with few columns keep short words whole; a wide one must fit first.
+#[cfg(any(windows, test))]
+const PRINT_STYLE: &str = "
+:root{color-scheme:only light;--bg:#FFFFFF;--surface-2:#F1EAE0;--text:#000000;--text-muted:#6B6259;--accent:#A84E0E;--border:#E0D6C8}
+body{margin:0;background:var(--bg);color:var(--text);font:11pt/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+h1,h2,h3,h4,h5,h6{margin:16pt 0 6pt;line-height:1.3;break-after:avoid;break-inside:avoid}
+h1:first-child{margin-top:0}
+a{color:var(--accent)}
+img{max-width:100%;max-height:240mm;height:auto;object-fit:contain;object-position:left top;break-inside:avoid}
+pre,code,kbd{font-family:ui-monospace,Consolas,monospace;font-size:9.5pt}
+code,kbd{padding:0 3pt;border-radius:3pt;background:var(--surface-2)}
+pre{padding:8pt 12pt;border-radius:6pt;background:var(--surface-2);white-space:pre-wrap;break-inside:avoid}
+pre code{padding:0}
+table{max-width:100%;margin:12pt 0;border-collapse:collapse}
+tr{break-inside:avoid}
+th,td{padding:3pt 9pt;border:1px solid var(--border);text-align:left}
+th{background:var(--surface-2)}
+table:not(:has(th:nth-child(7))) :is(th,td){min-width:4em}
+table:has(th:nth-child(9)){font-size:8pt}
+table:has(th:nth-child(9)) :is(th,td){padding:2pt}
+blockquote{margin:12pt 0;padding:0 12pt;border-left:3pt solid var(--border)}
+blockquote.markdown-alert-note{padding:3pt 12pt;border-color:var(--accent)}
+.markdown-alert-note>p:first-child{font-weight:600;break-after:avoid}
+li>input{margin:0 6pt 0 0}
+hr{border:0;border-top:1px solid var(--border)}
+mark{background:var(--surface-2);color:inherit;border-bottom:1.5pt solid var(--accent)}
+.missing{color:var(--text-muted);text-decoration:underline dashed}
+.properties{font-size:9.5pt;color:var(--text-muted)}
+.footnote{font-size:9.5pt}
+.footnote>p:first-of-type{display:inline}
 ";
 
 /// What the export holds: which page each note becomes and where links lead.
@@ -198,18 +238,38 @@ impl Site {
             }
             body.push_str("</ul>\n");
         }
-        document(&self.title, &body)
+        document(&self.title, &body, POLICY, STYLE)
     }
 
     /// The page for the note at `path`, whose text is `text`.
     pub fn note_page(&self, path: &str, text: &str) -> String {
-        let (properties, note) = split_frontmatter(text.trim_start_matches('\u{feff}'));
-        let name = note_name(path);
-        let mut body = format!(
-            "<nav><a href=\"{}\">All notes</a></nav>\n<h1>{}</h1>\n",
-            relative(path, &self.index),
-            escape(name)
+        let nav = format!(
+            "<nav><a href=\"{}\">All notes</a></nav>\n",
+            relative(path, &self.index)
         );
+        let (body, _) = self.body(path, text, None);
+        document(note_name(path), &(nav + &body), POLICY, STYLE)
+    }
+
+    /// The page for a PDF of the note at `path`, and the files its pictures come from. A
+    /// picture's address in the page is its place in that list. Only web links and links inside
+    /// the note lead anywhere.
+    #[cfg(any(windows, test))]
+    pub fn print_page(&self, path: &str, text: &str) -> (String, Vec<String>) {
+        let (body, pictures) = self.body(path, text, Some(Vec::new()));
+        let page = document(note_name(path), &body, PRINT_POLICY, PRINT_STYLE);
+        (page, pictures.unwrap_or_default())
+    }
+
+    /// The note's name, properties and text. `print` as in `Page`; it comes back filled.
+    fn body(
+        &self,
+        path: &str,
+        text: &str,
+        print: Option<Vec<String>>,
+    ) -> (String, Option<Vec<String>>) {
+        let (properties, note) = split_frontmatter(text.trim_start_matches('\u{feff}'));
+        let mut body = format!("<h1>{}</h1>\n", escape(note_name(path)));
         // A nested or block value (`|`, `>-`) has no text of its own (`props::properties`).
         let block = |value: &str| value.len() <= 3 && value.starts_with(['|', '>']);
         let rows: String = properties
@@ -226,8 +286,9 @@ impl Site {
             ));
         }
         let note = without_comments(note);
-        html::push_html(&mut body, Page::new(self, path).events(&note).into_iter());
-        document(name, &body)
+        let (events, print) = Page::new(self, path, print).events(&note);
+        html::push_html(&mut body, events.into_iter());
+        (body, print)
     }
 
     /// The exported file that `target` means in the note at `from`.
@@ -358,10 +419,12 @@ struct Page<'a> {
     open: Vec<Open>,
     in_link: bool,
     footnotes: HashMap<String, usize>,
+    /// For a PDF: the picture files used so far. Nothing for the page of an HTML export.
+    print: Option<Vec<String>>,
 }
 
 impl<'a> Page<'a> {
-    fn new(site: &'a Site, path: &'a str) -> Self {
+    fn new(site: &'a Site, path: &'a str, print: Option<Vec<String>>) -> Self {
         Self {
             site,
             path,
@@ -369,10 +432,11 @@ impl<'a> Page<'a> {
             open: Vec::new(),
             in_link: false,
             footnotes: HashMap::new(),
+            print,
         }
     }
 
-    fn events(mut self, note: &'a str) -> Vec<Event<'a>> {
+    fn events(mut self, note: &'a str) -> (Vec<Event<'a>>, Option<Vec<String>>) {
         let events = TextMergeStream::new(Parser::new_ext(note, options())).collect();
         let events = callouts(without_html_comments(events));
         let ids = heading_ids(&events);
@@ -449,7 +513,17 @@ impl<'a> Page<'a> {
             at += 1;
         }
         self.close_raw(0);
-        self.out
+        (self.out, self.print)
+    }
+
+    /// The address to write for a place. In a PDF the vault's other files are out of reach.
+    fn address(&self, place: &Place) -> Option<String> {
+        match place {
+            Place::File(path, part) if self.print.is_some() => (path == self.path)
+                .then(|| self.site.address(self.path, &Place::Here(part.clone())))
+                .flatten(),
+            _ => self.site.address(self.path, place),
+        }
     }
 
     /// Add HTML that is already safe.
@@ -528,7 +602,11 @@ impl<'a> Page<'a> {
             }
         } else if self.open.len() < DEEPEST {
             self.open.push(Open::Raw(name));
-            self.write(format!("<{name}>"));
+            // Paper can't be unfolded.
+            self.write(match (name, &self.print) {
+                ("details", Some(_)) => "<details open>".into(),
+                _ => format!("<{name}>"),
+            });
         }
     }
 
@@ -537,7 +615,7 @@ impl<'a> Page<'a> {
         let place = self.site.place(self.path, kind, &address, false);
         let close = if self.in_link {
             ""
-        } else if let Some(address) = self.site.address(self.path, &place) {
+        } else if let Some(address) = self.address(&place) {
             self.in_link = true;
             let title = match title.as_str() {
                 "" => String::new(),
@@ -545,7 +623,7 @@ impl<'a> Page<'a> {
             };
             self.write(format!("<a href=\"{}\"{title}>", escape(&address)));
             "</a>"
-        } else if matches!(place, Place::Missing) {
+        } else if matches!(place, Place::Missing) && self.print.is_none() {
             self.write("<span class=\"missing\">");
             "</span>"
         } else {
@@ -570,15 +648,30 @@ impl<'a> Page<'a> {
         };
         let shown = escape(shown);
         let picture = match &place {
-            Place::Web(address) => address
-                .get(..6)
-                .is_some_and(|s| s.eq_ignore_ascii_case("https:")),
+            // Printing asks nothing from the web, so there such a picture is a link.
+            Place::Web(address) => {
+                self.print.is_none()
+                    && address
+                        .get(..6)
+                        .is_some_and(|s| s.eq_ignore_ascii_case("https:"))
+            }
             Place::File(path, _) => {
                 extension(path).is_some_and(|e| PICTURES.contains(&e.to_ascii_lowercase().as_str()))
             }
             _ => false,
         };
-        let html = match self.site.address(self.path, &place) {
+        let address = match (&place, &mut self.print) {
+            (Place::File(path, _), Some(pictures)) if picture => {
+                let at = pictures.iter().position(|p| p == path);
+                Some(at.unwrap_or_else(|| {
+                    pictures.push(path.clone());
+                    pictures.len() - 1
+                }))
+                .map(|at| at.to_string())
+            }
+            _ => self.address(&place),
+        };
+        let html = match address {
             Some(address) if picture => {
                 let size = size.map_or(String::new(), |(width, height)| {
                     let height = height.map_or(String::new(), |h| format!(" height=\"{h}\""));
@@ -1010,12 +1103,12 @@ fn split_frontmatter(text: &str) -> (BTreeMap<String, String>, &str) {
     (BTreeMap::new(), text)
 }
 
-fn document(title: &str, body: &str) -> String {
+fn document(title: &str, body: &str, policy: &str, style: &str) -> String {
     format!(
         "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n\
-         <meta http-equiv=\"Content-Security-Policy\" content=\"{POLICY}\">\n\
+         <meta http-equiv=\"Content-Security-Policy\" content=\"{policy}\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-         <title>{}</title>\n<style>{STYLE}</style>\n</head>\n<body>\n{body}</body>\n</html>\n",
+         <title>{}</title>\n<style>{style}</style>\n</head>\n<body>\n{body}</body>\n</html>\n",
         escape(title)
     )
 }
@@ -1366,6 +1459,87 @@ mod tests {
         ] {
             assert_eq!(para(note), html, "{note}");
         }
+    }
+
+    /// The printed page after the note's name, and its pictures.
+    fn printed(note: &str) -> (String, Vec<String>) {
+        let (page, pictures) = site().print_page("Projects/Plan.md", note);
+        let (_, body) = page.split_once("<body>\n<h1>Plan</h1>\n").unwrap();
+        let body = body.strip_suffix("</body>\n</html>\n").unwrap();
+        (body.to_owned(), pictures)
+    }
+
+    fn printed_para(note: &str) -> String {
+        let (body, _) = printed(note);
+        let body = body.strip_prefix("<p>").unwrap_or(&body);
+        body.strip_suffix("</p>\n").unwrap_or(body).to_owned()
+    }
+
+    #[test]
+    fn a_printed_page_links_only_to_the_web_and_itself() {
+        for note in [
+            "[[Home|x]]",
+            "[[Outside|x]]",
+            "[[Nowhere|x]]",
+            "[x](../Home.md)",
+            "[x](gone.md)",
+            "[[talk.pdf|x]]",
+            "[x](talk.pdf#page=3)",
+            "![[Home|x]]",
+            "![[talk.pdf|x]]",
+            "[x](javascript:alert(1))",
+            "[x](file:///C:/x)",
+        ] {
+            assert_eq!(printed_para(note), "x", "{note}");
+        }
+        assert_eq!(
+            printed_para("[x](https://a.org/?q=1&r=2) [y](mailto:a@b.org)"),
+            "<a href=\"https://a.org/?q=1&amp;r=2\">x</a> <a href=\"mailto:a@b.org\">y</a>"
+        );
+        for note in [
+            "[[#Big part|x]]",
+            "[[Plan#Big part|x]]",
+            "[x](Plan.md#big-part)",
+        ] {
+            assert_eq!(printed_para(note), "<a href=\"#big-part\">x</a>", "{note}");
+        }
+    }
+
+    #[test]
+    fn printed_pictures_are_listed_once_and_web_ones_are_links() {
+        let (body, pictures) = printed(
+            "![[Pic.PNG]] ![[pic 2.png|cap|300x200]] ![again](deep/Pic.PNG) ![[gone.png]] ![w](https://a.org/b.png)",
+        );
+        assert_eq!(pictures, ["Projects/deep/Pic.PNG", "Projects/pic 2.png"]);
+        assert_eq!(
+            body,
+            "<p><img src=\"0\" alt=\"Pic.PNG\"> \
+             <img src=\"1\" alt=\"cap\" width=\"300\" height=\"200\"> \
+             <img src=\"0\" alt=\"again\"> <span class=\"missing\">gone.png</span> \
+             <a href=\"https://a.org/b.png\">w</a></p>\n"
+        );
+        // One in a link to another note stays, without the link.
+        assert_eq!(
+            printed_para("[![fox](deep/Pic.PNG)](../Home.md)"),
+            "<img src=\"0\" alt=\"fox\">"
+        );
+    }
+
+    #[test]
+    fn a_printed_page_is_as_safe_as_an_exported_one() {
+        let (page, pictures) = site().print_page(
+            "Projects/Plan.md",
+            "a %%secret%% <!-- hidden --> <script>alert(1)</script>\n\n\
+             <img src=x onerror=alert(1)>\n\n<iframe src=\"https://a.org\"></iframe>\n\n\
+             <details>\n<summary>More</summary>\n\ninside\n\n</details>",
+        );
+        assert!(pictures.is_empty());
+        assert!(!page.contains("secret") && !page.contains("hidden"));
+        assert!(!page.contains("<script") && !page.contains("<img") && !page.contains("<iframe"));
+        assert!(!page.contains("All notes") && !page.contains("prefers-color-scheme"));
+        assert!(page.contains(&format!("content=\"{PRINT_POLICY}\"")));
+        assert!(page.contains("<details open>"));
+        assert!(!PRINT_POLICY.contains("http") && !PRINT_POLICY.contains("script"));
     }
 
     #[test]

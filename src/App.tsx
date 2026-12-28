@@ -143,6 +143,14 @@ export function App() {
     }
   }
 
+  // The note that was open when Settings took its place, for "This note" in the export window.
+  // Only once it has a file: a new daily note gets one with the first typing.
+  const [noteBefore, setNoteBefore] = createSignal<string | null>(null);
+  const exportNote = () => {
+    const path = noteBefore();
+    return isWindowsApp && path && notes()?.some((n) => n.path === path) ? path : undefined;
+  };
+
   // After a change on disk. Never touches the open note, so typing stays.
   async function refreshNotes() {
     setNotes(await listNotes());
@@ -253,6 +261,7 @@ export function App() {
 
   async function open(folder: string) {
     setNotes(await openVault(folder));
+    setNoteBefore(null);
     setVaultName(folder.split(/[\\/]/).filter(Boolean).pop() ?? folder);
     // A clip that came before the vault was open, or that started the app.
     if (isWindowsApp) receiveClip();
@@ -591,7 +600,10 @@ export function App() {
     setError("");
     try {
       const { Settings } = await import("./settings/Settings");
+      // Pressing Settings again there keeps the note.
+      const open = settingsView() ? noteBefore() : current();
       if (!(await closeEditor())) return;
+      setNoteBefore(open);
       setJournalView(null);
       setTasksView(null);
       setTableView(null);
@@ -1073,6 +1085,7 @@ export function App() {
           const Component = Window();
           return (
             <Component
+              note={exportNote()}
               prepare={saveBeforeExport}
               // The watcher doesn't report a folder that is renamed into place.
               onImported={async () => {

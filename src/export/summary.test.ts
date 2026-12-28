@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { importedText, savedText, sizeText } from "./summary";
+import { importedText, savedPdfText, savedText, sizeText } from "./summary";
 
 test("sizes are short and never reach 1024", () => {
   expect(sizeText(0)).toBe("0 B");
@@ -18,6 +18,10 @@ test("the result names the zip, and links only when some were skipped", () => {
     "Saved Notes 2026-12-28.zip · 1 file · 2.0 KB · 1 link skipped",
   );
   expect(savedText({ ...done, links: 3 })).toMatch(/3 links skipped$/);
+});
+
+test("the result of a PDF has only its name and size", () => {
+  expect(savedPdfText({ name: "Plan.pdf", size: 84 * 1024 })).toBe("Saved Plan.pdf · 84 KB");
 });
 
 test("the import result says where the files went", () => {

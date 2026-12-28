@@ -867,6 +867,45 @@ pub async fn export_zip(
     .map_err(|e| e.to_string())?
 }
 
+/// Ask where to save, then print the note at `path` as a PDF. Returns nothing when the save
+/// dialog is cancelled. The front end never supplies the PDF's path.
+#[cfg(windows)]
+#[tauri::command]
+pub async fn export_pdf(
+    app: tauri::AppHandle,
+    path: String,
+) -> Result<Option<crate::pdf::Saved>, String> {
+    use crate::pdf;
+    use tauri_plugin_dialog::DialogExt;
+
+    // This waits for the user and then for the print window, so never on the main thread.
+    tauri::async_runtime::spawn_blocking(move || {
+        let transfer = app.state::<crate::export::Transfer>();
+        let _running = transfer.start()?;
+        let root = app.state::<OpenVault>().root()?;
+        // A note that can't be read says so before the user picks a place.
+        crate::vault::read_note(&root, &path)?;
+        let window = app
+            .get_webview_window("main")
+            .ok_or("the window is missing")?;
+        let picked = app
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Export")
+            .set_file_name(pdf::suggested_name(&path))
+            .add_filter("PDF", &["pdf"])
+            .blocking_save_file();
+        let Some(picked) = picked else {
+            return Ok(None);
+        };
+        let target = picked.into_path().map_err(|e| e.to_string())?;
+        pdf::export(&app, &root, &path, &target).map(Some)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Ask for a folder and copy it into the vault as a new folder. Returns nothing when the dialog
 /// is cancelled.
 #[cfg(desktop)]

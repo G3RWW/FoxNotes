@@ -12,6 +12,8 @@ pub mod index;
 pub mod links;
 #[cfg(desktop)]
 pub mod notion;
+#[cfg(windows)]
+pub mod pdf;
 pub mod picture;
 pub mod props;
 pub mod search;
@@ -99,6 +101,21 @@ fn register_capture_shortcut(app: &tauri::App) -> bool {
         .is_ok()
 }
 
+/// Only the main window may use the app's commands. Capabilities don't see to that: Tauri lets
+/// every window whose page comes from the app call them, and the print window (pdf.rs) shows
+/// notes that can hold text from websites.
+pub fn from_main_only<R: tauri::Runtime>(
+    commands: impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        if invoke.message.webview_ref().label() == "main" {
+            return commands(invoke);
+        }
+        invoke.resolver.reject("not allowed in this window");
+        true
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -123,8 +140,10 @@ pub fn run() {
             listen_for_clips(app);
             Ok(())
         });
+    #[cfg(windows)]
+    let builder = pdf::register(builder);
     builder
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(from_main_only(tauri::generate_handler![
             commands::open_vault,
             commands::last_vault,
             commands::list_notes,
@@ -166,13 +185,15 @@ pub fn run() {
             commands::list_folders,
             #[cfg(desktop)]
             commands::export_zip,
+            #[cfg(windows)]
+            commands::export_pdf,
             #[cfg(desktop)]
             commands::import_folder,
             #[cfg(desktop)]
             commands::import_texts,
             #[cfg(desktop)]
             commands::import_notion,
-        ])
+        ]))
         .run(tauri::generate_context!())
         .expect("FoxNotes failed to start");
 }
