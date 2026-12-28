@@ -141,7 +141,8 @@ Tapping tags and status (see design) must edit the YAML **surgically**:
 These are already safe (stored as plain text and never changed), but should display well:
 
 - Callouts (`> [!note]`), `==highlights==`, `%%comments%%` (hidden in reading view), math (`$…$`, `$$…$$`), footnotes, task lists with custom statuses.
-- Canvas (`.canvas`) and other non-note files: listed as "open in Obsidian", never edited.
+- Canvas (`.canvas`): opened and edited on the Boards screen; keys FoxNotes does not know are kept.
+- Other non-note files: listed as "open in Obsidian", never edited.
 
 ## File-level details
 
