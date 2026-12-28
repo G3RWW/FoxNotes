@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, Show } from "solid-js";
+import { createSignal, For, flush, onCleanup, Show } from "solid-js";
 import type { Calendar } from "./calendar/Calendar";
 import type { Capture } from "./capture/Capture";
 import type { Drawing } from "./drawing/Drawing";
@@ -31,6 +31,7 @@ import {
   listCanvases,
   listNotes,
   listTags,
+  meetingNote,
   type NoteEntry,
   noteProperties,
   onClipped,
@@ -312,7 +313,8 @@ export function App() {
   }
 
   // `fresh`: the note has no file yet (a new daily note); the first save creates it.
-  async function openNote(path: string, fresh = false) {
+  // `atEnd`: ready to type after the text the note already has.
+  async function openNote(path: string, fresh = false, atEnd = false) {
     setJournalView(null);
     setCalendarView(null);
     setTasksView(null);
@@ -358,6 +360,12 @@ export function App() {
       setLinkedFrom(await backlinks(path).catch(() => []));
       setSaveState("saved");
       setCurrent(path);
+      if (atEnd) {
+        editor.dispatch({ selection: { anchor: editor.state.doc.length } });
+        // The editor is hidden until the note is shown.
+        flush();
+        editor.focus();
+      }
     } catch (e) {
       setError(String(e));
     }
@@ -938,6 +946,7 @@ export function App() {
               return (
                 <Component
                   notes={notes() ?? []}
+                  properties={noteProperties}
                   onOpen={(path) => openNote(path)}
                   onWrite={openDay}
                   files={
@@ -947,6 +956,11 @@ export function App() {
                           events: calendarEvents,
                           add: addCalendarFile,
                           remove: removeCalendarFile,
+                          meet: async (event) => {
+                            const path = await meetingNote(event);
+                            setNotes(await listNotes());
+                            await openNote(path, false, true);
+                          },
                         }
                       : undefined
                   }

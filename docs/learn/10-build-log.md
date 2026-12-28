@@ -1002,6 +1002,23 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/ics.rs`](../../src-tauri/src/ics.rs), `moment`.
 
+## Step 8, chunk 29: a note for a meeting
+
+**What was built:** press an event in the Calendar, then "Meeting note". You get a note with the event's title and time already in it, ready to type in. Next time, the event shows a link to that note. The day panel also lists the notes created or last edited on that day.
+
+**Files:**
+
+- [`src-tauri/src/meeting.rs`](../../src-tauri/src/meeting.rs): checks an event and writes the text of its note.
+- [`src-tauri/src/safe.rs`](../../src-tauri/src/safe.rs): turns any text into a safe file name or property. The Notion import uses it too.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): finds the event's note, or creates it.
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): saves a new note without ever replacing a file.
+- [`src/calendar/days.ts`](../../src/calendar/days.ts): which notes belong to a day or an event.
+- [`src/calendar/Calendar.tsx`](../../src/calendar/Calendar.tsx): the day panel.
+
+**The one new idea:** *don't look first and then act.* If FoxNotes checked "is this name free?" and then saved the file, another program could make a file with that name in between, and it would be overwritten. So it asks Windows for one single step: "make this file, but only if it doesn't exist". If the answer is no, it tries the next name. The gap between looking and acting is called a "race condition".
+
+**Look at this file:** [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs), `create_note`.
+
 ## Next
 
 Back to the [course start](README.md).

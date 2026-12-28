@@ -1,8 +1,20 @@
-import { createMemo, createSignal, For, flush, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, flush, onSettled, Show } from "solid-js";
 import { dailyEntries, dayName } from "../journal/entries";
 import { monthGrid } from "../table/rows";
-import type { CalendarEvents, CalendarFile, NoteEntry } from "../vault";
-import { dayDate, dayLabel, eventsByDay, moveDay, moveMonth, timeText } from "./days";
+import type { CalendarEvent, CalendarEvents, CalendarFile, NoteEntry } from "../vault";
+import {
+  type AllProperties,
+  dayDate,
+  dayLabel,
+  eventsByDay,
+  firstRows,
+  meetingNoteOf,
+  meetingNotes,
+  moveDay,
+  moveMonth,
+  notesByDay,
+  timeText,
+} from "./days";
 
 const monthTitle = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
@@ -25,6 +37,7 @@ type Loaded = {
 // only read. Text from those files is shown as text, never as HTML.
 export function Calendar(props: {
   notes: NoteEntry[];
+  properties: () => Promise<AllProperties>;
   onOpen: (path: string) => void;
   /** Open the daily note for a day that has none yet; typing creates it. */
   onWrite: (day: string) => void;
@@ -36,6 +49,8 @@ export function Calendar(props: {
         /** Ask for a file; false when cancelled. */
         add: () => Promise<boolean>;
         remove: (path: string) => Promise<void>;
+        /** Create the note of an event and open it. */
+        meet: (event: CalendarEvent) => Promise<void>;
       }
     | undefined;
 }) {
@@ -58,6 +73,32 @@ export function Calendar(props: {
           .map((e) => [e.name, e.path]),
       ),
   );
+  // Worked out once each time the notes change; a day only looks up its own.
+  const [properties, setProperties] = createSignal<AllProperties | null>(null);
+  const byDay = createMemo(() => {
+    const all = properties();
+    return all && notesByDay(props.notes, all, journal());
+  });
+  const meetings = createMemo(() => meetingNotes(properties() ?? []));
+  let latestNotes = 0;
+  createEffect(
+    () => props.notes,
+    () => {
+      latestNotes++;
+      const request = latestNotes;
+      props
+        .properties()
+        .then((all) => {
+          if (request === latestNotes) setProperties(all);
+        })
+        .catch((e) => {
+          if (request !== latestNotes) return;
+          setProperties((before) => before ?? []);
+          setFailed(`Couldn't read the notes' properties: ${e}`);
+        });
+    },
+  );
+  const [openEvent, setOpenEvent] = createSignal<CalendarEvent | null>(null);
   const eventsOn = (day: string) => loaded()?.days.get(day) ?? [];
   let gridHost: HTMLDivElement | undefined;
   let addButton: HTMLButtonElement | undefined;
@@ -90,6 +131,7 @@ export function Calendar(props: {
 
   function select(day: string) {
     const sameMonth = day.slice(0, 7) === month();
+    if (day !== selected()) setOpenEvent(null);
     setSelected(day);
     if (!sameMonth) load(day);
   }
@@ -125,6 +167,73 @@ export function Calendar(props: {
       await props.files?.remove(file.path);
       return `${file.name} is off the list. The file itself stays.`;
     });
+
+  let making = false;
+  async function meet(event: CalendarEvent) {
+    if (making) return;
+    making = true;
+    setFailed("");
+    try {
+      await props.files?.meet(event);
+    } catch (e) {
+      setFailed(`Couldn't make the note: ${e}`);
+    }
+    making = false;
+  }
+
+  const noteList = (title: string, list: "created" | "edited") => {
+    const rows = createMemo(() => firstRows(byDay()?.get(selected())?.[list] ?? []));
+    return (
+      <Show when={rows().shown.length}>
+        <h3 class="meta">{title}</h3>
+        <ul class="month-notes">
+          {/* Paths, so that a row stays the same element when the notes are listed again. */}
+          <For each={rows().shown.map((note) => note.path)}>
+            {(path) => (
+              <li>
+                <button
+                  type="button"
+                  class="month-row"
+                  title={path}
+                  onClick={() => props.onOpen(path)}
+                >
+                  {noteName(path)}
+                </button>
+              </li>
+            )}
+          </For>
+        </ul>
+        <Show when={rows().more}>
+          <p class="month-note">+{rows().more} more</p>
+        </Show>
+      </Show>
+    );
+  };
+
+  const eventNote = (event: CalendarEvent) => (
+    <div class="month-event-note">
+      <Show
+        when={meetingNoteOf(meetings(), event)}
+        fallback={
+          <>
+            <button type="button" class="primary-button" onClick={() => meet(event)}>
+              Meeting note
+            </button>
+            <p class="month-note">
+              Creates a note with this event's title and time. The event itself is not changed.
+            </p>
+          </>
+        }
+      >
+        {(path) => (
+          <button type="button" class="month-journal" onClick={() => props.onOpen(path())}>
+            <span class="meta">Note</span>
+            <span>{noteName(path())}</span>
+          </button>
+        )}
+      </Show>
+    </div>
+  );
 
   const addFile = () => (
     <button type="button" class="primary-button" ref={addButton} disabled={busy()} onClick={add}>
@@ -204,7 +313,10 @@ export function Calendar(props: {
                     {(first) => <span class="month-chip">{first().title || "No title"}</span>}
                   </Show>
                   <Show when={eventsOn(day).length > 1}>
-                    <span class="month-more">+{eventsOn(day).length - 1} more</span>
+                    <span class="month-more">
+                      +{eventsOn(day).length - 1}
+                      <span class="month-more-word"> more</span>
+                    </span>
                   </Show>
                 </button>
               )}
@@ -228,6 +340,8 @@ export function Calendar(props: {
               {journal().has(selected()) ? "Open the daily note" : "Write about this day"}
             </span>
           </button>
+          {noteList("Created this day", "created")}
+          {noteList("Last edited this day", "edited")}
           <Show when={loaded()}>
             {(shown) => (
               <Show
@@ -251,9 +365,19 @@ export function Calendar(props: {
                       <For each={eventsOn(selected())}>
                         {(event) => (
                           <li>
-                            <span class="meta">{timeText(event, selected())}</span>
-                            <span class="month-event-title">{event.title || "No title"}</span>
-                            <span class="month-note">{event.calendar}</span>
+                            <button
+                              type="button"
+                              class="month-row"
+                              aria-expanded={openEvent() === event ? "true" : "false"}
+                              onClick={() => setOpenEvent((now) => (now === event ? null : event))}
+                            >
+                              <span class="meta">{timeText(event, selected())}</span>
+                              <span>{event.title || "No title"}</span>
+                              <span class="month-note">{event.calendar}</span>
+                            </button>
+                            <Show when={openEvent() === event && properties()}>
+                              {eventNote(event)}
+                            </Show>
                           </li>
                         )}
                       </For>
@@ -308,6 +432,8 @@ export function Calendar(props: {
     </section>
   );
 }
+
+const noteName = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
 
 const skippedText = (skipped: number) =>
   skipped && (skipped === 1 ? "1 event couldn't be read." : `${skipped} events couldn't be read.`);
