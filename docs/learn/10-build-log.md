@@ -830,6 +830,21 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/links.rs`](../../src-tauri/src/links.rs), `same_name`.
 
+## Step 8, chunk 18: quick capture
+
+**What was built:** press Ctrl Shift N (or "Capture"), type a thought, press Ctrl Enter. It lands in today's note in the `inbox` folder, and the note you were reading stays open.
+
+**Files:**
+
+- [`src/capture/Capture.tsx`](../../src/capture/Capture.tsx): the small window.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `capture_note`.
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): `ensure_folder`.
+- [`src/App.tsx`](../../src/App.tsx): the shortcut, the button and `saveCapture`.
+
+**The one new idea:** *adding is safer than rewriting.* The new text goes at the end, and everything already in the note stays exactly as it was, even the kind of line breaks it uses.
+
+**Look at this file:** [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs), `capture_note`.
+
 ## Next
 
 Back to the [course start](README.md).
