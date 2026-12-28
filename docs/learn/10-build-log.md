@@ -877,6 +877,23 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/snip.rs`](../../src-tauri/src/snip.rs), `Watch`.
 
+## Step 8, chunk 21: web clipper
+
+**What was built:** a bookmark called "Clip to FoxNotes". Press it on any web page and the capture window opens with the page's title, its link and the text you selected. You turn it on in Settings.
+
+**Files:**
+
+- [`src-tauri/src/clip.rs`](../../src-tauri/src/clip.rs): checks the link and keeps the clip until the window takes it.
+- [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs): `listen_for_clips`, and `started_again` for a second start of FoxNotes.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `take_clip`, `clip_link_on` and `turn_on_clip_link`.
+- [`src/capture/clip.ts`](../../src/capture/clip.ts): the bookmark's code, and the text a clip becomes.
+- [`src/capture/Capture.tsx`](../../src/capture/Capture.tsx): `addClip` puts it after your draft.
+- [`src/settings/Settings.tsx`](../../src/settings/Settings.tsx): the "Web clipper" section.
+
+**The one new idea:** *a door anyone can knock on.* The bookmark talks to FoxNotes through a link that starts with `foxnotes://`. Any website can open such a link, not only your bookmark. So FoxNotes checks what comes in, throws away anything odd, and only fills the capture window. Saving stays your decision.
+
+**Look at this file:** [`src-tauri/src/clip.rs`](../../src-tauri/src/clip.rs), `parse`.
+
 ## Next
 
 Back to the [course start](README.md).

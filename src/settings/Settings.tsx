@@ -1,7 +1,9 @@
-import { createSignal, For } from "solid-js";
+import { createSignal, For, flush, onSettled, Show } from "solid-js";
+import { bookmarkCode } from "../capture/clip";
 import { applyTheme, savedTheme, type ThemeId, themes } from "../theme";
+import { clipLinkOn, isWindowsApp, turnOnClipLink } from "../vault";
 
-// Settings, first part: the look (DESIGN.md themes). Applies at once and is kept on this device.
+// Settings. The look (DESIGN.md themes) applies at once and is kept on this device.
 export function Settings() {
   const [theme, setTheme] = createSignal(savedTheme());
   const pick = (id: ThemeId) => {
@@ -29,6 +31,82 @@ export function Settings() {
           )}
         </For>
       </fieldset>
+      <Show when={isWindowsApp}>
+        <WebClipper />
+      </Show>
     </section>
+  );
+}
+
+// The web clipper (Windows): a bookmark that sends the page to the capture window through a
+// `foxnotes://` link. The link is registered with Windows only when "Turn on" is pressed.
+function WebClipper() {
+  // Null until Windows has answered.
+  const [on, setOn] = createSignal<boolean | null>(null);
+  const [error, setError] = createSignal("");
+  const [status, setStatus] = createSignal("");
+  let copyButton: HTMLButtonElement | undefined;
+
+  onSettled(() => {
+    clipLinkOn().then(setOn, (e) => setError(`Couldn't check the web clipper: ${e}`));
+  });
+
+  async function turnOn() {
+    setError("");
+    try {
+      await turnOnClipLink();
+      setOn(true);
+      setStatus("Web clipper is on");
+      // The pressed button is gone, which would drop the focus.
+      flush();
+      copyButton?.focus();
+    } catch (e) {
+      setError(`Couldn't turn on the web clipper: ${e}`);
+    }
+  }
+
+  async function copy() {
+    setError("");
+    setStatus("");
+    try {
+      await navigator.clipboard.writeText(bookmarkCode());
+      setStatus("Bookmark code copied");
+    } catch (e) {
+      setError(`Couldn't copy the bookmark code: ${e}`);
+    }
+  }
+
+  return (
+    <fieldset class="settings-group clipper">
+      <legend class="meta accent">Web clipper</legend>
+      <p>
+        A bookmark that sends the page you're reading, with any text you selected, to the capture
+        window.
+      </p>
+      <Show when={on() === false}>
+        <button type="button" class="primary-button" onClick={turnOn}>
+          Turn on
+        </button>
+      </Show>
+      <Show when={on()}>
+        <button type="button" class="primary-button" ref={copyButton} onClick={copy}>
+          Copy bookmark code
+        </button>
+        <ol>
+          <li>Make a new bookmark in your browser.</li>
+          <li>Name it "Clip to FoxNotes".</li>
+          <li>Paste the code as its address.</li>
+        </ol>
+        <p>Long selections are shortened; copy those and use Paste clipboard.</p>
+      </Show>
+      <p role="status" class="capture-status">
+        {status()}
+      </p>
+      <Show when={error()}>
+        <p role="alert" class="error">
+          {error()}
+        </p>
+      </Show>
+    </fieldset>
   );
 }

@@ -30,6 +30,9 @@ serde_json = { version = "1", features = ["raw_value"] }
 notify-debouncer-full = "0.8.0"
 # Win+Alt+N from any program (lib.rs). Used from Rust only.
 tauri-plugin-global-shortcut = "2.4.1"
+# The web clipper's foxnotes:// links (clip.rs). Both used from Rust only.
+tauri-plugin-deep-link = "2.6.3"
+tauri-plugin-single-instance = { version = "2.5.5", features = ["deep-link"] }
 
 # Screenshots through Windows' own snipping overlay (snip.rs).
 [target.'cfg(windows)'.dependencies]

@@ -19,6 +19,7 @@ import {
   createNote,
   dailyNote,
   deleteNote,
+  isWindowsApp,
   lastVault,
   linkGraph,
   listBases,
@@ -27,6 +28,7 @@ import {
   listTags,
   type NoteEntry,
   noteProperties,
+  onClipped,
   onNotesChanged,
   onQuickCapture,
   openTasks,
@@ -41,6 +43,7 @@ import {
   saveDrawing,
   setProperty,
   taggedNotes,
+  takeClip,
   undoRename,
   writeNote,
 } from "./vault";
@@ -127,6 +130,19 @@ export function App() {
     }
   }
 
+  // Web clipper: a page sent from the browser goes into the capture window. Only the user saves it.
+  async function receiveClip() {
+    try {
+      const clip = await takeClip();
+      if (!clip) return;
+      const { addClip } = await import("./capture/Capture");
+      await addClip(clip);
+      await showCapture();
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   // Throws only when nothing was captured, so the window keeps the text for another try.
   async function saveCapture(text: string) {
     const date = dayName(new Date());
@@ -172,6 +188,7 @@ export function App() {
 
   // Win+Alt+N in any program: Rust brings the window forward, then this opens capture.
   let stopShortcut: (() => void) | undefined;
+  let stopClips: (() => void) | undefined;
   let disposed = false;
   if ("__TAURI_INTERNALS__" in window) {
     onQuickCapture(() => {
@@ -184,10 +201,25 @@ export function App() {
       // Android has no such shortcut and refuses to listen; Ctrl Shift N and the button still work.
       .catch(() => {});
   }
+  // Without an open vault the clip stays in Rust; `open` asks for it.
+  const clipWaits = () => {
+    if (notes()) receiveClip();
+  };
+  if (isWindowsApp) {
+    onClipped(clipWaits)
+      .then((stop) => {
+        if (disposed) return stop();
+        stopClips = stop;
+        // One can have come after the vault opened but before this listened.
+        clipWaits();
+      })
+      .catch((e) => setError(String(e)));
+  }
 
   onCleanup(() => {
     disposed = true;
     stopShortcut?.();
+    stopClips?.();
     stopWatching?.();
     autosave?.flush();
     editor?.destroy();
@@ -196,6 +228,8 @@ export function App() {
   async function open(folder: string) {
     setNotes(await openVault(folder));
     setVaultName(folder.split(/[\\/]/).filter(Boolean).pop() ?? folder);
+    // A clip that came before the vault was open, or that started the app.
+    if (isWindowsApp) receiveClip();
     stopWatching ??= await onNotesChanged(async (paths) => {
       setNotes(await listNotes());
       await refreshTags().catch(() => {});
