@@ -123,3 +123,36 @@ export function pictureName(file: string): [string, string] | null {
   const base = (m[1] ?? "").replace(/[^A-Za-z0-9 _-]+/g, "-").replace(/^[-\s]+|[-\s]+$/g, "");
   return [base || "Picture", (m[2] ?? "").toLowerCase()];
 }
+
+export type Removed = {
+  node: CanvasNode;
+  index: number;
+  edges: { edge: CanvasEdge; index: number }[];
+};
+
+/** Take a node and the edges touching it out of the canvas; returns what undo needs, or null. */
+export function removeNode(c: Canvas, id: string): Removed | null {
+  const index = c.nodes.findIndex((n) => n.id === id);
+  const node = c.nodes[index];
+  if (!node) return null;
+  c.nodes.splice(index, 1);
+  const edges: Removed["edges"] = [];
+  const kept = c.edges.filter((edge, i) => {
+    if (edge.fromNode !== id && edge.toNode !== id) return true;
+    edges.push({ edge, index: i });
+    return false;
+  });
+  c.edges.splice(0, c.edges.length, ...kept);
+  return { node, index, edges };
+}
+
+/** Put a removed node back, with those of its edges whose other end is still there. */
+export function restoreNode(c: Canvas, { node, index, edges }: Removed) {
+  if (c.nodes.some((n) => n.id === node.id)) return;
+  // splice clamps an index past the end.
+  c.nodes.splice(index, 0, node);
+  const ids = new Set(c.nodes.map((n) => n.id));
+  // In their old order, so each lands where it was.
+  for (const e of edges)
+    if (ids.has(e.edge.fromNode) && ids.has(e.edge.toNode)) c.edges.splice(e.index, 0, e.edge);
+}
