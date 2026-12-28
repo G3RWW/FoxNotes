@@ -34,6 +34,11 @@ export const captureNote = (date: string, text: string) =>
 export const captureShortcut = () => call<boolean>("capture_shortcut");
 /** The clipboard's text, empty when it holds none. Call it only when the user asks to paste. */
 export const readClipboard = () => call<string>("read_clipboard");
+/** Save the clipboard's picture at the vault root; null when it holds none. `stamp` is the local
+ * time as `YYYY-MM-DD HHMMSS`. */
+export const pastePicture = (stamp: string) => call<string | null>("paste_picture", { stamp });
+/** Windows only. Let the user take a snip and save it at the vault root; null when cancelled. */
+export const takeScreenshot = (stamp: string) => call<string | null>("take_screenshot", { stamp });
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });

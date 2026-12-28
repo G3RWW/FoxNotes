@@ -2,8 +2,11 @@ pub mod canvas;
 pub mod commands;
 pub mod index;
 pub mod links;
+pub mod picture;
 pub mod props;
 pub mod search;
+#[cfg(windows)]
+pub mod snip;
 pub mod storage;
 pub mod tags;
 pub mod tasks;
@@ -87,6 +90,9 @@ pub fn run() {
             commands::capture_note,
             commands::capture_shortcut,
             commands::read_clipboard,
+            commands::paste_picture,
+            #[cfg(windows)]
+            commands::take_screenshot,
         ])
         .run(tauri::generate_context!())
         .expect("FoxNotes failed to start");
