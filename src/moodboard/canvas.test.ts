@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bounds,
   type CanvasNode,
+  inside,
   newId,
   parseCanvas,
   pictureName,
@@ -108,5 +109,40 @@ describe("card scale and rotation", () => {
     rotate(n, 90);
     const b = bounds(n);
     expect([b.x, b.y, b.width, b.height].map(Math.round)).toEqual([50, -50, 100, 200]);
+  });
+});
+
+describe("inside", () => {
+  const at = (id: string, x: number, y: number, width = 100, height = 100): CanvasNode => ({
+    id,
+    type: "text",
+    x,
+    y,
+    width,
+    height,
+  });
+  const group = (id: string): CanvasNode => ({ ...at(id, 0, 0, 400, 300), type: "group" });
+
+  it("takes only what lies fully within, never the group itself", () => {
+    const g = group("g");
+    const within = at("a", 10, 10);
+    const onEdge = at("b", 300, 200);
+    const nodes = [g, within, onEdge, at("c", 350, 10), at("d", 500, 500)];
+    expect(inside(g, nodes)).toEqual([within, onEdge]);
+  });
+
+  it("goes by the upright box of a turned card", () => {
+    const g = group("g");
+    const turned = at("a", 0, 0, 200, 100);
+    rotate(turned, 90);
+    expect(inside(g, [turned])).toEqual([]);
+    turned.y = 50;
+    expect(inside(g, [turned])).toEqual([turned]);
+  });
+
+  it("handles two groups with the same rectangle", () => {
+    const [a, b] = [group("a"), group("b")];
+    expect(inside(a, [a, b])).toEqual([b]);
+    expect(inside(b, [a, b])).toEqual([a]);
   });
 });

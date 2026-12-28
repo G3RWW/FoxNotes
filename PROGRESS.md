@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 13)
+- Last updated: 2026-12-28 (build step 8, chunk 14)
 
 ## Where things stand
 
@@ -420,6 +420,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Known gap: renaming a note does not update board cards that point at it yet.
 - Checks: Biome, tsc, Vitest (54), `vite build`.
 
+## Done 2026-12-28, build step 8, chunk 14
+
+- Moodboard group frames: "Add group" frames the selected card (or starts an empty frame), and "Group name" renames it. Dragging or arrow keys on a group move everything inside it.
+- `inside` in `src/moodboard/canvas.ts` picks the contents, with tests. Groups are drawn behind cards.
+- Tried in the browser pane on an in-memory board: dragging and arrow keys with contents, a card moved alone, naming, clearing a name, and a group inside a group. Not tried in the real app window.
+- Checks: Biome, tsc, Vitest (57), `vite build`.
+
 ## Next launch: build plan, in order
 
 
@@ -483,7 +490,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Chunk 8 (PSD export) is done. Later: open a saved drawing again, lock / reorder / opacity / blend.
-   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Chunk 12 (colour swatches from pictures) is done. Chunk 13 (link cards to notes) is done. Next: making groups, then renaming a note also updates board cards that point at it (`rename` in `commands.rs`, with the preview count and Undo).
+   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Chunk 12 (colour swatches from pictures) is done. Chunk 13 (link cards to notes) is done. Chunk 14 (making, moving and naming groups) is done. Next: renaming a note also updates board cards that point at it (`rename` in `commands.rs`, with the preview count and Undo).
    - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
    - map (`maplibre-gl` + `pmtiles` installed): build it reading a local PMTiles file; the tile source question is in "Waiting on owner".
    - capture and share

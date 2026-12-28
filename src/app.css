@@ -792,6 +792,10 @@ button {
   gap: 6px;
 }
 
+.moodboard-form input:disabled {
+  opacity: 0.5;
+}
+
 .moodboard-surface {
   position: relative;
   flex: 1;
@@ -800,10 +804,12 @@ button {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
+  isolation: isolate;
 }
 
 .moodboard-card {
   position: absolute;
+  z-index: 1;
   top: 0;
   left: 0;
   overflow: hidden;
@@ -829,9 +835,21 @@ button {
   object-fit: contain;
 }
 
+/* Frames stay behind the other cards, wherever they are in the file. */
 .moodboard-group {
+  z-index: 0;
   background: transparent;
   border-style: dashed;
+}
+
+.moodboard-group-label {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .moodboard-note-kind,
