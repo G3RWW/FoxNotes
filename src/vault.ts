@@ -62,7 +62,7 @@ export const taggedNotes = (tag: string) => call<string[]>("tagged_notes", { tag
 export type Renamed = { path: string; linksUpdated: number; originals: [string, string][] };
 export const renameNote = (path: string, name: string) =>
   call<Renamed>("rename_note", { path, name });
-/** Notes whose links a rename would change, as [path, link count] pairs. */
+/** Notes and boards a rename would change, as [path, link count] pairs. */
 export const renamePreview = (path: string) => call<[string, number][]>("rename_preview", { path });
 export const undoRename = (path: string, from: string, originals: [string, string][]) =>
   call<void>("undo_rename", { path, from, originals });
