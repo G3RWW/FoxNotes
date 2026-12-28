@@ -5,6 +5,7 @@ import {
   bounds,
   type Canvas,
   type CanvasNode,
+  inside,
   newId,
   parseCanvas,
   pictureName,
@@ -23,8 +24,8 @@ const STEP = 10;
 const isNote = (n: CanvasNode) => n.type === "file" && /\.md$/i.test(n.file ?? "");
 
 // Moodboards: `.canvas` files (JSON Canvas). Pick or create a board, drag cards (or move them with
-// the arrow keys), scale and rotate the selected card, add text cards, note cards and colour
-// swatches. Every change is saved to the file straight away.
+// the arrow keys), scale and rotate the selected card, add text cards, note cards, colour
+// swatches and group frames. Every change is saved to the file straight away.
 export function Moodboard(props: {
   list: () => Promise<NoteEntry[]>;
   read: (path: string) => Promise<string>;
@@ -50,6 +51,26 @@ export function Moodboard(props: {
   // Counts board switches, so colours read for an earlier board are thrown away.
   let opened = 0;
   const current = () => board()?.nodes.find((n) => n.id === selected());
+  // A group name being typed, kept with the group it was typed for.
+  let editing: { node: CanvasNode; value: string } | null = null;
+  const [draft, setDraft] = createSignal<string | null>(null);
+  const commitName = () => {
+    if (!editing) return;
+    const { node, value } = editing;
+    editing = null;
+    setDraft(null);
+    const next = value.trim();
+    if (next === (node.label ?? "")) return;
+    if (next) node.label = next;
+    else delete node.label;
+    setTick(tick() + 1);
+    save();
+  };
+  // A pending name is saved before the selection moves on.
+  const select = (id: string) => {
+    commitName();
+    setSelected(id);
+  };
 
   const fail = (e: unknown) => setStatus(String(e));
   const refresh = () => props.list().then(setBoards).catch(fail);
@@ -58,6 +79,7 @@ export function Moodboard(props: {
   });
 
   const open = async (p: string) => {
+    commitName();
     setStatus("");
     try {
       setBoard(parseCanvas(await props.read(p)));
@@ -108,6 +130,33 @@ export function Moodboard(props: {
     const y = Math.max(0, ...b.nodes.map((n) => n.y + n.height)) + 20;
     b.nodes.push({ id: newId(), x: 0, y, ...card });
     setBoard({ ...b });
+    save();
+  };
+  // A group frames the selected card, or starts empty under the others. It goes early in the
+  // file (JSON Canvas order is stacking order), but after any group around it, so it can be clicked.
+  const addGroup = () => {
+    const b = board();
+    if (!b) return;
+    const card = current();
+    let [x, y, width, height] = [0, 0, 400, 300];
+    if (card && card.type !== "group") {
+      const box = bounds(card);
+      // 20 around the card, 40 above it for the label. The small offsets keep rounding errors from
+      // adding a pixel.
+      x = Math.floor(box.x - 20 + 0.001);
+      y = Math.floor(box.y - 40 + 0.001);
+      width = Math.ceil(box.x + box.width + 20 - 0.001) - x;
+      height = Math.ceil(box.y + box.height + 20 - 0.001) - y;
+    } else y = Math.ceil(Math.max(0, ...b.nodes.map((n) => n.y + n.height))) + 20;
+    const id = newId();
+    const group: CanvasNode = { id, type: "group", label: "Group", x, y, width, height };
+    const outer = b.nodes.reduce(
+      (last, n, i) => (n.type === "group" && inside(n, [group]).length ? i : last),
+      -1,
+    );
+    b.nodes.splice(outer + 1, 0, group);
+    setBoard({ ...b });
+    select(id);
     save();
   };
   const addText = (e: SubmitEvent) => {
@@ -234,6 +283,11 @@ export function Moodboard(props: {
     const n = current();
     return n ? rotation(n) : 0;
   };
+  const groupName = () => {
+    tick();
+    const n = current();
+    return n?.type === "group" ? (n.label ?? "") : "";
+  };
   const canRotate = () => !!current() && current()?.type !== "group";
   const change = (n: CanvasNode, edit: (n: CanvasNode) => void) => {
     edit(n);
@@ -246,13 +300,24 @@ export function Moodboard(props: {
     if (n) change(n, edit);
   };
 
-  let drag: { node: CanvasNode; x: number; y: number; moved: boolean } | null = null;
+  // A group takes what lies inside it along; other cards move alone.
+  const movedWith = (n: CanvasNode) =>
+    n.type === "group" ? [n, ...inside(n, board()?.nodes ?? [])] : [n];
+  const shift = (nodes: CanvasNode[], dx: number, dy: number) => {
+    for (const n of nodes) {
+      n.x = Math.round(n.x + dx);
+      n.y = Math.round(n.y + dy);
+    }
+    setTick(tick() + 1);
+  };
+
+  let drag: { nodes: CanvasNode[]; x: number; y: number; moved: boolean } | null = null;
   // How far the last press moved: a drag ending in a double-click must not open the note.
   let travel = 0;
   const down = (n: CanvasNode, e: PointerEvent) => {
-    setSelected(n.id);
+    select(n.id);
     travel = 0;
-    drag = { node: n, x: e.clientX, y: e.clientY, moved: false };
+    drag = { nodes: movedWith(n), x: e.clientX, y: e.clientY, moved: false };
     try {
       (e.currentTarget as Element).setPointerCapture(e.pointerId);
     } catch {}
@@ -260,12 +325,11 @@ export function Moodboard(props: {
   const move = (e: PointerEvent) => {
     if (!drag) return;
     travel += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
-    drag.node.x = Math.round(drag.node.x + e.clientX - drag.x);
-    drag.node.y = Math.round(drag.node.y + e.clientY - drag.y);
+    // One whole-pixel step for all, so the cards in a group keep their places.
+    shift(drag.nodes, Math.round(e.clientX - drag.x), Math.round(e.clientY - drag.y));
     drag.x = e.clientX;
     drag.y = e.clientY;
     drag.moved = true;
-    setTick(tick() + 1);
   };
   const up = () => {
     if (drag?.moved) save();
@@ -293,20 +357,17 @@ export function Moodboard(props: {
     }[e.key];
     if (!d) return;
     e.preventDefault();
-    n.x += d[0] ?? 0;
-    n.y += d[1] ?? 0;
-    setTick(tick() + 1);
+    shift(movedWith(n), d[0] ?? 0, d[1] ?? 0);
     save();
   };
 
-  const label = (n: CanvasNode) =>
-    n.type === "text"
-      ? (n.text ?? "")
-      : n.type === "file"
-        ? (n.file ?? "")
-        : n.type === "link"
-          ? (n.url ?? "")
-          : (n.label ?? "Group");
+  const label = (n: CanvasNode) => {
+    if (n.type === "text") return n.text ?? "";
+    if (n.type === "file") return n.file ?? "";
+    if (n.type === "link") return n.url ?? "";
+    tick(); // A group's name changes in place.
+    return n.label ?? "Group";
+  };
 
   return (
     <section class="article moodboard" aria-label="Moodboard">
@@ -398,6 +459,28 @@ export function Moodboard(props: {
         </Show>
         {/* Always there while a board is open, so selecting a card never shifts the board. */}
         <Show when={board()}>
+          <div class="moodboard-form">
+            <button type="button" class="bar-button" onClick={addGroup}>
+              Add group
+            </button>
+            <input
+              class="journal-add-input"
+              aria-label="Group name"
+              placeholder="Group name"
+              disabled={current()?.type !== "group"}
+              value={draft() ?? groupName()}
+              onInput={(e) => {
+                const node = editing?.node ?? current();
+                if (node?.type !== "group") return;
+                editing = { node, value: e.currentTarget.value };
+                setDraft(editing.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.isComposing) commitName();
+              }}
+              onBlur={commitName}
+            />
+          </div>
           <button
             type="button"
             class="bar-button"
@@ -469,7 +552,7 @@ export function Moodboard(props: {
                       transform: place(n),
                       ...(fill ? { "background-color": fill, color: inkOn(fill) } : {}),
                     }}
-                    onFocus={() => setSelected(n.id)}
+                    onFocus={() => select(n.id)}
                     onPointerDown={(e) => down(n, e)}
                     onPointerMove={move}
                     onPointerUp={up}
@@ -482,7 +565,14 @@ export function Moodboard(props: {
                     <Show
                       when={n.type === "file" && IMAGE.test(n.file ?? "")}
                       fallback={
-                        <Show when={isNote(n)} fallback={<span>{label(n)}</span>}>
+                        <Show
+                          when={isNote(n)}
+                          fallback={
+                            <span class={{ "meta moodboard-group-label": n.type === "group" }}>
+                              {label(n)}
+                            </span>
+                          }
+                        >
                           <span class="moodboard-note-kind">Link · note</span>
                           <span class="moodboard-note-name">
                             {(n.file ?? "").replace(/^.*\//, "").replace(/\.md$/i, "")}
