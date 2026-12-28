@@ -25,6 +25,8 @@ pub trait VaultStorage: Send + Sync {
     /// Save a new drawing `.png` or `.psd`; never overwrites.
     fn create_drawing(&self, path: &str, bytes: &[u8]) -> Result<(), String>;
     fn write_note(&self, path: &str, content: &str) -> Result<(), String>;
+    /// A vault-root folder in any letter case, created when missing; returns its real name.
+    fn ensure_folder(&self, name: &str) -> Result<String, String>;
     fn stat(&self, path: &str) -> Result<NoteStat, String>;
     /// Whether renaming `from` to `to` would replace another file.
     fn is_taken(&self, from: &str, to: &str) -> bool;
@@ -75,6 +77,10 @@ impl VaultStorage for FsVault {
 
     fn write_note(&self, path: &str, content: &str) -> Result<(), String> {
         vault::write_note(&self.root, path, content)
+    }
+
+    fn ensure_folder(&self, name: &str) -> Result<String, String> {
+        vault::ensure_folder(&self.root, name)
     }
 
     fn is_taken(&self, from: &str, to: &str) -> bool {
