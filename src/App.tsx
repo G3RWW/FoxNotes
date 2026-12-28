@@ -28,6 +28,7 @@ import {
   type NoteEntry,
   noteProperties,
   onNotesChanged,
+  onQuickCapture,
   openTasks,
   openVault,
   pickVaultFolder,
@@ -169,7 +170,24 @@ export function App() {
     }
   });
 
+  // Win+Alt+N in any program: Rust brings the window forward, then this opens capture.
+  let stopShortcut: (() => void) | undefined;
+  let disposed = false;
+  if ("__TAURI_INTERNALS__" in window) {
+    onQuickCapture(() => {
+      if (notes()) showCapture();
+    })
+      .then((stop) => {
+        if (disposed) stop();
+        else stopShortcut = stop;
+      })
+      // Android has no such shortcut and refuses to listen; Ctrl Shift N and the button still work.
+      .catch(() => {});
+  }
+
   onCleanup(() => {
+    disposed = true;
+    stopShortcut?.();
     stopWatching?.();
     autosave?.flush();
     editor?.destroy();

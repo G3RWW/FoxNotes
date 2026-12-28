@@ -6,7 +6,9 @@ use crate::storage::{FsVault, VaultStorage};
 use crate::vault::NoteEntry;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Manager, State};
+use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_store::StoreExt;
 
 /// FoxNotes' own settings file, in the app data folder (never the vault).
@@ -37,6 +39,17 @@ pub struct OpenVault(Mutex<Option<Session>>);
 #[cfg(desktop)]
 #[derive(Default)]
 pub struct Watching(Mutex<Option<crate::watcher::VaultWatcher>>);
+
+/// Whether Win+Alt+N opens quick capture from any program. False on Android, and when another
+/// program already has the key.
+#[derive(Default)]
+pub struct CaptureShortcut(AtomicBool);
+
+impl CaptureShortcut {
+    pub fn set(&self, registered: bool) {
+        self.0.store(registered, Ordering::Relaxed);
+    }
+}
 
 /// Every board's path and text; one that can't be read is skipped, so it never blocks a rename.
 fn boards(store: &dyn VaultStorage) -> Result<Vec<(String, String)>, String> {
@@ -637,6 +650,36 @@ pub fn capture_note(state: State<OpenVault>, date: String, text: String) -> Resu
 }
 
 #[tauri::command]
+pub fn capture_shortcut(state: State<CaptureShortcut>) -> bool {
+    state.0.load(Ordering::Relaxed)
+}
+
+/// The clipboard's text, empty when it holds none. Called only by the Paste clipboard button.
+#[tauri::command]
+pub async fn read_clipboard(app: tauri::AppHandle) -> Result<String, String> {
+    // Reading can wait on the program that owns the clipboard, so never on the main thread.
+    tauri::async_runtime::spawn_blocking(move || {
+        text_or_empty(app.clipboard().read_text().map_err(|e| e.to_string()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// "The clipboard holds no text" is not an error. The plugin passes on only the message, so
+/// that is what tells the cases apart: Windows first, then Android's two.
+fn text_or_empty(read: Result<String, String>) -> Result<String, String> {
+    const NO_TEXT: [&str; 3] = [
+        "not available in the requested format",
+        "Clipboard is empty",
+        "Clipboard content reader not implemented",
+    ];
+    match read {
+        Err(e) if NO_TEXT.iter().any(|m| e.contains(m)) => Ok(String::new()),
+        other => other,
+    }
+}
+
+#[tauri::command]
 pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Result<(), String> {
     state.write(&path, &content)
 }
@@ -746,6 +789,21 @@ mod tests {
             assert!(open.daily(bad).is_err(), "{bad}");
         }
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_clipboard_without_text_is_empty_but_other_errors_stay() {
+        assert_eq!(text_or_empty(Ok("a".into())), Ok("a".into()));
+        #[cfg(desktop)]
+        assert_eq!(
+            text_or_empty(Err(arboard::Error::ContentNotAvailable.to_string())),
+            Ok(String::new())
+        );
+        assert_eq!(
+            text_or_empty(Err("Clipboard is empty".into())),
+            Ok(String::new())
+        );
+        assert!(text_or_empty(Err("the clipboard is in use".into())).is_err());
     }
 
     #[test]
