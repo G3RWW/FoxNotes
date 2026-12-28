@@ -764,6 +764,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/moodboard/swatches.ts`](../../src/moodboard/swatches.ts), `palette`.
 
+## Step 8, chunk 13: link cards to notes
+
+**What was built:** type a note's name in "Note card" on a board and press "Add note". Double-click the new card, or press Enter on it, to open the note.
+
+**Files:**
+
+- [`src/moodboard/notes.ts`](../../src/moodboard/notes.ts): `findNote`, and its tests.
+- [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx): the form, the note card and opening it.
+
+**The one new idea:** *a card can point to a file.* The board saves only the note's path, not its text, so the note stays in one place. If the note is moved or deleted, the card says "Note not found".
+
+**Look at this file:** [`src/moodboard/notes.ts`](../../src/moodboard/notes.ts), `findNote`.
+
 ## Next
 
 Back to the [course start](README.md).

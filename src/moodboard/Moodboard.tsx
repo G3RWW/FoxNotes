@@ -14,20 +14,25 @@ import {
   scale,
   toCanvasText,
 } from "./canvas";
+import { findNote } from "./notes";
 import { inkOn, palette, samplePicture, swatchColour } from "./swatches";
 
 const IMAGE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
 const STEP = 10;
 
+const isNote = (n: CanvasNode) => n.type === "file" && /\.md$/i.test(n.file ?? "");
+
 // Moodboards: `.canvas` files (JSON Canvas). Pick or create a board, drag cards (or move them with
-// the arrow keys), scale and rotate the selected card, add text cards and colour swatches. Every
-// change is saved to the file straight away.
+// the arrow keys), scale and rotate the selected card, add text cards, note cards and colour
+// swatches. Every change is saved to the file straight away.
 export function Moodboard(props: {
   list: () => Promise<NoteEntry[]>;
   read: (path: string) => Promise<string>;
   write: (path: string, text: string) => Promise<void>;
   readImage: (path: string) => Promise<ArrayBuffer>;
   savePicture: (name: string, kind: string, bytes: ArrayBuffer) => Promise<string>;
+  notes: () => NoteEntry[];
+  openNote: (path: string) => void;
 }) {
   const [boards, setBoards] = createSignal<NoteEntry[]>([]);
   const [path, setPath] = createSignal("");
@@ -37,6 +42,9 @@ export function Moodboard(props: {
   const [status, setStatus] = createSignal("");
   const [name, setName] = createSignal("");
   const [text, setText] = createSignal("");
+  const [noteText, setNoteText] = createSignal("");
+  // The note list is only built while its input has focus.
+  const [noteFocus, setNoteFocus] = createSignal(false);
   const [selected, setSelected] = createSignal("");
   const [colours, setColours] = createSignal<string[]>([]);
   // Counts board switches, so colours read for an earlier board are thrown away.
@@ -91,20 +99,44 @@ export function Moodboard(props: {
       fail(err);
     }
   };
-  // A new text card goes under all the others.
-  const addCard = (card: { text: string; width: number; height: number; color?: string }) => {
+  // A new card goes under all the others.
+  const addCard = (
+    card: Pick<CanvasNode, "type" | "width" | "height" | "text" | "file" | "color">,
+  ) => {
     const b = board();
     if (!b) return;
     const y = Math.max(0, ...b.nodes.map((n) => n.y + n.height)) + 20;
-    b.nodes.push({ id: newId(), type: "text", x: 0, y, ...card });
+    b.nodes.push({ id: newId(), x: 0, y, ...card });
     setBoard({ ...b });
     save();
   };
   const addText = (e: SubmitEvent) => {
     e.preventDefault();
     if (!board() || !text().trim()) return;
-    addCard({ text: text().trim(), width: 250, height: 60 });
+    addCard({ type: "text", text: text().trim(), width: 250, height: 60 });
     setText("");
+  };
+  const addNote = (e: SubmitEvent) => {
+    e.preventDefault();
+    const wanted = noteText().trim();
+    if (!board() || !wanted) return;
+    const [note, ...others] = findNote(props.notes(), wanted);
+    if (!note) return setStatus(`No note called ${wanted}`);
+    if (others.length)
+      return setStatus(`Several notes are called ${wanted}; pick one from the list`);
+    addCard({ type: "file", file: note.path.replaceAll("\\", "/"), width: 230, height: 110 });
+    setNoteText("");
+  };
+
+  // The vault's note a card points at; Windows and Obsidian ignore case in paths.
+  const linked = (n: CanvasNode) => {
+    const file = n.file?.toLowerCase();
+    return props.notes().find((note) => note.path.toLowerCase() === file);
+  };
+  const openCard = (n: CanvasNode) => {
+    const note = linked(n);
+    if (note) props.openNote(note.path);
+    else setStatus(`Note not found: ${n.file}`);
   };
 
   const pictures = () => [
@@ -215,8 +247,11 @@ export function Moodboard(props: {
   };
 
   let drag: { node: CanvasNode; x: number; y: number; moved: boolean } | null = null;
+  // How far the last press moved: a drag ending in a double-click must not open the note.
+  let travel = 0;
   const down = (n: CanvasNode, e: PointerEvent) => {
     setSelected(n.id);
+    travel = 0;
     drag = { node: n, x: e.clientX, y: e.clientY, moved: false };
     try {
       (e.currentTarget as Element).setPointerCapture(e.pointerId);
@@ -224,6 +259,7 @@ export function Moodboard(props: {
   };
   const move = (e: PointerEvent) => {
     if (!drag) return;
+    travel += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
     drag.node.x = Math.round(drag.node.x + e.clientX - drag.x);
     drag.node.y = Math.round(drag.node.y + e.clientY - drag.y);
     drag.x = e.clientX;
@@ -237,6 +273,11 @@ export function Moodboard(props: {
   };
   const key = (n: CanvasNode, e: KeyboardEvent) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === "Enter" && isNote(n)) {
+      e.preventDefault();
+      openCard(n);
+      return;
+    }
     const factor = { "-": 1 / 1.1, "+": 1.1, "=": 1.1 }[e.key];
     const turn = n.type === "group" ? undefined : { "[": -15, "]": 15 }[e.key];
     if (factor || turn) {
@@ -305,6 +346,28 @@ export function Moodboard(props: {
             />
             <button type="submit" class="bar-button">
               Add
+            </button>
+          </form>
+        </Show>
+        <Show when={board()}>
+          <form class="moodboard-form" onSubmit={addNote}>
+            <input
+              class="journal-add-input"
+              aria-label="Note card"
+              placeholder="Note card"
+              list="moodboard-notes"
+              value={noteText()}
+              onInput={(e) => setNoteText(e.currentTarget.value)}
+              onFocus={() => setNoteFocus(true)}
+              onBlur={() => setNoteFocus(false)}
+            />
+            <datalist id="moodboard-notes">
+              <Show when={noteFocus()}>
+                <For each={props.notes()}>{(note) => <option value={note.path} />}</For>
+              </Show>
+            </datalist>
+            <button type="submit" class="bar-button">
+              Add note
             </button>
           </form>
         </Show>
@@ -398,7 +461,7 @@ export function Moodboard(props: {
                   <button
                     type="button"
                     class={{ "moodboard-card": true, "moodboard-group": n.type === "group" }}
-                    aria-label={`${n.type} card: ${label(n)}. Arrow keys move it, minus and plus resize it${n.type === "group" ? "" : ", [ and ] rotate it"}.`}
+                    aria-label={`${n.type} card: ${label(n)}. Arrow keys move it, minus and plus resize it${n.type === "group" ? "" : ", [ and ] rotate it"}.${isNote(n) ? " Enter opens it." : ""}`}
                     aria-pressed={selected() === n.id ? "true" : "false"}
                     style={{
                       width: size(n.width),
@@ -412,10 +475,23 @@ export function Moodboard(props: {
                     onPointerUp={up}
                     onPointerCancel={up}
                     onKeyDown={(e) => key(n, e)}
+                    onDblClick={() => {
+                      if (isNote(n) && travel <= 4) openCard(n);
+                    }}
                   >
                     <Show
                       when={n.type === "file" && IMAGE.test(n.file ?? "")}
-                      fallback={<span>{label(n)}</span>}
+                      fallback={
+                        <Show when={isNote(n)} fallback={<span>{label(n)}</span>}>
+                          <span class="moodboard-note-kind">Link · note</span>
+                          <span class="moodboard-note-name">
+                            {(n.file ?? "").replace(/^.*\//, "").replace(/\.md$/i, "")}
+                          </span>
+                          <Show when={!linked(n)}>
+                            <span class="moodboard-note-missing">Note not found</span>
+                          </Show>
+                        </Show>
+                      }
                     >
                       <Cover path={n.file ?? null} read={props.readImage} />
                     </Show>
@@ -436,7 +512,9 @@ export function Moodboard(props: {
                   type="button"
                   class="moodboard-swatch"
                   aria-label={`Add ${colour} to the board`}
-                  onClick={() => addCard({ text: colour, color: colour, width: 100, height: 100 })}
+                  onClick={() =>
+                    addCard({ type: "text", text: colour, color: colour, width: 100, height: 100 })
+                  }
                 >
                   <span class="moodboard-swatch-colour" style={{ "background-color": colour }} />
                   <span class="meta">{colour}</span>
