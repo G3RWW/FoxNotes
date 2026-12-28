@@ -814,13 +814,15 @@ pub fn list_folders(state: State<OpenVault>) -> Result<Vec<String>, String> {
     crate::vault::list_folders(&state.root()?)
 }
 
-/// Ask where to save, then write a zip of the vault, or of `folder` when it isn't empty. Returns
+/// Ask where to save, then write a zip of the vault, or of `folder` when it isn't empty, with the
+/// notes as they are (`markdown`) or as web pages (`html`). Returns
 /// nothing when the save dialog is cancelled. The front end never supplies the zip's path.
 #[cfg(desktop)]
 #[tauri::command]
 pub async fn export_zip(
     app: tauri::AppHandle,
     folder: String,
+    format: crate::export::Format,
 ) -> Result<Option<crate::export::Exported>, String> {
     use crate::export;
     use tauri_plugin_dialog::DialogExt;
@@ -841,14 +843,14 @@ pub async fn export_zip(
             .file()
             .set_parent(&window)
             .set_title("Export")
-            .set_file_name(export::suggested_name(&root, &folder))
+            .set_file_name(export::suggested_name(&root, &folder, format))
             .add_filter("Zip", &["zip"])
             .blocking_save_file();
         let Some(picked) = picked else {
             return Ok(None);
         };
         let target = picked.into_path().map_err(|e| e.to_string())?;
-        export::write_zip(&root, &folder, &target).map(Some)
+        export::write_zip(&root, &folder, format, &target).map(Some)
     })
     .await
     .map_err(|e| e.to_string())?

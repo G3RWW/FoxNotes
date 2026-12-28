@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 22)
+- Last updated: 2026-12-28 (build step 8, chunk 23)
 
 ## Where things stand
 
@@ -487,6 +487,17 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Closing FoxNotes during an export leaves no zip, but its hidden temp file (`.<name>.zip.foxnotes.tmp`) stays until the next export with the same name.
 - Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, a one-off test with a 4.4 GB file, a small zip opened with Windows and Python (same names and bytes), and a browser test with a simulated vault (vault, folder, no folders, cancelled, failed, done, Esc while exporting). Not tried in the real app window or with the real save dialog.
 
+## Done 2026-12-28, build step 8, chunk 23
+
+- Export as HTML (Windows): the Export window has two formats, "Zip of Markdown" and "HTML". HTML gives one zip with a page per note, every other file as it is, and an `index.html` that lists all pages by folder. It works offline after unpacking.
+- `src-tauri/src/html.rs` makes the pages with `pulldown-cmark`. `export.rs` finds the files for both formats, so an HTML export is also complete or not there. A note that isn't valid UTF-8 stops it.
+- Links and embeds lead to the right page, heading, picture or file. One that leads to a missing note, or out of the exported folder, is plain text with a dashed line.
+- When a page's name is taken by a real file, the page gets another one (`a 2.html`). A vault with its own `index.html` at the top keeps it, and the list of pages is then `index 2.html`.
+- Notes can hold text from websites, so raw HTML shows as text, apart from a few harmless tags without attributes. Only http, https, mailto and exported files can be linked to, and every page forbids scripts, frames and forms.
+- Comments (`%%like this%%` and `<!-- -->`) are left out of the pages completely, as Obsidian hides them. A `%%` without an end hides the rest of the note. In code they stay. Known gaps: a `# remark` after a property value still shows, and so does a `<!--` in the middle of a paragraph that is never closed or has an empty line before its `-->`.
+- Left as text: maths, block references (`^id`; a link to one opens the page at the top), tags and bare web addresses. Properties are shown in a table, except nested ones and blocks of text.
+- Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, and a small exported vault opened from disk in Chrome and Firefox (odd file names, picture, callout, script attempts). Not tried in the real app window or with the real save dialog.
+
 ## Next launch: build plan, in order
 
 
@@ -556,7 +567,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - capture and share. Chunks 18 (capture window), 19 (Win+Alt+N from any program, "Paste clipboard"), 20 (screenshot to note, pasted pictures) and 21 (web clipper) are done. The Windows part of capture is finished.
    - widgets: only for Android, so they wait for the Android setup ("Waiting on owner").
    - locked and encrypted notes: wait for the owner's decision on the key ("Waiting on owner").
-   - export and import. Chunk 22 (zip of the vault or a folder) is done. Next: HTML export.
+   - export and import. Chunks 22 (zip of the vault or a folder) and 23 (HTML pages) are done. Next: import a Markdown folder and text files, then PDF export.
    - device calendar
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 
@@ -565,7 +576,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 ## Waiting on owner
 
 - Locked notes (step 8): decide where the encryption key is kept and what happens when it is lost, and whether locked notes should be encrypted or only hidden behind Windows Hello.
-- Export: export a vault from Settings and open the zip.
+- Export: export a vault from Settings and open the zip. Then export it as HTML, unzip it and open `index.html`.
 - Quick capture: with FoxNotes running, press Win+Alt+N from another program, and try "Paste clipboard" in the capture window.
 - Screenshot: press "Screenshot" in the capture window twice, once taking a snip and once pressing Esc. FoxNotes should come back both times.
 - Web clipper: press "Turn on" in Settings, add the bookmark to your browser, select some text on a page and clip it, once with FoxNotes open and once with it closed.
