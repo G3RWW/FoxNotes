@@ -55,6 +55,9 @@ export type Exported = { name: string; files: number; size: number; links: numbe
  * when the user cancelled. */
 export const exportZip = (folder: string, format: "markdown" | "html") =>
   call<Exported | null>("export_zip", { folder, format });
+/** Windows only. Ask where to save, then print a note as a PDF; null when the user cancelled. */
+export const exportPdf = (path: string) =>
+  call<Pick<Exported, "name" | "size"> | null>("export_pdf", { path });
 export type Imported = { folder: string; files: number; links: number };
 /** Ask for a folder and copy it into the vault as a new folder; null when the user cancelled. */
 export const importFolder = () => call<Imported | null>("import_folder");

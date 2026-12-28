@@ -53,6 +53,10 @@ windows-sys = { version = "0.101", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+# A note as a PDF (pdf.rs): WebView2's own print call. The same crates wry uses, so move them
+# together with Tauri; the objects it hands out only fit the same versions.
+webview2-com = "0.39.1"
+windows = { version = "0.62.2", default-features = false, features = ["Win32_Foundation"] }
 
 # Only so a test can check the plugin's "no text" message, which comes from arboard.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dev-dependencies]

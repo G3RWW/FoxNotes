@@ -54,6 +54,15 @@ pub fn list_canvases(vault: &Path) -> Result<Vec<NoteEntry>, String> {
 }
 
 fn list_files(vault: &Path, ext: &str) -> Result<Vec<NoteEntry>, String> {
+    list(vault, |path| has_extension(path, ext))
+}
+
+/// Every visible file in the vault, the same way as `list_notes`.
+pub fn list_all(vault: &Path) -> Result<Vec<NoteEntry>, String> {
+    list(vault, |_| true)
+}
+
+fn list(vault: &Path, wanted: impl Fn(&Path) -> bool) -> Result<Vec<NoteEntry>, String> {
     if !vault.is_dir() {
         return Err(format!("not a directory: {}", vault.display()));
     }
@@ -77,7 +86,7 @@ fn list_files(vault: &Path, ext: &str) -> Result<Vec<NoteEntry>, String> {
             let path = entry.path();
             if kind.is_dir() {
                 dirs.push(path);
-            } else if kind.is_file() && has_extension(&path, ext) {
+            } else if kind.is_file() && wanted(&path) {
                 let Ok(rel) = path.strip_prefix(vault) else {
                     continue;
                 };

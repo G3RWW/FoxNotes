@@ -1125,6 +1125,8 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-store",
  "time",
+ "webview2-com",
+ "windows",
  "windows-sys 0.101.0",
  "zip",
 ]

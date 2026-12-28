@@ -970,6 +970,22 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/notion.rs`](../../src-tauri/src/notion.rs), `safe_path`.
 
+## Step 8, chunk 27: save a note as a PDF
+
+**What was built:** when a note is open, the export window has a new first choice, "This note", which saves it as a PDF. FoxNotes makes a web page of the note, opens it in a window you never see, and asks Windows' own web view to print that page to a file.
+
+**Files:**
+
+- [`src-tauri/src/pdf.rs`](../../src-tauri/src/pdf.rs): the hidden window, the printing and the saving.
+- [`src-tauri/src/html.rs`](../../src-tauri/src/html.rs): the page for paper, next to the one for the HTML export.
+- [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs): lets only the main window use the app's commands.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): the `export_pdf` command, which asks where to save.
+- [`src/export/Export.tsx`](../../src/export/Export.tsx): the new choice.
+
+**The one new idea:** *give each part only what it needs.* A note can hold text copied from any website, so the hidden window is treated as a stranger. It can't run scripts, reach the internet or call the app. It can only ask for "the page" or "picture 0, 1, 2", never for a file by its name. If something bad ever gets into a note, there is nothing in that window for it to use. This is called "least privilege".
+
+**Look at this file:** [`src-tauri/src/pdf.rs`](../../src-tauri/src/pdf.rs), `answer`.
+
 ## Next
 
 Back to the [course start](README.md).
