@@ -66,6 +66,27 @@ export const importTexts = () => call<Imported | null>("import_texts");
 /** Ask for the zip of a Notion export and unpack it into a new folder; null when the user
  * cancelled. */
 export const importNotion = () => call<Imported | null>("import_notion");
+/** An added calendar file (.ics). `problem` says why nothing from it is shown; `skipped` counts its
+ * events that couldn't be read. */
+export type CalendarFile = { path: string; name: string; problem: string | null; skipped: number };
+/** An event in local time: `YYYY-MM-DDTHH:MM`, or `YYYY-MM-DD` for an all-day one, whose `end` is
+ * the day after it. */
+export type CalendarEvent = {
+  title: string;
+  calendar: string;
+  allDay: boolean;
+  start: string;
+  end: string;
+};
+export type CalendarEvents = { events: CalendarEvent[]; cut: boolean };
+/** Windows only. Ask for a calendar file and add it to the list; false when the user cancelled. */
+export const addCalendarFile = () => call<boolean>("add_calendar_file");
+export const calendarFiles = () => call<CalendarFile[]>("calendar_files");
+/** Take a file off the list; the file itself stays. */
+export const removeCalendarFile = (path: string) => call<void>("remove_calendar_file", { path });
+/** Events on the days `from` to `to` (YYYY-MM-DD, both included, 62 at most). */
+export const calendarEvents = (from: string, to: string) =>
+  call<CalendarEvents>("calendar_events", { from, to });
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });
