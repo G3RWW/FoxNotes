@@ -16,6 +16,8 @@ use tauri_plugin_store::StoreExt;
 /// FoxNotes' own settings file, in the app data folder (never the vault).
 const SETTINGS: &str = "settings.json";
 const LAST_VAULT: &str = "lastVault";
+#[cfg(desktop)]
+const CALENDAR_FILES: &str = "calendarFiles";
 
 /// What a rename did: the note's new path and how many links and board cards now point to it.
 #[derive(Debug, serde::Serialize)]
@@ -42,6 +44,14 @@ pub struct OpenVault(Mutex<Option<Session>>);
 #[cfg(desktop)]
 #[derive(Default)]
 pub struct Watching(Mutex<Option<crate::watcher::VaultWatcher>>);
+
+/// The calendar files as last read, and a lock for changing the list of them.
+#[cfg(desktop)]
+#[derive(Default)]
+pub struct CalendarList {
+    files: crate::calendars::Calendars,
+    changing: Mutex<()>,
+}
 
 /// Whether Win+Alt+N opens quick capture from any program. False on Android, and when another
 /// program already has the key.
@@ -992,6 +1002,110 @@ async fn import<T: Send + 'static>(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// The paths of the added calendar files.
+#[cfg(desktop)]
+fn calendar_paths(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
+    let store = app.store(SETTINGS).map_err(|e| e.to_string())?;
+    let saved = store.get(CALENDAR_FILES);
+    Ok(saved
+        .and_then(|list| serde_json::from_value(list).ok())
+        .unwrap_or_default())
+}
+
+#[cfg(desktop)]
+fn change_calendar_paths(
+    app: &tauri::AppHandle,
+    change: impl FnOnce(&mut Vec<String>),
+) -> Result<(), String> {
+    let list = app.state::<CalendarList>();
+    let _changing = list.changing.lock().map_err(|e| e.to_string())?;
+    let mut paths = calendar_paths(app)?;
+    change(&mut paths);
+    let store = app.store(SETTINGS).map_err(|e| e.to_string())?;
+    store.set(CALENDAR_FILES, paths);
+    store.save().map_err(|e| e.to_string())
+}
+
+/// Run `work` off the main thread: it reads files or waits for the user. The vault stays free.
+#[cfg(desktop)]
+async fn with_calendars<T: Send + 'static>(
+    app: tauri::AppHandle,
+    work: impl FnOnce(&tauri::AppHandle, &crate::calendars::Calendars) -> Result<T, String>
+    + Send
+    + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(move || work(&app, &app.state::<CalendarList>().files))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Ask for a calendar file and add it to the list. Returns false when the dialog is cancelled.
+/// The file is only read, never copied or changed.
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn add_calendar_file(app: tauri::AppHandle) -> Result<bool, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    with_calendars(app, |app, files| {
+        let window = app
+            .get_webview_window("main")
+            .ok_or("the window is missing")?;
+        let picked = app
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Add a calendar file")
+            .add_filter("Calendar files", &["ics"])
+            .blocking_pick_file();
+        let Some(picked) = picked else {
+            return Ok(false);
+        };
+        let path = picked.into_path().map_err(|e| e.to_string())?;
+        let path = path.to_str().ok_or("This file's name can't be used.")?;
+        files.load(path)?;
+        change_calendar_paths(app, |paths| {
+            crate::calendars::add(paths, path.to_owned());
+        })?;
+        Ok(true)
+    })
+    .await
+}
+
+/// The added calendar files, each with what is wrong with it, if anything.
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn calendar_files(
+    app: tauri::AppHandle,
+) -> Result<Vec<crate::calendars::CalendarFile>, String> {
+    with_calendars(app, |app, files| Ok(files.files(&calendar_paths(app)?))).await
+}
+
+/// Take a calendar file off the list. The file itself stays.
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn remove_calendar_file(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    with_calendars(app, move |app, files| {
+        change_calendar_paths(app, |paths| paths.retain(|p| *p != path))?;
+        files.forget(&path);
+        Ok(())
+    })
+    .await
+}
+
+/// The events of all added files on the days `from` to `to` (`YYYY-MM-DD`, both included).
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn calendar_events(
+    app: tauri::AppHandle,
+    from: String,
+    to: String,
+) -> Result<crate::ics::Found, String> {
+    with_calendars(app, move |app, files| {
+        files.events(&calendar_paths(app)?, &from, &to, rrule::Tz::LOCAL)
+    })
+    .await
 }
 
 #[tauri::command]

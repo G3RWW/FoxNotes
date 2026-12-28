@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (PDF export)
+- Last updated: 2026-12-28 (calendar files)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -33,6 +33,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Every note records `created` and `updated` in its frontmatter, written in the same save as the text; old notes are never bulk-edited without a preview and undo | Obsidian has no reliable created/edited dates; file times are reset by sync tools |
 | The first-launch tutorial practises on an in-memory sample note that is never saved unless the owner taps "Keep this note" | Learning must not touch the vault |
 | Device calendar events are read-only and never copied into the vault; only a "Meeting note" the owner creates is saved | Keep the vault plain notes; no calendar sync to manage |
+| Calendar events come from `.ics` files the owner picks. The list of files stays on the PC, not in the vault, and the files are only read | Windows does hand its calendar to an ordinary program, but it is empty: the Mail and Calendar app that filled it was retired, and the new Outlook doesn't seem to |
 | No separate proof tests for pen pressure, PSD output or `.base` files; each is checked when its feature is built | Owner's choice (2026-12-17): start building directly |
 | Quick captures go to one note per day, `inbox/YYYY-MM-DD capture.md` | Quick jottings don't litter the vault |
 | Screenshots use Windows' own snipping tool | Familiar, and no screen-grabbing code of our own |
@@ -182,7 +183,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | Natural-language dates in text ("next Monday" becomes a date property) | Designed (Windows, Android phone) |
 | Created and edited dates recorded automatically in every note (`created`, `updated`), shown under the title, Settings › Dates | Designed (Windows, Android phone) |
 | Journal: diary feed of daily notes, week strip, quick-add timestamped line, On this day, yesterday/tomorrow, optional mood | Feed, Yesterday / Tomorrow, quick-add and On this day Built (Windows: newest 30 with date and preview, Write today; day buttons on any daily note; quick-add appends `- HH:MM text` to today; On this day links to the same date in past months and years); week strip and mood Designed (Windows, Android phone, web) |
-| Device calendar events on calendar days (read-only) with "Meeting note" | Designed (Windows, Android phone); build after the core app |
+| Device calendar events on calendar days (read-only) with "Meeting note" | Calendar screen with events from `.ics` files Built (Windows: month grid with journal dots and events, day panel, repeating events, time zones); "Meeting note", notes of the day and Android phone Designed |
 
 ## Files and attachments
 
@@ -235,7 +236,8 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 - How should a single task carry a due date? FoxNotes reads the Obsidian Tasks plugin form `📅 2026-12-20` today (so existing vaults work); choose whether FoxNotes also writes that form or something else.
 - May FoxNotes read (never write) `.obsidian/app.json` and `daily-notes.json` to follow the vault's link and daily-note settings automatically? CLAUDE.md forbids reading `.obsidian/` today, so until decided these are FoxNotes settings.
 - Check that Obsidian keeps the unknown `foxnotes-rotation` key when it saves a board.
-- Reading Windows calendar events needs package identity (sparse package); fallback is `.ics` import.
+- May FoxNotes fetch a calendar from its web address (Google and Outlook offer a private one), so events stay up to date without a new export? It would be the app's first own use of the internet.
+- Reading the Windows calendar doesn't need package identity (checked 2026-12-28: `AppointmentManager` with `AllCalendarsReadOnly` works from an unpackaged program), but it had no events in a whole year, so FoxNotes doesn't use it.
 - Android reminders must use inexact alarms (Play forbids exact alarms for notes apps), so they can fire a few minutes late.
 
 - Do Clip Studio Paint and Paint Tool SAI import FoxNotes PSD layers correctly? Check when PSD export is built.

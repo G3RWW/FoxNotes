@@ -84,13 +84,14 @@ Solid 2 is four weeks old, so pin exact versions.
 | Fuzzy matching | `nucleo` | 0.5 |
 | Full-text index | Start with a simple in-memory index; consider `tantivy` 0.27 only for vaults far above 10k notes | – |
 | Encryption | `age` (passphrase / X25519), files `*.md.age` | 0.13 |
-| Windows APIs (Hello, calendar) | `windows` + `windows-core`, same version | 0.101 |
-| Screenshots: opening Windows' snipping tool, watching the clipboard (`snip.rs`). Import: old text encodings, renaming without replacing (`import.rs`) | `windows-sys`, Windows only | 0.101 |
+| Windows APIs (Hello) | `windows` + `windows-core`, same version | 0.101 |
+| Screenshots: opening Windows' snipping tool, watching the clipboard (`snip.rs`). Import: old text encodings, renaming without replacing (`import.rs`). Calendar files: time zones by their Windows names (`ics.rs`) | `windows-sys`, Windows only | 0.101 |
 | Clipboard pictures as PNG (`picture.rs`) | `png` | 0.18 |
 | Export as a zip (`export.rs`), reading a Notion export (`notion.rs`) | `zip`, desktop only, default features off, only `deflate-flate2-zlib-rs` | 9.10. Streams, writes files over 4 GB (zip64), and its deflate is pure Rust |
 | Notes as web pages in an export (`html.rs`), finding links and code in a Notion export (`notion.rs`) | `pulldown-cmark`, desktop only, default features off, only `html` | 0.13. Small, pure Rust, reads Obsidian's wikilinks, tables, tasks and footnotes, and hands over each piece so unsafe HTML and addresses can be stopped |
 | A note as a PDF (`pdf.rs`): WebView2's own `PrintToPdf` | `webview2-com` and `windows` (default features off, only `Win32_Foundation`), Windows only | 0.39.1 and 0.62.2, the versions Tauri already brings in through `wry`. No PDF library needed. Update them only together with Tauri, because its WebView2 objects fit only the same version |
 | Local time of files in a zip | `time` with `local-offset`, desktop only | 0.3. Tauri already brings it in |
+| Repeating events in calendar files (`ics.rs`) | `rrule`, desktop only, default features off, with `chrono` and `chrono-tz` | 0.14.0. Repeat rules are hard to get right, and the crate is pure Rust. `chrono` and `chrono-tz` are there because its API uses their types; keep them at the versions it uses. FoxNotes reads the file itself, checks each rule first and sets its own limits, because a hostile rule could keep the crate busy for minutes. Adds 2.5 MB to the program (5.0 to 7.5 MB), because it brings a regex engine and the time zone data |
 | Key storage on Windows | `keyring` 4.x *(verify Windows backend features)* or DPAPI | – |
 
 ### Tauri plugins
@@ -132,7 +133,7 @@ Solid 2 is four weeks old, so pin exact versions.
 - Sign every release with the same certificate. Smart App Control blocks unsigned apps.
 - Toast notifications only show from an installed build, not `tauri dev`.
 - Windows Hello: `UserConsentVerifier` through the interop `RequestVerificationForWindowAsync(hwnd)`.
-- Reading Windows calendar events needs package identity (sparse package). If that fails, fall back to `.ics` import.
+- The Windows calendar can be read without package identity, but nothing fills it since Mail and Calendar was retired. Events come from `.ics` files instead (`ics.rs`).
 
 **Android**
 - **SDK levels:** `targetSdk 36` is required by Google Play since 2026-08-31. Set `minSdkVersion` deliberately; Tauri's default is 24.

@@ -1,3 +1,5 @@
+#[cfg(desktop)]
+pub mod calendars;
 pub mod canvas;
 #[cfg(desktop)]
 pub mod clip;
@@ -6,6 +8,8 @@ pub mod commands;
 pub mod export;
 #[cfg(desktop)]
 mod html;
+#[cfg(desktop)]
+pub mod ics;
 #[cfg(desktop)]
 pub mod import;
 pub mod index;
@@ -133,6 +137,7 @@ pub fn run() {
         .manage(commands::Watching::default())
         .manage(clip::PendingClip::default())
         .manage(export::Transfer::default())
+        .manage(commands::CalendarList::default())
         .setup(|app| {
             use tauri::Manager;
             let registered = register_capture_shortcut(app);
@@ -193,6 +198,14 @@ pub fn run() {
             commands::import_texts,
             #[cfg(desktop)]
             commands::import_notion,
+            #[cfg(desktop)]
+            commands::add_calendar_file,
+            #[cfg(desktop)]
+            commands::calendar_files,
+            #[cfg(desktop)]
+            commands::remove_calendar_file,
+            #[cfg(desktop)]
+            commands::calendar_events,
         ]))
         .run(tauri::generate_context!())
         .expect("FoxNotes failed to start");
