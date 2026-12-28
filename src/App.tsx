@@ -61,7 +61,7 @@ export function App() {
   const [moodboardView, setMoodboardView] = createSignal<typeof Moodboard | null>(null);
   // The last rename, for Undo; cleared when another note opens.
   const [lastRename, setLastRename] = createSignal<(Renamed & { from: string }) | null>(null);
-  // "Update N links?" sheet: the pending rename and the notes it would change.
+  // "Update N links?" sheet: the pending rename and the notes and boards it would change.
   const [sheet, setSheet] = createSignal<{
     input: HTMLInputElement;
     preview: [string, number][];
@@ -273,11 +273,15 @@ export function App() {
   }
 
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  const linksTitle = (p: [string, number][]) =>
-    `Update ${plural(
-      p.reduce((n, [, c]) => n + c, 0),
-      "link",
-    )} in ${plural(p.length, "note")}?`;
+  const linksTitle = (p: [string, number][]) => {
+    const links = p.reduce((n, [, c]) => n + c, 0);
+    const boards = p.filter(([path]) => /\.canvas$/i.test(path)).length;
+    const files =
+      boards && boards < p.length
+        ? `${p.length} notes and boards`
+        : plural(p.length, boards ? "board" : "note");
+    return `Update ${plural(links, "link")} in ${files}?`;
+  };
 
   function cancelRename() {
     const s = sheet();
