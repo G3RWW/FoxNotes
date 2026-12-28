@@ -834,6 +834,27 @@ button {
   border-style: dashed;
 }
 
+.moodboard-note-kind,
+.moodboard-note-name,
+.moodboard-note-missing {
+  display: block;
+}
+
+.moodboard-note-kind {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.moodboard-note-name {
+  font-weight: 600;
+}
+
+.moodboard-note-missing {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
 .moodboard-swatches {
   display: flex;
   flex-direction: column;
