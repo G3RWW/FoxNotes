@@ -1,5 +1,5 @@
 //! Wikilinks in a note's text: `[[Target]]`, `[[Target|shown]]`, `[[Target#Heading]]`, and
-//! embeds `![[Target]]`. Only the target is kept. Tags and frontmatter come with the tag view.
+//! embeds `![[Target]]`. In a table the `|` is written `\|`. Only the target is kept. Tags and frontmatter come with the tag view.
 
 /// The targets a text links to, sorted, without repeats.
 pub fn targets(text: &str) -> Vec<String> {
@@ -8,13 +8,22 @@ pub fn targets(text: &str) -> Vec<String> {
         .skip(1)
         .filter_map(|rest| rest.split_once("]]").map(|(inner, _)| inner))
         .filter_map(|inner| {
-            let name = inner.split(['|', '#']).next()?.trim();
+            let name = inner[..target_end(inner)].trim();
             (!name.is_empty() && !name.contains('\n')).then(|| name.to_owned())
         })
         .collect();
     out.sort();
     out.dedup();
     out
+}
+
+/// Where the target ends in what is between `[[` and `]]`.
+fn target_end(inner: &str) -> usize {
+    let cut = inner.find(['|', '#']).unwrap_or(inner.len());
+    match inner[cut..].starts_with('|') {
+        true => inner[..cut].trim_end_matches('\\').len(),
+        false => cut,
+    }
 }
 
 /// Point every link to the note named `old` at `new` instead, keeping any folder part,
@@ -36,7 +45,7 @@ pub fn rewrite(text: &str, old: &str, new: &str) -> (String, usize) {
             rest = &rest[j + 2..];
             inner = &inner[j + 2..];
         }
-        let cut = inner.find(['|', '#']).unwrap_or(inner.len());
+        let cut = target_end(inner);
         let target = inner[..cut].trim();
         let (folder, last) = target.rsplit_once('/').unwrap_or(("", target));
         if !inner.contains('\n') && same_name(last, old) {
@@ -81,6 +90,16 @@ mod tests {
         assert_eq!(
             rewrite("no links", "Old", "New"),
             ("no links".to_owned(), 0)
+        );
+    }
+
+    #[test]
+    fn a_link_in_a_table_has_an_escaped_bar() {
+        let row = "| [[Old\\|my words]] | [[Notes/Old\\|x]] |";
+        assert_eq!(targets(row), ["Notes/Old", "Old"]);
+        assert_eq!(
+            rewrite(row, "Old", "New"),
+            ("| [[New\\|my words]] | [[Notes/New\\|x]] |".to_owned(), 2)
         );
     }
 

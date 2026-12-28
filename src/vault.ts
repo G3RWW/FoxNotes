@@ -60,6 +60,9 @@ export type Imported = { folder: string; files: number; links: number };
 export const importFolder = () => call<Imported | null>("import_folder");
 /** Ask for .txt files and save them as notes in the inbox; null when the user cancelled. */
 export const importTexts = () => call<Imported | null>("import_texts");
+/** Ask for the zip of a Notion export and unpack it into a new folder; null when the user
+ * cancelled. */
+export const importNotion = () => call<Imported | null>("import_notion");
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });

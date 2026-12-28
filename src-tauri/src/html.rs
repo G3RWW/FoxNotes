@@ -1050,7 +1050,7 @@ fn encode(text: &str) -> String {
 }
 
 /// Undo percent-encoding; text that isn't encoded properly comes back as it is.
-fn decode(text: &str) -> String {
+pub fn decode(text: &str) -> String {
     let hex = |byte: &u8| char::from(*byte).to_digit(16);
     let mut out = Vec::with_capacity(text.len());
     let mut bytes = text.as_bytes();
@@ -1070,7 +1070,7 @@ fn decode(text: &str) -> String {
 }
 
 /// The encoded address of `to`, seen from the file `from`.
-fn relative(from: &str, to: &str) -> String {
+pub fn relative(from: &str, to: &str) -> String {
     let mut from: Vec<&str> = from.split('/').collect();
     from.pop();
     let to: Vec<&str> = to.split('/').collect();
@@ -1083,7 +1083,7 @@ fn relative(from: &str, to: &str) -> String {
 }
 
 /// `target` seen from `folder`; nothing when it leads out of the vault.
-fn join(folder: &str, target: &str) -> Option<String> {
+pub fn join(folder: &str, target: &str) -> Option<String> {
     let mut parts: Vec<&str> = folder.split('/').filter(|p| !p.is_empty()).collect();
     for part in target.split('/') {
         match part {
@@ -1097,7 +1097,7 @@ fn join(folder: &str, target: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
-fn folder_of(path: &str) -> &str {
+pub fn folder_of(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(folder, _)| folder)
 }
 
@@ -1115,7 +1115,7 @@ fn without_md(path: &str) -> Option<&str> {
     ext.eq_ignore_ascii_case("md").then_some(stem)
 }
 
-fn note_name(path: &str) -> &str {
+pub fn note_name(path: &str) -> &str {
     file_name(without_md(path).unwrap_or(path))
 }
 

@@ -131,11 +131,11 @@ fn import_texts_with(
     })
 }
 
-fn vault_root(vault: &Path) -> Result<PathBuf, String> {
+pub fn vault_root(vault: &Path) -> Result<PathBuf, String> {
     fs::canonicalize(vault).map_err(|e| format!("couldn't read the vault: {e}"))
 }
 
-fn cant_write(e: io::Error) -> String {
+pub fn cant_write(e: io::Error) -> String {
     format!("couldn't write to the vault: {e}")
 }
 
@@ -311,7 +311,7 @@ fn save_note(
 }
 
 /// Make something new in `dir` under a hidden name that is free.
-fn fresh<T>(dir: &Path, make: impl Fn(&Path) -> io::Result<T>) -> io::Result<(PathBuf, T)> {
+pub fn fresh<T>(dir: &Path, make: impl Fn(&Path) -> io::Result<T>) -> io::Result<(PathBuf, T)> {
     let mut n = 1;
     loop {
         let path = dir.join(format!(".foxnotes-import-{n}.tmp"));
@@ -350,7 +350,7 @@ fn place(tmp: &Path, dir: &Path, name: &str, ext: &str) -> io::Result<String> {
 
 /// Rename, failing when `to` exists. `fs::rename` would replace a file or an empty folder.
 #[cfg(windows)]
-fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::MoveFileExW;
     let wide = |path: &Path| -> Vec<u16> { path.as_os_str().encode_wide().chain([0]).collect() };
@@ -364,7 +364,7 @@ fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
 
 /// shortcut: checks first, so there is a tiny gap; use `renameat2` when Linux gets a release.
 #[cfg(not(windows))]
-fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
     if fs::symlink_metadata(to).is_ok() {
         return Err(io::ErrorKind::AlreadyExists.into());
     }
@@ -373,7 +373,7 @@ fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
 
 /// Try again for about two seconds while Windows says "access denied" or "in use": virus
 /// scanners, sync tools and our own watcher look into new files for a moment.
-fn patiently<T>(work: impl Fn() -> io::Result<T>) -> io::Result<T> {
+pub fn patiently<T>(work: impl Fn() -> io::Result<T>) -> io::Result<T> {
     for wait in [20, 50, 100, 200, 500, 1000] {
         match work() {
             Err(e) if cfg!(windows) && matches!(e.raw_os_error(), Some(5 | 32)) => {
