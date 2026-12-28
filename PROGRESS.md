@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 21)
+- Last updated: 2026-12-28 (build step 8, chunk 22)
 
 ## Where things stand
 
@@ -478,6 +478,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - A second start of FoxNotes now only brings the running window forward.
 - Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, and a browser test with a simulated vault (clip at start, no vault, open draft, closed window, during a good and a failed save, during a screenshot, Turn on). A test copy of the app on Windows 11: a second start with a clip link ends by itself and the first keeps running. Not tried with a real browser.
 
+## Done 2026-12-28, build step 8, chunk 22
+
+- Export as a zip (Windows): Settings has a "Your notes" section with "Export". The window offers the whole vault or one folder, Windows asks where to save, and `src-tauri/src/export.rs` writes the zip.
+- The zip holds every visible file and folder under its path in the vault. Hidden ones (`.obsidian/`, `.trash/`, `.git/`) are never read. Links to other folders are not followed; the window says how many were skipped.
+- A zip is complete or it isn't there: a file or folder that can't be read stops the export with an error naming it. FoxNotes writes a hidden temp file first and swaps it in at the end, so an older zip stays as it was.
+- The zip can be saved inside the vault: it never holds itself, its temp file or the older zip it replaces.
+- Closing FoxNotes during an export leaves no zip, but its hidden temp file (`.<name>.zip.foxnotes.tmp`) stays until the next export with the same name.
+- Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, a one-off test with a 4.4 GB file, a small zip opened with Windows and Python (same names and bytes), and a browser test with a simulated vault (vault, folder, no folders, cancelled, failed, done, Esc while exporting). Not tried in the real app window or with the real save dialog.
+
 ## Next launch: build plan, in order
 
 
@@ -544,10 +553,10 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Chunk 12 (colour swatches from pictures) is done. Chunk 13 (link cards to notes) is done. Chunk 14 (making, moving and naming groups) is done. Chunk 15 (renaming a note updates its board cards) is done. Chunk 16 (deleting cards, with Undo) is done. Chunk 17 (renames and backlinks ignore case in every alphabet) is done.
    - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
    - map (`maplibre-gl` + `pmtiles` installed): build it reading a local PMTiles file; the tile source question is in "Waiting on owner".
-   - capture and share. Chunks 18 (capture window), 19 (Win+Alt+N from any program, "Paste clipboard"), 20 (screenshot to note, pasted pictures) and 21 (web clipper) are done. The Windows part of capture is finished. Next: widgets.
-   - widgets
-   - locked and encrypted notes
-   - export and import
+   - capture and share. Chunks 18 (capture window), 19 (Win+Alt+N from any program, "Paste clipboard"), 20 (screenshot to note, pasted pictures) and 21 (web clipper) are done. The Windows part of capture is finished.
+   - widgets: only for Android, so they wait for the Android setup ("Waiting on owner").
+   - locked and encrypted notes: wait for the owner's decision on the key ("Waiting on owner").
+   - export and import. Chunk 22 (zip of the vault or a folder) is done. Next: HTML export.
    - device calendar
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 
@@ -555,6 +564,8 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 
 ## Waiting on owner
 
+- Locked notes (step 8): decide where the encryption key is kept and what happens when it is lost, and whether locked notes should be encrypted or only hidden behind Windows Hello.
+- Export: export a vault from Settings and open the zip.
 - Quick capture: with FoxNotes running, press Win+Alt+N from another program, and try "Paste clipboard" in the capture window.
 - Screenshot: press "Screenshot" in the capture window twice, once taking a snip and once pressing Esc. FoxNotes should come back both times.
 - Web clipper: press "Turn on" in Settings, add the bookmark to your browser, select some text on a page and clip it, once with FoxNotes open and once with it closed.

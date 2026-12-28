@@ -48,6 +48,12 @@ export const takeClip = () => call<Clip | null>("take_clip");
 /** Windows only. Whether `foxnotes://` links, which the web clipper opens, start this app. */
 export const clipLinkOn = () => call<boolean>("clip_link_on");
 export const turnOnClipLink = () => call<void>("turn_on_clip_link");
+/** Every visible folder in the vault, sorted. */
+export const listFolders = () => call<string[]>("list_folders");
+export type Exported = { name: string; files: number; size: number; links: number };
+/** Ask where to save, then write a zip of `folder`, or of the whole vault when it is empty; null
+ * when the user cancelled. */
+export const exportZip = (folder: string) => call<Exported | null>("export_zip", { folder });
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });

@@ -894,6 +894,22 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/clip.rs`](../../src-tauri/src/clip.rs), `parse`.
 
+## Step 8, chunk 22: export as a zip
+
+**What was built:** Settings has an "Export" button. Pick the whole vault or one folder, choose where to save, and FoxNotes puts all your notes, pictures and drawings into one zip file. Obsidian's settings are left out.
+
+**Files:**
+
+- [`src-tauri/src/export.rs`](../../src-tauri/src/export.rs): walks through the folders and writes the zip.
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): `list_folders` and `resolve_folder`.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `export_zip` opens the save dialog and starts the work.
+- [`src/export/Export.tsx`](../../src/export/Export.tsx): the window.
+- [`src/export/summary.ts`](../../src/export/summary.ts): the "Saved ..." line.
+
+**The one new idea:** *all or nothing.* A backup that quietly misses one file is worse than no backup, because you find out when you need it. So FoxNotes writes to a hidden temp file first. If anything can't be read, it deletes that file and tells you which one was the problem. Only a complete zip gets its real name.
+
+**Look at this file:** [`src-tauri/src/export.rs`](../../src-tauri/src/export.rs), `write_zip_with`.
+
 ## Next
 
 Back to the [course start](README.md).
