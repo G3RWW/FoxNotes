@@ -817,6 +817,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts), `removeNode`.
 
+## Step 8, chunk 17: names with letters like š
+
+**What was fixed:** renaming "šuo" to "Šuo" was refused, and a link written `[[šuo]]` was missed when the note was called "Šuo". Both work now.
+
+**Files:**
+
+- [`src-tauri/src/links.rs`](../../src-tauri/src/links.rs): `same_name`.
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): `is_taken`.
+
+**The one new idea:** *plain English letters are not the whole alphabet.* The old code only knew that `a` and `A` are the same letter, not `š` and `Š`. A test with Lithuanian names now guards against it.
+
+**Look at this file:** [`src-tauri/src/links.rs`](../../src-tauri/src/links.rs), `same_name`.
+
 ## Next
 
 Back to the [course start](README.md).

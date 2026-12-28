@@ -39,7 +39,7 @@ pub fn rewrite(text: &str, old: &str, new: &str) -> (String, usize) {
         let cut = inner.find(['|', '#']).unwrap_or(inner.len());
         let target = inner[..cut].trim();
         let (folder, last) = target.rsplit_once('/').unwrap_or(("", target));
-        if !inner.contains('\n') && last.eq_ignore_ascii_case(old) {
+        if !inner.contains('\n') && same_name(last, old) {
             if !folder.is_empty() {
                 out.push_str(folder);
                 out.push('/');
@@ -55,6 +55,11 @@ pub fn rewrite(text: &str, old: &str, new: &str) -> (String, usize) {
     }
     out.push_str(rest);
     (out, count)
+}
+
+/// Whether two note names or paths differ at most in case, in any alphabet (`šuo` and `Šuo`).
+pub fn same_name(a: &str, b: &str) -> bool {
+    a.to_lowercase() == b.to_lowercase()
 }
 
 #[cfg(test)]

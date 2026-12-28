@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 16)
+- Last updated: 2026-12-28 (build step 8, chunk 17)
 
 ## Where things stand
 
@@ -431,7 +431,6 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Renaming a note also updates the moodboard cards that point at it. The sheet counts them ("Update 3 links in 2 notes and boards?") and lists the boards; Undo restores them. Cards are matched by full path, ignoring case, so a note with the same name in another folder is not touched.
 - `repoint` in `src-tauri/src/canvas.rs` changes only the card's path; every other byte of the board stays the same. A board that is empty, broken or unreadable is left alone and does not stop the rename.
 - Known gap: `[[links]]` typed inside text cards are not updated by a rename.
-- Known bug, older than this chunk (read in the code, not reproduced): a rename that only changes the case of a non-ASCII letter (šuo to Šuo) is refused as "already exists", because `rename` uses `eq_ignore_ascii_case`.
 - Not tried in the real app window.
 - Checks: cargo test (28), clippy, fmt, Biome, tsc, Vitest (57), `vite build`.
 
@@ -441,6 +440,12 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - `removeNode` and `restoreNode` in `src/moodboard/canvas.ts` take out and put back a card with its lines, with tests.
 - Tried in the browser pane on an in-memory board: delete and undo by mouse and keyboard, a group, a failed save, and switching boards. Not tried in the real app window.
 - Checks: Biome, Vitest (61), `npm run build`.
+
+## Done 2026-12-28, build step 8, chunk 17
+
+- Fixed: a rename that only changes the case of a letter like š (šuo to Šuo) was refused, and backlinks and rename missed links whose case differed in such letters (`[[šuo]]` for `Šuo.md`). `same_name` in `links.rs` now compares names in every alphabet.
+- `is_taken` in `vault.rs` asks the disk whether two names are the same file, so a rename never replaces another note.
+- Checks: cargo test (29), clippy, fmt, Biome. Not tried in the real app window.
 
 ## Next launch: build plan, in order
 
@@ -505,7 +510,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
    - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Chunk 8 (PSD export) is done. Later: open a saved drawing again, lock / reorder / opacity / blend.
-   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Chunk 12 (colour swatches from pictures) is done. Chunk 13 (link cards to notes) is done. Chunk 14 (making, moving and naming groups) is done. Chunk 15 (renaming a note updates its board cards) is done. Chunk 16 (deleting cards, with Undo) is done. Next: the small case-only rename fix for non-ASCII letters (see chunk 15), then capture and share.
+   - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Chunk 12 (colour swatches from pictures) is done. Chunk 13 (link cards to notes) is done. Chunk 14 (making, moving and naming groups) is done. Chunk 15 (renaming a note updates its board cards) is done. Chunk 16 (deleting cards, with Undo) is done. Chunk 17 (renames and backlinks ignore case in every alphabet) is done. Next: capture and share.
    - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
    - map (`maplibre-gl` + `pmtiles` installed): build it reading a local PMTiles file; the tile source question is in "Waiting on owner".
    - capture and share

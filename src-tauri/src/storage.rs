@@ -26,6 +26,8 @@ pub trait VaultStorage: Send + Sync {
     fn create_drawing(&self, path: &str, bytes: &[u8]) -> Result<(), String>;
     fn write_note(&self, path: &str, content: &str) -> Result<(), String>;
     fn stat(&self, path: &str) -> Result<NoteStat, String>;
+    /// Whether renaming `from` to `to` would replace another file.
+    fn is_taken(&self, from: &str, to: &str) -> bool;
     fn rename_note(&self, from: &str, to: &str) -> Result<(), String>;
     /// Delete a note, returning its text for Undo.
     fn delete_note(&self, path: &str) -> Result<String, String>;
@@ -73,6 +75,10 @@ impl VaultStorage for FsVault {
 
     fn write_note(&self, path: &str, content: &str) -> Result<(), String> {
         vault::write_note(&self.root, path, content)
+    }
+
+    fn is_taken(&self, from: &str, to: &str) -> bool {
+        vault::is_taken(&self.root, from, to)
     }
 
     fn rename_note(&self, from: &str, to: &str) -> Result<(), String> {
