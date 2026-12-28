@@ -82,6 +82,16 @@ fn same_text(file: &str, text: &str) -> bool {
     file == text || file.contains('\r') && file.replace("\r\n", "\n").replace('\r', "\n") == text
 }
 
+/// `text` from the editor with the line endings that most lines of `file` have.
+fn endings_of(file: &str, text: String) -> String {
+    let windows = file.matches("\r\n").count();
+    if windows * 2 > file.matches('\n').count() {
+        text.replace("\r\n", "\n").replace('\n', "\r\n")
+    } else {
+        text
+    }
+}
+
 /// Where a `now` is asked for, it is the time for the note's dates, and `None` when they are off.
 impl OpenVault {
     /// Open the folder at `root` as the vault, using the index cached under `cache_dir`.
@@ -137,10 +147,8 @@ impl OpenVault {
     ) -> Result<String, String> {
         self.with(|s| {
             // A note that can't be read is left to `write_note`, which says what is wrong.
-            if s.store
-                .read_note(path)
-                .is_ok_and(|file| same_text(&file, &text))
-            {
+            let file = s.store.read_note(path).ok();
+            if file.as_ref().is_some_and(|file| same_text(file, &text)) {
                 return Ok(text);
             }
             // Typed and taken back in a day that has no note yet.
@@ -150,6 +158,10 @@ impl OpenVault {
             let is_note = path.to_lowercase().ends_with(".md");
             let text = match change.filter(|_| is_note) {
                 Some(change) => dated(text, now, change),
+                None => text,
+            };
+            let text = match file {
+                Some(file) => endings_of(&file, text),
                 None => text,
             };
             s.store.write_note(path, &text)?;
@@ -1484,6 +1496,43 @@ mod tests {
                 format!("---\nevent: Plan\nstart: 2026-12-16\n{NEW}---\n")
             );
             assert_eq!(open.meeting_note(&meeting, now).unwrap(), path);
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn typing_keeps_the_line_endings_of_the_note() {
+        let files = [
+            ("windows.md", "one\r\ntwo\r\n"),
+            ("plain.md", "one\ntwo\n"),
+            ("mostly.md", "one\r\ntwo\r\nthree\n"),
+            ("half.md", "one\r\ntwo\n"),
+            ("line.md", "one"),
+        ];
+        let (open, base) = vault_with("endings", &files);
+        let typed = "one\ntwo 🦊\n\nnew\n";
+        let crlf = |text: &str| text.replace('\n', "\r\n");
+        for (path, windows) in [
+            ("windows.md", true),
+            ("mostly.md", true),
+            ("plain.md", false),
+            ("half.md", false),
+            ("line.md", false),
+            ("new.md", false),
+        ] {
+            let expect = |text: String| if windows { crlf(&text) } else { text };
+            let save = |text: &str, change| {
+                let written = open.save(path, text.to_owned(), change, a_time()).unwrap();
+                assert_eq!(written, open.read(path).unwrap(), "{path}");
+                written
+            };
+            assert_eq!(save(typed, None), expect(typed.into()), "{path}");
+            let more = format!("{typed}more");
+            assert_eq!(
+                save(&more, Some(Change::Edited)),
+                expect(format!("---\n{EDITED}---\n{more}")),
+                "{path}"
+            );
         }
         let _ = fs::remove_dir_all(&base);
     }
