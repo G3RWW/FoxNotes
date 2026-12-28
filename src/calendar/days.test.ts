@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
-import type { CalendarEvent } from "../vault";
-import { dayLabel, eventsByDay, moveDay, moveMonth, timeText } from "./days";
+import type { CalendarEvent, NoteEntry } from "../vault";
+import {
+  type AllProperties,
+  dayLabel,
+  eventsByDay,
+  firstRows,
+  meetingNoteOf,
+  meetingNotes,
+  moveDay,
+  moveMonth,
+  notesByDay,
+  timeText,
+} from "./days";
 
 const event = (start: string, end: string): CalendarEvent => ({
   title: "Plan",
@@ -8,6 +19,7 @@ const event = (start: string, end: string): CalendarEvent => ({
   allDay: start.length === 10,
   start,
   end,
+  eventProperty: "Plan",
 });
 
 const days = ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"];
@@ -52,5 +64,110 @@ describe("calendar days", () => {
     expect(moveDay("2026-12-03", "Enter")).toBeNull();
     expect(moveMonth("2026-12-31", 2)).toBe("2027-02-28");
     expect(moveMonth("2026-01-15", -1)).toBe("2025-12-15");
+  });
+});
+
+describe("notes of a day", () => {
+  const note = (path: string, modified?: Date): NoteEntry => ({
+    path,
+    name: path.replace(".md", ""),
+    size: 1,
+    modifiedMs: modified ? +modified : 0,
+  });
+  const shown = (notes: NoteEntry[], all: AllProperties = [], journal: [string, string][] = []) =>
+    Object.fromEntries(
+      [...notesByDay(notes, all, new Map(journal))].map(([day, { created, edited }]) => [
+        day,
+        [created.map((n) => n.name), edited.map((n) => n.name)],
+      ]),
+    );
+
+  it("splits days at local midnight, last change first", () => {
+    const notes = [
+      note("before.md", new Date(2026, 11, 15, 23, 59, 59, 999)),
+      note("first.md", new Date(2026, 11, 16, 0, 0)),
+      note("last.md", new Date(2026, 11, 16, 23, 59, 59, 999)),
+      note("after.md", new Date(2026, 11, 17, 0, 0)),
+      note("unknown.md"),
+    ];
+    expect(shown(notes)).toEqual({
+      "2026-12-15": [[], ["before"]],
+      "2026-12-16": [[], ["last", "first"]],
+      "2026-12-17": [[], ["after"]],
+    });
+  });
+  it("reads the created property only when it is a date", () => {
+    const evening = new Date(2026, 11, 16, 23, 30);
+    const values = {
+      day: "2026-12-16",
+      time: "2026-12-16T23:59:00",
+      space: "2026-12-16 08:00",
+      zone: evening.toISOString(),
+      text: "16 December 2026",
+      late: "2026-12-16 or so",
+      none: "",
+    };
+    const names = Object.keys(values);
+    const all: AllProperties = Object.entries(values).map(([n, created]) => [
+      `${n}.md`,
+      { created },
+    ]);
+    expect(
+      shown(
+        names.map((n) => note(`${n}.md`)),
+        all,
+      ),
+    ).toEqual({
+      "2026-12-16": [["day", "time", "space", "zone"], []],
+    });
+  });
+  it("shows a note once a day, and never the journal entry", () => {
+    const day = new Date(2026, 11, 16, 12);
+    const notes = ["both.md", "2026-12-16.md", "2026-12-15.md", "old.md"].map((p) => note(p, day));
+    const all: AllProperties = [
+      ["both.md", { created: "2026-12-16" }],
+      ["2026-12-16.md", { created: "2026-12-16" }],
+      ["old.md", { created: "2026-12-01" }],
+    ];
+    const journal: [string, string][] = [
+      ["2026-12-16", "2026-12-16.md"],
+      ["2026-12-15", "2026-12-15.md"],
+    ];
+    expect(shown(notes, all, journal)).toEqual({
+      "2026-12-01": [["old"], []],
+      "2026-12-16": [["both"], ["2026-12-15", "old"]],
+    });
+  });
+  it("shows 20 rows at most", () => {
+    expect(firstRows([])).toEqual({ shown: [], more: 0 });
+    expect(firstRows(Array(20).fill("a")).more).toBe(0);
+    const many = firstRows(Array(23).fill("a"));
+    expect([many.shown.length, many.more]).toEqual([20, 3]);
+  });
+});
+
+describe("notes of events", () => {
+  const at = event("2026-12-16T09:30", "2026-12-16T10:30");
+  const allDay = event("2026-12-16", "2026-12-17");
+  const found = (all: AllProperties, e: CalendarEvent) => meetingNoteOf(meetingNotes(all), e);
+
+  it("finds a note by the event and its start", () => {
+    const all: AllProperties = [
+      ["Other.md", { event: "Plan", start: "2026-12-09T09:30:00" }],
+      ["Work/Renamed.md", { event: "Plan", start: "2026-12-16T09:30:00", end: "x" }],
+      ["Z.md", { event: "Plan", start: "2026-12-16T09:30:00" }],
+      ["Day.md", { event: "Plan", start: "2026-12-16" }],
+    ];
+    expect(found(all, at)).toBe("Work/Renamed.md");
+    expect(found(all, allDay)).toBe("Day.md");
+    expect(found(all, event("2026-12-17", "2026-12-18"))).toBeUndefined();
+    expect(found(all, { ...at, eventProperty: "plan" })).toBeUndefined();
+  });
+  it("compares the cleaned title, also an empty one", () => {
+    const odd = { ...at, title: "a\nb", eventProperty: "a b" };
+    expect(found([["a.md", { event: "a b", start: "2026-12-16T09:30:00" }]], odd)).toBe("a.md");
+    const nameless = { ...at, title: "", eventProperty: "" };
+    expect(found([["a.md", { event: "", start: "2026-12-16T09:30:00" }]], nameless)).toBe("a.md");
+    expect(found([["a.md", { start: "2026-12-16T09:30:00" }]], nameless)).toBeUndefined();
   });
 });

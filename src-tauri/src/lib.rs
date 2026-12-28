@@ -15,11 +15,14 @@ pub mod import;
 pub mod index;
 pub mod links;
 #[cfg(desktop)]
+pub mod meeting;
+#[cfg(desktop)]
 pub mod notion;
 #[cfg(windows)]
 pub mod pdf;
 pub mod picture;
 pub mod props;
+pub mod safe;
 pub mod search;
 #[cfg(windows)]
 pub mod snip;
@@ -206,6 +209,8 @@ pub fn run() {
             commands::remove_calendar_file,
             #[cfg(desktop)]
             commands::calendar_events,
+            #[cfg(desktop)]
+            commands::meeting_note,
         ]))
         .run(tauri::generate_context!())
         .expect("FoxNotes failed to start");

@@ -338,6 +338,34 @@ impl OpenVault {
         })
     }
 
+    /// The note of a calendar event: the one that has the event's `event` and `start` properties,
+    /// or else a new one at the vault root. Never overwrites. Returns its path.
+    #[cfg(desktop)]
+    pub fn meeting_note(&self, meeting: &crate::meeting::Meeting) -> Result<String, String> {
+        let note = meeting.note()?;
+        self.with(|s| {
+            // A second request finds the note of the first here, because each holds the vault.
+            s.index.refresh(s.store.as_ref())?;
+            let existing = s.index.notes.iter().find(|(_, n)| {
+                n.properties.get("event") == Some(&note.event)
+                    && n.properties.get("start") == Some(&note.start)
+            });
+            if let Some((path, _)) = existing {
+                return Ok(path.clone());
+            }
+            for n in 1..1000 {
+                let path = match n {
+                    1 => format!("{}.md", note.name),
+                    n => format!("{} {n}.md", note.name),
+                };
+                if s.store.create_note(&path, &note.text)? {
+                    return Ok(path);
+                }
+            }
+            Err("There are too many notes with this name.".into())
+        })
+    }
+
     /// An image in the vault, for gallery covers.
     pub fn image(&self, path: &str) -> Result<Vec<u8>, String> {
         self.with(|s| s.store.read_image(path))
@@ -1106,6 +1134,16 @@ pub async fn calendar_events(
         files.events(&calendar_paths(app)?, &from, &to, rrule::Tz::LOCAL)
     })
     .await
+}
+
+/// Create the note of a calendar event, or find the one it has. Returns its path.
+#[cfg(desktop)]
+#[tauri::command]
+pub fn meeting_note(
+    state: State<OpenVault>,
+    event: crate::meeting::Meeting,
+) -> Result<String, String> {
+    state.meeting_note(&event)
 }
 
 #[tauri::command]
