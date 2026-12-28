@@ -97,12 +97,12 @@ Solid 2 is four weeks old, so pin exact versions.
 | fs | 2.8 | ✓ | app folders only | Desktop vault I/O, with the `watch` feature |
 | store | 2.5 | ✓ | ✓ | FoxNotes' own settings |
 | window-state | 2.5 | ✓ | – | Window size and position |
-| single-instance | 2.5 | ✓ | – | One window per vault |
+| single-instance | 2.5 | ✓ | – | A second start only brings the running window forward and passes on its `foxnotes://` link. First plugin, with the `deep-link` feature. From Rust only: no npm package or permission |
 | global-shortcut | 2.4 | ✓ | – | Win+Alt+N quick capture. From Rust only: no npm package or permission |
 | notification | 2.8 | ✓ (installed builds only) | ✓ | Reminders |
 | clipboard-manager | 2.5 | ✓ | ✓ | "Paste clipboard" and "Screenshot" in quick capture. From Rust only (`read_clipboard`, `paste_picture`, `take_screenshot`): no npm package or permission |
 | opener | 2.5+ | ✓ | ✓ | Open links and files. Replaces `shell.open`. |
-| deep-link | 2.6 | ✓ | ✓ | `foxnotes://` links |
+| deep-link | 2.6 | ✓ | ✓ | `foxnotes://clip` links from the web clipper. From Rust only (`take_clip`, `clip_link_on`, `turn_on_clip_link`): no npm package or permission. The Windows installer registers the link; the app itself does so only on "Turn on" in Settings |
 | biometric | 2.5 | – | ✓ | Locked notes on Android |
 | updater | 2.14 | ✓ | – (Play Store) | Signed updates |
 | `tauri-plugin-android-fs` (community) | 31.x | – | ✓ | The vault through the Storage Access Framework. Fallback: our own Kotlin plugin. |

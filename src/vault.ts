@@ -39,6 +39,15 @@ export const readClipboard = () => call<string>("read_clipboard");
 export const pastePicture = (stamp: string) => call<string | null>("paste_picture", { stamp });
 /** Windows only. Let the user take a snip and save it at the vault root; null when cancelled. */
 export const takeScreenshot = (stamp: string) => call<string | null>("take_screenshot", { stamp });
+/** The Windows app: the web clipper and screenshots exist only there. */
+export const isWindowsApp =
+  "__TAURI_INTERNALS__" in window && navigator.userAgent.includes("Windows");
+export type Clip = { url: string; title: string; text: string };
+/** Windows only. The page the web clipper sent, once; null when none is waiting. */
+export const takeClip = () => call<Clip | null>("take_clip");
+/** Windows only. Whether `foxnotes://` links, which the web clipper opens, start this app. */
+export const clipLinkOn = () => call<boolean>("clip_link_on");
+export const turnOnClipLink = () => call<void>("turn_on_clip_link");
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });
@@ -91,4 +100,10 @@ export async function onNotesChanged(onChange: (paths: string[]) => void): Promi
 export async function onQuickCapture(onPress: () => void): Promise<() => void> {
   const { listen } = await import("@tauri-apps/api/event");
   return listen("quick-capture", () => onPress());
+}
+
+/** Desktop: run `onClip` when the web clipper sent a page; `takeClip` then returns it. */
+export async function onClipped(onClip: () => void): Promise<() => void> {
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen("clip", () => onClip());
 }
