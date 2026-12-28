@@ -4,9 +4,9 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-17 (performance rules; stack research in TECH.md)
+- Last updated: 2026-12-28 (rename ignores case in every alphabet)
 
-Status key: **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
+Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
 ## Product decisions
 
@@ -27,41 +27,44 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Moodboards saved as JSON Canvas (`.canvas`) | Obsidian's open format, opens in Obsidian |
 | Database views saved as Obsidian Bases (`.base`), built from note frontmatter | Views open in Obsidian; board, gallery and calendar are FoxNotes extras that Obsidian shows as a table |
 | Raster pictures are never converted to vector; rotation only changes how they're shown | Owner requirement |
+| A moodboard card's angle is saved as the extra key `foxnotes-rotation` in the `.canvas` file | JSON Canvas 1.0 has no rotation; Obsidian shows the card upright |
+| A colour swatch on a board is a text card holding its hex code, with the standard `color` field | Obsidian can open it |
 | Copy Obsidian's ideas, never its code or look | Obsidian is proprietary |
 | Every note records `created` and `updated` in its frontmatter, written in the same save as the text; old notes are never bulk-edited without a preview and undo | Obsidian has no reliable created/edited dates; file times are reset by sync tools |
 | The first-launch tutorial practises on an in-memory sample note that is never saved unless the owner taps "Keep this note" | Learning must not touch the vault |
 | Device calendar events are read-only and never copied into the vault; only a "Meeting note" the owner creates is saved | Keep the vault plain notes; no calendar sync to manage |
+| No separate proof tests for pen pressure, PSD output or `.base` files; each is checked when its feature is built | Owner's choice (2026-12-17): start building directly |
 
 ## Core
 
 | Feature | Status |
 | --- | --- |
-| Open a vault folder, read and write `.md` directly | Designed |
-| Wikilinks, embeds, frontmatter, tags kept intact | Designed |
-| Launch animation, onboarding / vault picker | Designed |
+| Open a vault folder, read and write `.md` directly | Built (Windows: picker, note list, read/write commands, file watcher); Android waits on SAF |
+| Wikilinks, embeds, frontmatter, tags kept intact | Built for links and tags (Windows: indexed; Ctrl+click follows links; tags in the sidebar) |
+| Launch animation, onboarding / vault picker | Welcome screen Built (Windows: logo, one-line pitch, Open vault, rises in); auto-find vaults Designed |
 | First-launch tutorial: hands-on 5-step tour (link, @, properties, undo, find), skippable, replay from Settings | Designed (Windows, Android phone, web) |
 | Vault switcher, vault missing, folder access lost and regrant | Designed |
 | Start page, note list, folders | Designed |
-| New note, daily note | Designed |
+| New note, daily note | Built (Windows: Untitled.md at the vault root; Today opens YYYY-MM-DD.md at the root, created on the first keystroke; Obsidian's defaults until the settings question is decided) |
 | Settings, keyboard shortcuts, right-click menu | Designed |
-| Motion rules and transitions per platform | Designed |
+| Motion rules and transitions per platform | Built on Windows for pop-ups and views (fades under 250 ms, opacity and transform only, off with reduce-motion); per-platform tuning Designed |
 
 ## Find and navigate
 
 | Feature | Status |
 | --- | --- |
-| Quick switcher (Ctrl P) | Designed |
+| Quick switcher (Ctrl P) | Built (Windows: fuzzy names, folder hint, keyboard only) |
 | Command palette (Ctrl Shift P) | Designed |
-| Full-text search and empty state | Designed |
-| Tags view | Designed |
+| Full-text search and empty state | Built (Windows: Ctrl Shift F, all words per line, opens the note; no jump to line yet) |
+| Tags view | Built (Windows: Notes/Tags switch in the sidebar, tag counts, pick a tag to filter notes incl. nested) |
 | Bookmarks: notes, headings, saved searches (Ctrl D) | Designed (Windows, Android phone) |
-| Graph view: local depth, whole vault, filters, zoom | Designed (Windows, Android phone) |
+| Graph view: local depth, whole vault, filters, zoom | Whole vault, zoom, click to open Built (Windows); local depth, filters Designed |
 
 ## Write
 
 | Feature | Status |
 | --- | --- |
-| Editor with autosave | Designed |
+| Editor with autosave | Built (Windows: plain Markdown editor, saves 500 ms after typing stops and on close); designed chrome to come |
 | Reading mode (Ctrl E) | Designed |
 | Outline | Designed |
 | Properties panel | Designed |
@@ -77,16 +80,16 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Drag a note onto text to link | Designed |
 | Link preview on hover | Designed |
 | Link to a missing note (create it) | Designed |
-| Backlinks | Designed |
+| Backlinks | Built (Windows: count under the note, hover lists them); full panel Designed |
 | Outgoing links and unlinked mentions | Designed (Windows, Android phone) |
-| Rename and update links | Designed |
+| Rename and update links | Built (Windows: "Update N links in M notes?" sheet, wikilinks, embeds and moodboard cards updated, then the file; Undo reverts all; Markdown links and links inside text cards not yet) |
 
 ## Organise and safety
 
 | Feature | Status |
 | --- | --- |
 | Move to folder, note actions (long-press) | Designed |
-| Delete with undo | Designed |
+| Delete with undo | Built (Windows: Delete in the top bar, Undo until the next delete; no recycle bin yet) |
 | Conflict review when a note changed in Obsidian / on disk | Designed |
 | File recovery: snapshot every 5 min, kept 7 days, diff, restore (undoable), stored outside the vault | Designed (Windows, Android phone) |
 
@@ -102,14 +105,14 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 
 | Feature | Status |
 | --- | --- |
-| Pen input with pressure and tilt (Windows Ink, Android stylus) | Designed |
+| Pen input with pressure and tilt (Windows Ink, Android stylus) | Pressure Built (Windows: Draw screen, every coalesced pen point); tilt Designed; not yet tried with a real pen |
 | Tools: pen, highlighter, eraser, lasso, text box, insert picture | Designed (Windows, Android tablet, Android phone) |
-| Colours, pen width, pressure on/off | Designed |
-| Layers: show/hide, lock, reorder, blend mode, opacity, add | Designed (Windows, Android tablet) |
+| Colours, pen width, pressure on/off | Built (Windows: theme ink plus 7 fixed colours, width, pressure on/off); custom colour picker not yet |
+| Layers: show/hide, lock, reorder, blend mode, opacity, add | Add, show/hide, pick active Built (Windows); lock, reorder, blend mode, opacity Designed |
 | Per-layer effects: drop shadow, blur, colour adjust | Designed |
-| Save as PSD + PNG copy for Obsidian | Designed |
+| Save as PSD + PNG copy for Obsidian | Built (Windows: Save writes the layered PSD beside the flattened PNG) |
 | Drawing embedded in a note as PNG, "Edit layers" opens the PSD | Designed (Windows) |
-| Palm rejection: ignore touch while the pen is down | Planned |
+| Palm rejection: ignore touch while the pen is down | Built (Windows) |
 | Speed-based pressure when the pen reports none | Planned |
 | Android phone drawing screen | Designed |
 
@@ -117,11 +120,12 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 
 | Feature | Status |
 | --- | --- |
-| Board with raster pictures, free move, scale, rotate | Designed (Windows, Android phone) |
-| Rotate controls (±15°, reset) | Designed (Windows, Android phone, Android tablet) |
-| Text cards, link cards to notes, group frames | Designed (Windows, Android phone, Android tablet) |
-| Colour swatches taken from the pictures | Designed (Windows, Android phone, Android tablet) |
-| Drop images onto the board (saved to the vault's attachments folder) | Designed (Windows) |
+| Board with raster pictures, free move, scale, rotate | Pictures shown, free move (drag or arrow keys), scale and rotate Built (Windows) |
+| Rotate controls (±15°, reset) | Built (Windows); Designed (Android phone, Android tablet) |
+| Text cards, link cards to notes, group frames | Built (Windows: add text cards, note cards that open their note, and named groups that move with their contents; all card types shown) |
+| Colour swatches taken from the pictures | Built (Windows: "Colours from pictures" shows up to 5; click one to add it as a card); Designed (Android phone, Android tablet) |
+| Drop images onto the board (saved to the vault's attachments folder) | Built (Windows: drop or "Add pictures"; saved at the vault root until the `.obsidian` question is answered) |
+| Delete cards, with Undo | Built (Windows: "Delete card", or Delete / Backspace on a card; "Undo delete" brings back the last one with its lines; a group loses only its frame); Android planned |
 | Moodboard on Android tablet and phone | Designed |
 
 ## Design gaps (from the review)
@@ -129,7 +133,7 @@ Status key: **Designed** = on the design canvas · **Planned** = agreed, not des
 | Item | Status |
 | --- | --- |
 | Web and Windows editor screens are not interactive | Planned (owner said not now) |
-| Themes: Nature Fox and Space Fox, each dark and light; Appearance settings and theme overview | Designed (Windows, Android phone); all screens now Nature Fox dark |
+| Themes: Nature Fox and Space Fox, each dark and light; Appearance settings and theme overview | Built (Windows: Settings › Look switches all four, kept per device); full Appearance screen Designed |
 | Use Doto only for logo and short headings; note titles in Inter | Designed (all screens) |
 | Web page missing a links section (backlinks, rename, delete with undo) | Planned |
 | iOS and macOS screens | Not decided |
@@ -141,13 +145,13 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 
 | Feature | Status |
 | --- | --- |
-| Table view of notes with properties as columns | Designed (Windows) |
-| Board view, grouped by a property (e.g. `status`) | Designed (Windows, Android phone) |
-| Gallery view, notes as cards with a cover image | Designed (Windows, Android phone) |
-| Calendar view, notes placed by a date property | Designed (Windows, Android phone) |
+| Table view of notes with properties as columns | Built (Windows: Table in the sidebar, every note with its properties, click a header to sort; Save writes `{name}.base` with columns and sort; saved views listed on the Table and open with their columns and sort); filters and editing cells not yet |
+| Board view, grouped by a property (e.g. `status`) | Built (Windows: Table › Layout › Board by any property; drag a card or use its Move menu to change the value in the note; saved in `.base` as a `foxnotes-layout` key); Android Designed |
+| Gallery view, notes as cards with a cover image | Built (Windows: Table › Layout › Gallery, covers loaded when shown); Android Designed |
+| Calendar view, notes placed by a date property | Built (Windows: Table › Layout › Calendar by any all-date property, month grid with ‹ ›, today outlined); Android Designed |
 | Timeline view, notes placed by start and end dates | Designed (Windows, Android phone) |
 | Map view, notes placed by a `place` property | Designed (Windows, Android phone) |
-| Covers and icons, stored in frontmatter (`cover:`, `icon:`) | Covers Designed (gallery); icons Planned |
+| Covers and icons, stored in frontmatter (`cover:`, `icon:`) | Covers Built in the gallery (`[[img.png]]` or a path; web addresses ignored); icons Planned |
 
 ## Capture
 
@@ -163,11 +167,11 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 
 | Feature | Status |
 | --- | --- |
-| Checklists collected across notes into a Today view, with due dates | Designed (Windows, Android phone) |
-| Reminders and notifications for tasks and daily notes | Designed (Windows, Android phone) |
+| Checklists collected across notes into a Today view, with due dates | Built (Windows: Tasks view grouped Overdue / Today / Upcoming / No date; tick to mark done in the note; `📅 YYYY-MM-DD` read as due; setting a due date not yet) |
+| Reminders and notifications for tasks and daily notes | Designed (Windows, Android phone); build waits on the task due-date question |
 | Natural-language dates in text ("next Monday" becomes a date property) | Designed (Windows, Android phone) |
 | Created and edited dates recorded automatically in every note (`created`, `updated`), shown under the title, Settings › Dates | Designed (Windows, Android phone) |
-| Journal: diary feed of daily notes, week strip, quick-add timestamped line, On this day, yesterday/tomorrow, optional mood | Designed (Windows, Android phone, web) |
+| Journal: diary feed of daily notes, week strip, quick-add timestamped line, On this day, yesterday/tomorrow, optional mood | Feed, Yesterday / Tomorrow, quick-add and On this day Built (Windows: newest 30 with date and preview, Write today; day buttons on any daily note; quick-add appends `- HH:MM text` to today; On this day links to the same date in past months and years); week strip and mood Designed (Windows, Android phone, web) |
 | Device calendar events on calendar days (read-only) with "Meeting note" | Designed (Windows, Android phone); build after the core app |
 
 ## Files and attachments
@@ -218,13 +222,14 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 
 ## Open questions
 
+- How should a single task carry a due date? FoxNotes reads the Obsidian Tasks plugin form `📅 2026-12-20` today (so existing vaults work); choose whether FoxNotes also writes that form or something else.
 - May FoxNotes read (never write) `.obsidian/app.json` and `daily-notes.json` to follow the vault's link and daily-note settings automatically? CLAUDE.md forbids reading `.obsidian/` today, so until decided these are FoxNotes settings.
-- Moodboard picture rotation has no field in JSON Canvas 1.0; it would be a FoxNotes-only key. Check that Obsidian keeps unknown keys.
+- Check that Obsidian keeps the unknown `foxnotes-rotation` key when it saves a board.
 - Reading Windows calendar events needs package identity (sparse package); fallback is `.ics` import.
 - Android reminders must use inexact alarms (Play forbids exact alarms for notes apps), so they can fire a few minutes late.
 
-- Confirm Clip Studio Paint and Paint Tool SAI import FoxNotes PSD layers correctly (test file).
-- Confirm pen pressure reaches the Tauri webview on the owner's Windows 11 PC and Android device (Wacom needs "Use Windows Ink" on).
+- Do Clip Studio Paint and Paint Tool SAI import FoxNotes PSD layers correctly? Check when PSD export is built.
+- Does pen pressure reach the Tauri webview on the owner's Windows 11 PC and Android device (Wacom needs "Use Windows Ink" on)? Check when drawing is built.
 - How notes sync between devices: a folder-sync tool (OneDrive, Dropbox, Syncthing) or FoxNotes' own sync.
 - Where the encryption key is kept, and what happens if it's lost.
 - Phone and tablet layouts still missing for: table view, focus mode, split view, code/maths/table editing, import, property types, icons.

@@ -88,6 +88,8 @@ Obsidian updates every link to a note when you rename or move it (setting: "Auto
 - **What the user sees:** rename the title in place. Sheet: "Update 4 links in 3 notes?" with the list, **Rename** as the main button. Toast after: "Renamed, 4 links updated" with **Undo** (undo reverts every file it touched).
 - If the vault has automatic link updates turned off in Obsidian, follow that and only rename the file, telling the user how many links now point nowhere.
 
+**Status:** built on Windows with the sheet and Undo; wikilinks and embeds only, Markdown links not yet (2026-12-18).
+
 **Tests:** rename with links in many folders, with aliases, with heading links (`[[Old#Part]]`), with embeds (`![[Old]]`), and with Markdown links (`[x](Old.md)`).
 
 ## Phase 2: write like Obsidian
@@ -139,7 +141,8 @@ Tapping tags and status (see design) must edit the YAML **surgically**:
 These are already safe (stored as plain text and never changed), but should display well:
 
 - Callouts (`> [!note]`), `==highlights==`, `%%comments%%` (hidden in reading view), math (`$…$`, `$$…$$`), footnotes, task lists with custom statuses.
-- Canvas (`.canvas`) and other non-note files: listed as "open in Obsidian", never edited.
+- Canvas (`.canvas`): opened and edited on the Boards screen; keys FoxNotes does not know are kept.
+- Other non-note files: listed as "open in Obsidian", never edited.
 
 ## File-level details
 
