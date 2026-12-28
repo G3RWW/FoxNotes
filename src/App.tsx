@@ -1,4 +1,5 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
+import type { Capture } from "./capture/Capture";
 import type { Drawing } from "./drawing/Drawing";
 import type { Autosave } from "./editor/autosave";
 import type { Graph } from "./graph/Graph";
@@ -13,6 +14,7 @@ import type { Tasks } from "./tasks/Tasks";
 import {
   appendDaily,
   backlinks,
+  captureNote,
   completeTask,
   createNote,
   dailyNote,
@@ -112,7 +114,48 @@ export function App() {
 
   const [search, setSearch] = createSignal<typeof Search | null>(null);
 
+  // Quick capture, loaded on first use; null while closed.
+  const [capture, setCapture] = createSignal<typeof Capture | null>(null);
+
+  async function showCapture() {
+    try {
+      const { Capture } = await import("./capture/Capture");
+      setCapture(() => Capture);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  // Throws only when nothing was captured, so the window keeps the text for another try.
+  async function saveCapture(text: string) {
+    const date = dayName(new Date());
+    const open = current();
+    const isOpen = open?.toLowerCase() === `inbox/${date} capture.md`;
+    // The open note is the capture note: save its typing first, so neither overwrites the other.
+    if (isOpen && autosave && !(await autosave.flush())) {
+      throw new Error(`Couldn't save ${open}, so nothing was captured.`);
+    }
+    const path = await captureNote(date, text);
+    if (isOpen && open) await reloadOpenNote(open);
+    setNotice(`Captured to ${path}`);
+    try {
+      setNotes(await listNotes());
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   window.addEventListener("keydown", async (e) => {
+    // Nothing else opens behind the capture window.
+    if (capture() && e.ctrlKey && ["f", "p"].includes(e.key.toLowerCase())) {
+      e.preventDefault();
+      return;
+    }
+    if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === "n" && notes()) {
+      e.preventDefault();
+      await showCapture();
+      return;
+    }
     if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f" && notes()) {
       e.preventDefault();
       const { Search } = await import("./switcher/Search");
@@ -313,6 +356,7 @@ export function App() {
       // Save pending typing first, so Undo brings back exactly what was on screen.
       if (autosave && !(await autosave.flush())) return;
       const text = await deleteNote(path);
+      setNotice("");
       editor?.destroy();
       editor = undefined;
       autosave = undefined;
@@ -362,6 +406,7 @@ export function App() {
     editor = undefined;
     autosave = undefined;
     setCurrent(null);
+    setNotice("");
     return true;
   }
 
@@ -574,6 +619,14 @@ export function App() {
               <button
                 type="button"
                 class="bar-button"
+                title="Quick capture (Ctrl Shift N)"
+                onClick={showCapture}
+              >
+                Capture
+              </button>
+              <button
+                type="button"
+                class="bar-button"
                 aria-pressed={journalView() ? "true" : "false"}
                 onClick={showJournal}
               >
@@ -717,6 +770,9 @@ export function App() {
             <button type="button" class="bar-button" onClick={remove}>
               Delete
             </button>
+          </Show>
+          <Show when={!current() && notice()}>
+            <span role="status">{notice()}</span>
           </Show>
           <Show when={!current() && deleted()}>
             {(gone) => (
@@ -928,6 +984,12 @@ export function App() {
             </div>
           </div>
         )}
+      </Show>
+      <Show when={capture()}>
+        {(Window) => {
+          const Component = Window();
+          return <Component save={saveCapture} onClose={() => setCapture(null)} />;
+        }}
       </Show>
       <Show when={search()}>
         {(Finder) => {

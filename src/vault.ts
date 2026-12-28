@@ -27,6 +27,9 @@ export const dailyNote = (date: string) => call<string>("daily_note", { date });
 /** Add one line to the end of a daily note, creating it if missing. */
 export const appendDaily = (date: string, line: string) =>
   call<string>("append_daily", { date, line });
+/** Add text to `inbox/{date} capture.md`; returns that path. */
+export const captureNote = (date: string, text: string) =>
+  call<string>("capture_note", { date, text });
 export const createNote = () => call<string>("create_note");
 /** Rename a note in its folder; returns its new path. */
 export const deleteNote = (path: string) => call<string>("delete_note", { path });

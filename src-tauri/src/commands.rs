@@ -399,6 +399,37 @@ impl OpenVault {
         })
     }
 
+    /// Add `text` to `inbox/{date} capture.md`, creating the folder and note if missing. An
+    /// existing note keeps its bytes and gets a blank line first, in its own line endings.
+    /// Returns the note's path.
+    pub fn capture_note(&self, date: &str, text: &str) -> Result<String, String> {
+        self.daily(date)?; // Only for its date check.
+        let added = text.trim_end().replace("\r\n", "\n");
+        if added.is_empty() {
+            return Err("nothing to capture".into());
+        }
+        self.with(|s| {
+            let folder = s.store.ensure_folder("inbox")?;
+            let path = format!("{folder}/{date} capture.md");
+            let mut note = if s.store.stat(&path).is_ok() {
+                s.store.read_note(&path)?
+            } else {
+                String::new()
+            };
+            let eol = if note.contains("\r\n") { "\r\n" } else { "\n" };
+            if !note.is_empty() {
+                if !note.ends_with('\n') {
+                    note.push_str(eol);
+                }
+                note.push_str(eol);
+            }
+            note.push_str(&added.replace('\n', eol));
+            note.push_str(eol);
+            s.store.write_note(&path, &note)?;
+            Ok(path)
+        })
+    }
+
     fn with<T>(&self, f: impl FnOnce(&mut Session) -> Result<T, String>) -> Result<T, String> {
         let mut guard = self.0.lock().map_err(|e| e.to_string())?;
         f(guard.as_mut().ok_or("no vault is open")?)
@@ -601,6 +632,11 @@ pub fn append_daily(state: State<OpenVault>, date: String, line: String) -> Resu
 }
 
 #[tauri::command]
+pub fn capture_note(state: State<OpenVault>, date: String, text: String) -> Result<String, String> {
+    state.capture_note(&date, &text)
+}
+
+#[tauri::command]
 pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Result<(), String> {
     state.write(&path, &content)
 }
@@ -709,6 +745,51 @@ mod tests {
         for bad in ["2026-1-18", "../x/2026-1", "2026/12/18", "abcd-ef-gh"] {
             assert!(open.daily(bad).is_err(), "{bad}");
         }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn capture_note_adds_to_the_inbox_without_changing_what_is_there() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-capture", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+
+        assert!(open.capture_note("2026-12-28", " \n\t").is_err());
+        assert!(open.capture_note("../x", "text").is_err());
+        assert!(
+            !vault.join("inbox").exists(),
+            "a refused capture makes nothing"
+        );
+
+        let path = open
+            .capture_note("2026-12-28", "  first\nline  \n\n")
+            .unwrap();
+        assert_eq!(path, "inbox/2026-12-28 capture.md");
+        assert_eq!(
+            fs::read_to_string(vault.join(&path)).unwrap(),
+            "  first\nline\n"
+        );
+
+        for (before, after) in [
+            ("a\n", "a\n\nb\nc\n"),
+            ("a", "a\n\nb\nc\n"),
+            ("x\r\na\r\n", "x\r\na\r\n\r\nb\r\nc\r\n"),
+            ("x\r\na", "x\r\na\r\n\r\nb\r\nc\r\n"),
+        ] {
+            fs::write(vault.join(&path), before).unwrap();
+            open.capture_note("2026-12-28", "b\nc").unwrap();
+            assert_eq!(fs::read_to_string(vault.join(&path)).unwrap(), after);
+        }
+
+        fs::rename(vault.join("inbox"), vault.join("Inbox")).unwrap();
+        assert_eq!(
+            open.capture_note("2026-12-29", "x").unwrap(),
+            "Inbox/2026-12-29 capture.md"
+        );
         let _ = fs::remove_dir_all(&base);
     }
 
