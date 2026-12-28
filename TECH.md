@@ -96,9 +96,9 @@ Solid 2 is four weeks old, so pin exact versions.
 | store | 2.5 | ✓ | ✓ | FoxNotes' own settings |
 | window-state | 2.5 | ✓ | – | Window size and position |
 | single-instance | 2.5 | ✓ | – | One window per vault |
-| global-shortcut | 2.4 | ✓ | – | Global capture key |
+| global-shortcut | 2.4 | ✓ | – | Win+Alt+N quick capture. From Rust only: no npm package or permission |
 | notification | 2.8 | ✓ (installed builds only) | ✓ | Reminders |
-| clipboard-manager | 2.5 | ✓ | ✓ | Clipboard to note |
+| clipboard-manager | 2.5 | ✓ | ✓ | "Paste clipboard" in quick capture. From Rust only (`read_clipboard`): no npm package or permission |
 | opener | 2.5+ | ✓ | ✓ | Open links and files. Replaces `shell.open`. |
 | deep-link | 2.6 | ✓ | ✓ | `foxnotes://` links |
 | biometric | 2.5 | – | ✓ | Locked notes on Android |
