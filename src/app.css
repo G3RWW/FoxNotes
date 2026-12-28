@@ -312,6 +312,11 @@ button {
   color: var(--text);
 }
 
+.bar-button:disabled {
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+
 .bar-button.accent {
   color: var(--accent);
 }
@@ -811,6 +816,11 @@ button {
   white-space: pre-wrap;
   cursor: grab;
   touch-action: none;
+}
+
+.moodboard-card[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .moodboard-card .gallery-cover {

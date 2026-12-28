@@ -738,6 +738,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx), `savePicture`.
 
+## Step 8, chunk 11: scale and rotate cards
+
+**What was built:** click a card on a board, then make it smaller or larger, or turn it in 15° steps. The `-`, `+`, `[` and `]` keys do the same.
+
+**Files:**
+
+- [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts): `scale`, `rotate`, `bounds`.
+- [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx): the selected card and its buttons.
+
+**The one new idea:** *add your own key to an open format.* A `.canvas` file has no place for an angle, so FoxNotes adds `foxnotes-rotation`. Obsidian does not use it and shows the card upright.
+
+**Look at this file:** [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts), `scale`.
+
 ## Next
 
 Back to the [course start](README.md).

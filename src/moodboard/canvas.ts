@@ -51,6 +51,55 @@ export const newId = () =>
     b.toString(16).padStart(2, "0"),
   ).join("");
 
+// JSON Canvas has no rotation, so this is a FoxNotes-only key: whole degrees clockwise.
+const ROTATION = "foxnotes-rotation";
+const MIN_SIDE = 40;
+const MAX_SIDE = 4000;
+
+/** A card's angle in (-180, 180]; a missing or broken value is 0. */
+export function rotation(n: CanvasNode): number {
+  const v = n[ROTATION];
+  if (typeof v !== "number" || !Number.isFinite(v)) return 0;
+  const a = ((Math.round(v) % 360) + 360) % 360;
+  return a > 180 ? a - 360 : a;
+}
+
+export const resetRotation = (n: CanvasNode) => {
+  delete n[ROTATION];
+};
+
+export function rotate(n: CanvasNode, delta: number) {
+  n[ROTATION] = rotation(n) + delta;
+  const a = rotation(n);
+  if (a) n[ROTATION] = a;
+  else resetRotation(n);
+}
+
+/** Resize about the centre, keeping the shape; stops at the smallest and largest card sizes. */
+export function scale(n: CanvasNode, factor: number) {
+  const f =
+    factor < 1
+      ? Math.max(factor, Math.min(1, MIN_SIDE / Math.min(n.width, n.height)))
+      : Math.min(factor, Math.max(1, MAX_SIDE / Math.max(n.width, n.height)));
+  if (f === 1) return;
+  const width = Math.round(n.width * f);
+  const height = Math.round(n.height * f);
+  n.x = Math.round(n.x + (n.width - width) / 2);
+  n.y = Math.round(n.y + (n.height - height) / 2);
+  n.width = width;
+  n.height = height;
+}
+
+/** The upright box around the rotated card. */
+export function bounds(n: CanvasNode) {
+  const r = (rotation(n) * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(r));
+  const sin = Math.abs(Math.sin(r));
+  const width = n.width * cos + n.height * sin;
+  const height = n.width * sin + n.height * cos;
+  return { x: n.x + (n.width - width) / 2, y: n.y + (n.height - height) / 2, width, height };
+}
+
 /** A picture file's vault name and kind: plain ASCII (the name travels in a request header). */
 export function pictureName(file: string): [string, string] | null {
   const m = /^(.*)\.(png|jpe?g|gif|webp)$/i.exec(file);
