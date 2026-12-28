@@ -1,0 +1,76 @@
+// The front end's only door to the vault: the Rust commands in src-tauri/src/commands.rs.
+// Tauri modules are imported on first use, so they stay out of the first load.
+
+export type NoteEntry = { path: string; name: string; size: number; modifiedMs: number };
+
+async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<T>(command, args);
+}
+
+/** Ask for a folder; returns null if the picker was cancelled. */
+export async function pickVaultFolder(): Promise<string | null> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const picked = await open({ directory: true, title: "Open a vault folder" });
+  return typeof picked === "string" ? picked : null;
+}
+
+export const lastVault = () => call<string | null>("last_vault");
+export const openVault = (path: string) => call<NoteEntry[]>("open_vault", { path });
+export const listNotes = () => call<NoteEntry[]>("list_notes");
+export const readNote = (path: string) => call<string>("read_note", { path });
+export type SearchHit = { path: string; line: number; text: string };
+export const searchNotes = (query: string) => call<SearchHit[]>("search_notes", { query });
+export const backlinks = (path: string) => call<string[]>("backlinks", { path });
+/** Today's (or any day's) daily note, created if missing. `date` is YYYY-MM-DD. */
+export const dailyNote = (date: string) => call<string>("daily_note", { date });
+/** Add one line to the end of a daily note, creating it if missing. */
+export const appendDaily = (date: string, line: string) =>
+  call<string>("append_daily", { date, line });
+export const createNote = () => call<string>("create_note");
+/** Rename a note in its folder; returns its new path. */
+export const deleteNote = (path: string) => call<string>("delete_note", { path });
+export type Task = { line: number; text: string; due: string | null };
+/** Every open `- [ ]` task across the vault as [path, task] pairs, dated ones first. */
+export const openTasks = () => call<[string, Task][]>("open_tasks");
+export const completeTask = (path: string, task: Task) =>
+  call<void>("complete_task", { path, line: task.line, text: task.text });
+/** Every note's top-level frontmatter properties as display text, as [path, properties] pairs. */
+/** Save a view as `{name}.base` at the vault root; refuses an existing name. Returns the path. */
+/** Every `.base` view file in the vault. */
+export const listBases = () => call<NoteEntry[]>("list_bases");
+/** Set one frontmatter property; refused when the note's value is no longer `from`. */
+export const setProperty = (path: string, key: string, from: string, to: string) =>
+  call<void>("set_property", { path, key, from, to });
+/** An image in the vault as raw bytes (gallery covers). */
+export const readImage = (path: string) => call<ArrayBuffer>("read_image", { path });
+/** Save a new drawing (`png` / `psd`) or picture (`png`, `jpg`, `jpeg`, `gif`, `webp`) as
+ * `{name}.{kind}` at the vault root; the bytes go raw. */
+export async function saveDrawing(name: string, kind: string, bytes: ArrayBuffer) {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<string>("save_drawing", bytes, { headers: { "x-name": name, "x-kind": kind } });
+}
+/** Links between existing notes as [from, to] path pairs, for the graph view. */
+export const linkGraph = () => call<[string, string][]>("link_graph");
+/** Every `.canvas` moodboard; read and write them with `readNote` / `writeNote`. */
+export const listCanvases = () => call<NoteEntry[]>("list_canvases");
+export const saveBase = (name: string, text: string) => call<string>("save_base", { name, text });
+export const noteProperties = () => call<[string, Record<string, string>][]>("note_properties");
+/** Every tag with its note count, as [tag, count] pairs. */
+export const listTags = () => call<[string, number][]>("list_tags");
+export const taggedNotes = (tag: string) => call<string[]>("tagged_notes", { tag });
+export type Renamed = { path: string; linksUpdated: number; originals: [string, string][] };
+export const renameNote = (path: string, name: string) =>
+  call<Renamed>("rename_note", { path, name });
+/** Notes and boards a rename would change, as [path, link count] pairs. */
+export const renamePreview = (path: string) => call<[string, number][]>("rename_preview", { path });
+export const undoRename = (path: string, from: string, originals: [string, string][]) =>
+  call<void>("undo_rename", { path, from, originals });
+export const writeNote = (path: string, content: string) =>
+  call<void>("write_note", { path, content });
+
+/** Desktop: run `onChange` when notes change outside FoxNotes. Returns a function that stops listening. */
+export async function onNotesChanged(onChange: (paths: string[]) => void): Promise<() => void> {
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<string[]>("notes-changed", (e) => onChange(e.payload));
+}

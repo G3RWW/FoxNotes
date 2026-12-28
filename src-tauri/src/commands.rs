@@ -1,0 +1,960 @@
+//! The commands the front end calls. Thin wrappers over `OpenVault`, which holds the open
+//! vault and its cached index, so the logic is testable without a running app.
+
+use crate::index::NoteIndex;
+use crate::storage::{FsVault, VaultStorage};
+use crate::vault::NoteEntry;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::{Manager, State};
+use tauri_plugin_store::StoreExt;
+
+/// FoxNotes' own settings file, in the app data folder (never the vault).
+const SETTINGS: &str = "settings.json";
+const LAST_VAULT: &str = "lastVault";
+
+/// What a rename did: the note's new path and how many links and board cards now point to it.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Renamed {
+    pub path: String,
+    pub links_updated: usize,
+    /// Each rewritten note's or board's path before the rename and its text before, for Undo.
+    pub originals: Vec<(String, String)>,
+}
+
+struct Session {
+    store: Box<dyn VaultStorage>,
+    index: NoteIndex,
+    /// Where the index is cached, in the app's own data folder.
+    cache: PathBuf,
+}
+
+#[derive(Default)]
+pub struct OpenVault(Mutex<Option<Session>>);
+
+/// The open vault's file watcher; replacing it stops the old one.
+#[cfg(desktop)]
+#[derive(Default)]
+pub struct Watching(Mutex<Option<crate::watcher::VaultWatcher>>);
+
+/// Every board's path and text; one that can't be read is skipped, so it never blocks a rename.
+fn boards(store: &dyn VaultStorage) -> Result<Vec<(String, String)>, String> {
+    Ok(store
+        .list_canvases()?
+        .into_iter()
+        .filter_map(|b| store.read_note(&b.path).ok().map(|text| (b.path, text)))
+        .collect())
+}
+
+impl OpenVault {
+    /// Open the folder at `root` as the vault, using the index cached under `cache_dir`.
+    pub fn open(&self, root: &Path, cache_dir: &Path) -> Result<Vec<NoteEntry>, String> {
+        let id = blake3::hash(root.to_string_lossy().as_bytes()).to_hex();
+        let cache = cache_dir.join(format!("index-{}.json", &id[..16]));
+        let session = Session {
+            store: Box::new(FsVault::new(root)?),
+            index: NoteIndex::load(&cache),
+            cache,
+        };
+        *self.0.lock().map_err(|e| e.to_string())? = Some(session);
+        self.list()
+    }
+
+    /// Bring the index up to date (cheap when nothing changed) and return every note.
+    pub fn list(&self) -> Result<Vec<NoteEntry>, String> {
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            // The cache only saves time on the next launch; failing to write it is not an error.
+            let _ = s.index.save(&s.cache);
+            Ok(s.index
+                .notes
+                .iter()
+                .map(|(path, n)| NoteEntry {
+                    path: path.clone(),
+                    name: n.name.clone(),
+                    size: n.size,
+                    modified_ms: n.modified_ms,
+                })
+                .collect())
+        })
+    }
+
+    pub fn read(&self, path: &str) -> Result<String, String> {
+        self.with(|s| s.store.read_note(path))
+    }
+
+    pub fn write(&self, path: &str, content: &str) -> Result<(), String> {
+        self.with(|s| s.store.write_note(path, content))
+    }
+
+    /// Rename a note to `name` in its folder, first pointing every link and board card to it at the
+    /// new name (links first, file last, as Obsidian does).
+    /// shortcut: two notes with the same name in different folders share their links; resolve
+    /// by folder when folders get their own screen.
+    pub fn rename(&self, from: &str, name: &str) -> Result<Renamed, String> {
+        let to = crate::vault::renamed_path(from, name)?;
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            let old = s
+                .index
+                .notes
+                .get(from)
+                .map(|n| n.name.clone())
+                .ok_or(format!("{from} no longer exists"))?;
+            if s.store.is_taken(from, &to) {
+                return Err(format!("{to} already exists"));
+            }
+            let (mut links_updated, mut originals) = (0, Vec::new());
+            for path in s.index.backlinks(&old) {
+                let before = s.store.read_note(&path)?;
+                let (text, n) = crate::links::rewrite(&before, &old, name.trim());
+                if n > 0 {
+                    s.store.write_note(&path, &text)?;
+                    links_updated += n;
+                    originals.push((path, before));
+                }
+            }
+            for (path, before) in boards(s.store.as_ref())? {
+                let (text, n) = crate::canvas::repoint(&before, from, &to);
+                if n > 0 {
+                    s.store.write_note(&path, &text)?;
+                    links_updated += n;
+                    originals.push((path, before));
+                }
+            }
+            s.store.rename_note(from, &to)?;
+            Ok(Renamed {
+                path: to.clone(),
+                links_updated,
+                originals,
+            })
+        })
+    }
+
+    /// The notes, then boards, that a rename of `from` would change, with how many links or cards
+    /// in each.
+    pub fn rename_preview(&self, from: &str) -> Result<Vec<(String, usize)>, String> {
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            let old = s
+                .index
+                .notes
+                .get(from)
+                .map(|n| n.name.clone())
+                .ok_or(format!("{from} no longer exists"))?;
+            let mut out = Vec::new();
+            for path in s.index.backlinks(&old) {
+                let n = crate::links::rewrite(&s.store.read_note(&path)?, &old, &old).1;
+                if n > 0 {
+                    out.push((path, n));
+                }
+            }
+            for (path, text) in boards(s.store.as_ref())? {
+                let n = crate::canvas::repoint(&text, from, from).1;
+                if n > 0 {
+                    out.push((path, n));
+                }
+            }
+            Ok(out)
+        })
+    }
+
+    /// Undo a rename: move the note at `path` back to `from` (refused if `from` is taken),
+    /// then write back every rewritten note's and board's old text.
+    pub fn undo_rename(
+        &self,
+        path: &str,
+        from: &str,
+        originals: &[(String, String)],
+    ) -> Result<(), String> {
+        self.with(|s| {
+            s.store.rename_note(path, from)?;
+            for (p, text) in originals {
+                s.store.write_note(p, text)?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Delete a note and return its text (for Undo).
+    pub fn delete(&self, path: &str) -> Result<String, String> {
+        self.with(|s| s.store.delete_note(path))
+    }
+
+    /// Every open task across the vault, read fresh (cheap when nothing changed) so a task just
+    /// ticked is gone.
+    pub fn open_tasks(&self) -> Result<Vec<(String, crate::tasks::Task)>, String> {
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            Ok(s.index.open_tasks())
+        })
+    }
+
+    /// Links between existing notes, read fresh, for the graph view.
+    pub fn graph(&self) -> Result<Vec<(String, String)>, String> {
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            Ok(s.index.graph())
+        })
+    }
+
+    /// Every note's frontmatter properties, read fresh, for table views.
+    pub fn properties(&self) -> Result<Vec<(String, Properties)>, String> {
+        self.with(|s| {
+            s.index.refresh(s.store.as_ref())?;
+            Ok(s.index.properties())
+        })
+    }
+
+    /// Tick the open task on `line` of `path` (`- [ ]` becomes `- [x]`). Refused when that line no
+    /// longer holds the same open task, so an edit made elsewhere never gets the wrong line ticked.
+    pub fn complete_task(&self, path: &str, line: usize, text: &str) -> Result<(), String> {
+        self.with(|s| {
+            let note = s.store.read_note(path)?;
+            if !crate::tasks::open_tasks(&note)
+                .iter()
+                .any(|t| t.line == line && t.text == text)
+            {
+                return Err(
+                    "This task changed since the list was made. Refresh and try again.".into(),
+                );
+            }
+            let mut out = String::with_capacity(note.len());
+            for (i, l) in note.split_inclusive('\n').enumerate() {
+                if i + 1 == line {
+                    out.push_str(&l.replacen("[ ]", "[x]", 1));
+                } else {
+                    out.push_str(l);
+                }
+            }
+            s.store.write_note(path, &out)
+        })
+    }
+
+    /// Set one frontmatter property of `path` (a board card moved to another column). Refused when
+    /// the note's value is no longer `from`, so a change made elsewhere is never overwritten.
+    pub fn set_property(&self, path: &str, key: &str, from: &str, to: &str) -> Result<(), String> {
+        self.with(|s| {
+            let note = s.store.read_note(path)?;
+            let now = crate::props::properties(&note)
+                .remove(key)
+                .unwrap_or_default();
+            if now != from {
+                return Err(
+                    "This note changed since the view was made. Refresh and try again.".into(),
+                );
+            }
+            s.store
+                .write_note(path, &crate::props::set(&note, key, to)?)
+        })
+    }
+
+    /// Every tag with its note count.
+    pub fn tags(&self) -> Result<Vec<(String, usize)>, String> {
+        self.with(|s| Ok(s.index.tags().into_iter().collect()))
+    }
+
+    /// Notes with a tag or a tag under it, by path.
+    pub fn tagged(&self, tag: &str) -> Result<Vec<String>, String> {
+        self.with(|s| Ok(s.index.tagged(tag)))
+    }
+
+    /// Search note contents; see `search::search`. Uses the notes as of the last listing.
+    pub fn search(&self, query: &str) -> Result<Vec<crate::search::Hit>, String> {
+        self.with(|s| {
+            let paths: Vec<String> = s.index.notes.keys().cloned().collect();
+            Ok(crate::search::search(s.store.as_ref(), &paths, query, 200))
+        })
+    }
+
+    /// Notes that link to the note at `path`, by path. Uses the index as of the last listing.
+    pub fn backlinks(&self, path: &str) -> Result<Vec<String>, String> {
+        self.with(|s| {
+            let name = s
+                .index
+                .notes
+                .get(path)
+                .map(|n| n.name.clone())
+                .ok_or_else(|| format!("{path} is not in the index"))?;
+            Ok(s.index.backlinks(&name))
+        })
+    }
+
+    /// Create an empty note at the vault root as `Untitled.md`, `Untitled 1.md`, ... (like
+    /// Obsidian) and return its path. Never overwrites: the first name not in use wins.
+    pub fn create(&self) -> Result<String, String> {
+        self.with(|s| {
+            let path = (0..)
+                .map(|i| {
+                    if i == 0 {
+                        "Untitled.md".to_owned()
+                    } else {
+                        format!("Untitled {i}.md")
+                    }
+                })
+                .find(|p| s.store.stat(p).is_err())
+                .ok_or("no free name")?;
+            s.store.write_note(&path, "")?;
+            Ok(path)
+        })
+    }
+
+    /// An image in the vault, for gallery covers.
+    pub fn image(&self, path: &str) -> Result<Vec<u8>, String> {
+        self.with(|s| s.store.read_image(path))
+    }
+
+    /// Save a drawing or a moodboard picture as `{name}.{kind}` at the vault root. `kind` is `png`
+    /// (a flattened drawing, or a picture), `psd` (a layered working file), or a picture's `jpg`,
+    /// `jpeg`, `gif` or `webp`; each is checked by its file signature. The name is plain ASCII (letters, digits,
+    /// space, `-`, `_`) because it travels in a request header. Never overwrites.
+    /// shortcut: always the vault root; Obsidian's attachment-folder setting lives in `.obsidian`
+    /// (FEATURES.md open question), so it is not read.
+    pub fn save_drawing(&self, name: &str, kind: &str, bytes: &[u8]) -> Result<String, String> {
+        let ok = !name.trim().is_empty()
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '_'));
+        let signed = match kind {
+            "png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+            "psd" => bytes.starts_with(b"8BPS"),
+            "jpg" | "jpeg" => bytes.starts_with(b"\xFF\xD8\xFF"),
+            "gif" => bytes.starts_with(b"GIF8"),
+            "webp" => bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
+            _ => false,
+        };
+        if !ok || !signed {
+            return Err("invalid drawing".into());
+        }
+        let path = format!("{}.{kind}", name.trim());
+        self.with(|s| s.store.create_drawing(&path, bytes))?;
+        Ok(path)
+    }
+
+    /// Every `.base` view file in the vault.
+    pub fn bases(&self) -> Result<Vec<NoteEntry>, String> {
+        self.with(|s| s.store.list_bases())
+    }
+
+    pub fn canvases(&self) -> Result<Vec<NoteEntry>, String> {
+        self.with(|s| s.store.list_canvases())
+    }
+
+    /// Save a view as `{name}.base` at the vault root (an Obsidian Bases file). Never overwrites.
+    pub fn save_base(&self, name: &str, text: &str) -> Result<String, String> {
+        let name = name.trim();
+        if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':']) {
+            return Err("invalid view name".into());
+        }
+        let path = format!("{name}.base");
+        self.with(|s| {
+            if s.store.stat(&path).is_ok() {
+                return Err(format!("{path} already exists"));
+            }
+            s.store.write_note(&path, text)?;
+            Ok(path)
+        })
+    }
+
+    /// The path of the daily note for `date` (`YYYY-MM-DD`, the front end's local date).
+    /// shortcut: Obsidian's defaults (vault root, `YYYY-MM-DD.md`, no template) until the vault's
+    /// daily-note settings are decided (FEATURES.md open question on reading `.obsidian`).
+    pub fn daily(&self, date: &str) -> Result<String, String> {
+        let b = date.as_bytes();
+        let shape_ok = b.len() == 10
+            && b.iter().enumerate().all(|(i, c)| {
+                if i == 4 || i == 7 {
+                    *c == b'-'
+                } else {
+                    c.is_ascii_digit()
+                }
+            });
+        if !shape_ok {
+            return Err(format!("{date} is not a YYYY-MM-DD date"));
+        }
+        // Not created here: the first save creates it, so opening a day leaves no empty notes.
+        Ok(format!("{date}.md"))
+    }
+
+    /// Add one line to the end of the daily note for `date`, creating the note if missing.
+    /// Line breaks in `line` become spaces, so it stays one line. Returns the note's path.
+    pub fn append_daily(&self, date: &str, line: &str) -> Result<String, String> {
+        let path = self.daily(date)?;
+        let line = line.replace(['\r', '\n'], " ");
+        self.with(|s| {
+            // Only a missing note starts empty; any other read error stops, so nothing is overwritten.
+            let mut text = if s.store.stat(&path).is_ok() {
+                s.store.read_note(&path)?
+            } else {
+                String::new()
+            };
+            if !text.is_empty() && !text.ends_with('\n') {
+                text.push('\n');
+            }
+            text.push_str(line.trim_end());
+            text.push('\n');
+            s.store.write_note(&path, &text)?;
+            Ok(path.clone())
+        })
+    }
+
+    fn with<T>(&self, f: impl FnOnce(&mut Session) -> Result<T, String>) -> Result<T, String> {
+        let mut guard = self.0.lock().map_err(|e| e.to_string())?;
+        f(guard.as_mut().ok_or("no vault is open")?)
+    }
+}
+
+/// A note's frontmatter properties as display text.
+pub type Properties = std::collections::BTreeMap<String, String>;
+
+#[tauri::command]
+pub fn open_vault(
+    app: tauri::AppHandle,
+    state: State<OpenVault>,
+    path: String,
+) -> Result<Vec<NoteEntry>, String> {
+    let cache_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let notes = state.open(Path::new(&path), &cache_dir)?;
+    // Desktop: tell the front end which notes changed outside FoxNotes; it then calls list_notes.
+    // Android has no watcher and re-checks on resume instead.
+    #[cfg(desktop)]
+    {
+        use tauri::Emitter;
+        let emitter = app.clone();
+        let watcher = crate::watcher::watch_vault(&path, move |paths| {
+            let _ = emitter.emit("notes-changed", paths);
+        })?;
+        *app.state::<Watching>()
+            .0
+            .lock()
+            .map_err(|e| e.to_string())? = Some(watcher);
+    }
+    // Remembering the vault is a convenience; failing to save it must not fail the open.
+    if let Ok(store) = app.store(SETTINGS) {
+        store.set(LAST_VAULT, path);
+    }
+    Ok(notes)
+}
+
+/// The vault opened last time, if any, so the app can reopen it at start.
+#[tauri::command]
+pub fn last_vault(app: tauri::AppHandle) -> Option<String> {
+    let value = app.store(SETTINGS).ok()?.get(LAST_VAULT)?;
+    value.as_str().map(str::to_owned)
+}
+
+#[tauri::command]
+pub fn list_notes(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
+    state.list()
+}
+
+#[tauri::command]
+pub fn read_note(state: State<OpenVault>, path: String) -> Result<String, String> {
+    state.read(&path)
+}
+
+#[tauri::command]
+pub fn delete_note(state: State<OpenVault>, path: String) -> Result<String, String> {
+    state.delete(&path)
+}
+
+#[tauri::command]
+pub fn open_tasks(state: State<OpenVault>) -> Result<Vec<(String, crate::tasks::Task)>, String> {
+    state.open_tasks()
+}
+
+#[tauri::command]
+pub fn link_graph(state: State<OpenVault>) -> Result<Vec<(String, String)>, String> {
+    state.graph()
+}
+
+#[tauri::command]
+pub fn note_properties(state: State<OpenVault>) -> Result<Vec<(String, Properties)>, String> {
+    state.properties()
+}
+
+#[tauri::command]
+pub fn set_property(
+    state: State<OpenVault>,
+    path: String,
+    key: String,
+    from: String,
+    to: String,
+) -> Result<(), String> {
+    state.set_property(&path, &key, &from, &to)
+}
+
+#[tauri::command]
+pub fn complete_task(
+    state: State<OpenVault>,
+    path: String,
+    line: usize,
+    text: String,
+) -> Result<(), String> {
+    state.complete_task(&path, line, &text)
+}
+
+#[tauri::command]
+pub fn list_tags(state: State<OpenVault>) -> Result<Vec<(String, usize)>, String> {
+    state.tags()
+}
+
+#[tauri::command]
+pub fn tagged_notes(state: State<OpenVault>, tag: String) -> Result<Vec<String>, String> {
+    state.tagged(&tag)
+}
+
+#[tauri::command]
+pub fn rename_preview(
+    state: State<OpenVault>,
+    path: String,
+) -> Result<Vec<(String, usize)>, String> {
+    state.rename_preview(&path)
+}
+
+#[tauri::command]
+pub fn undo_rename(
+    state: State<OpenVault>,
+    path: String,
+    from: String,
+    originals: Vec<(String, String)>,
+) -> Result<(), String> {
+    state.undo_rename(&path, &from, &originals)
+}
+
+#[tauri::command]
+pub fn rename_note(state: State<OpenVault>, path: String, name: String) -> Result<Renamed, String> {
+    state.rename(&path, &name)
+}
+
+#[tauri::command]
+pub fn search_notes(
+    state: State<OpenVault>,
+    query: String,
+) -> Result<Vec<crate::search::Hit>, String> {
+    state.search(&query)
+}
+
+#[tauri::command]
+pub fn backlinks(state: State<OpenVault>, path: String) -> Result<Vec<String>, String> {
+    state.backlinks(&path)
+}
+
+#[tauri::command]
+pub fn create_note(state: State<OpenVault>) -> Result<String, String> {
+    state.create()
+}
+
+/// Raw bytes, not JSON, so images cross IPC cheaply (TECH.md).
+#[tauri::command]
+pub fn read_image(state: State<OpenVault>, path: String) -> Result<tauri::ipc::Response, String> {
+    state.image(&path).map(tauri::ipc::Response::new)
+}
+
+/// The file arrives as the raw request body (no JSON); its name and kind (`png` / `psd`) in the
+/// `x-name` and `x-kind` headers.
+#[tauri::command]
+pub fn save_drawing(
+    state: State<OpenVault>,
+    request: tauri::ipc::Request,
+) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the image bytes".into());
+    };
+    let name = request
+        .headers()
+        .get("x-name")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("missing name")?;
+    let kind = request
+        .headers()
+        .get("x-kind")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("missing kind")?;
+    state.save_drawing(name, kind, bytes)
+}
+
+#[tauri::command]
+pub fn list_bases(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
+    state.bases()
+}
+
+#[tauri::command]
+pub fn list_canvases(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
+    state.canvases()
+}
+
+#[tauri::command]
+pub fn save_base(state: State<OpenVault>, name: String, text: String) -> Result<String, String> {
+    state.save_base(&name, &text)
+}
+
+#[tauri::command]
+pub fn daily_note(state: State<OpenVault>, date: String) -> Result<String, String> {
+    state.daily(&date)
+}
+
+#[tauri::command]
+pub fn append_daily(state: State<OpenVault>, date: String, line: String) -> Result<String, String> {
+    state.append_daily(&date, &line)
+}
+
+#[tauri::command]
+pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Result<(), String> {
+    state.write(&path, &content)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn daily_note_path_is_checked_and_never_overwrites() {
+        let base = std::env::temp_dir().join(format!("foxnotes-test-{}-daily", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+        assert_eq!(open.daily("2026-12-18").unwrap(), "2026-12-18.md");
+        assert_eq!(
+            open.save_base("Books", "views: []\n").unwrap(),
+            "Books.base"
+        );
+        assert!(open.save_base("Books", "x").is_err(), "never overwrites");
+        fs::write(vault.join("b.md"), "---\nstatus: draft\n---\n").unwrap();
+        assert!(
+            open.set_property("b.md", "status", "done", "x").is_err(),
+            "stale value"
+        );
+        open.set_property("b.md", "status", "draft", "done")
+            .unwrap();
+        assert_eq!(
+            fs::read_to_string(vault.join("b.md")).unwrap(),
+            "---\nstatus: done\n---\n"
+        );
+        let png = b"\x89PNG\r\n\x1a\nrest";
+        assert_eq!(
+            open.save_drawing("Drawing 1", "png", png).unwrap(),
+            "Drawing 1.png"
+        );
+        assert!(
+            open.save_drawing("Drawing 1", "png", png).is_err(),
+            "never overwrites"
+        );
+        assert!(open.save_drawing("../x", "png", png).is_err());
+        assert!(open.save_drawing("x", "png", b"not png").is_err());
+        assert_eq!(
+            open.save_drawing("Drawing 1", "psd", b"8BPSrest").unwrap(),
+            "Drawing 1.psd"
+        );
+        assert!(
+            open.save_drawing("x", "psd", png).is_err()
+                && open.save_drawing("x", "md", png).is_err()
+        );
+        assert!(
+            open.save_drawing("photo", "jpg", b"\xFF\xD8\xFFrest")
+                .is_ok()
+        );
+        assert!(
+            open.save_drawing("anim", "webp", b"RIFF\0\0\0\0WEBPrest")
+                .is_ok()
+        );
+        assert!(open.save_drawing("fake", "gif", png).is_err());
+        fs::write(vault.join("c.md"), "[[B]] [[b]] [[c]] [[missing]]").unwrap();
+        assert_eq!(
+            open.graph().unwrap(),
+            [("c.md".to_string(), "b.md".to_string())]
+        );
+        open.write("Board.canvas", "{\"nodes\":[],\"edges\":[]}")
+            .unwrap();
+        assert_eq!(
+            open.read("Board.canvas").unwrap(),
+            "{\"nodes\":[],\"edges\":[]}"
+        );
+        assert_eq!(open.canvases().unwrap()[0].path, "Board.canvas");
+        let bases: Vec<_> = open.bases().unwrap().into_iter().map(|b| b.path).collect();
+        assert_eq!(bases, ["Books.base"]);
+        assert!(open.save_base("../x", "x").is_err() && open.save_base(".hidden", "x").is_err());
+        assert_eq!(
+            fs::read_to_string(vault.join("Books.base")).unwrap(),
+            "views: []\n"
+        );
+        assert!(
+            !vault.join("2026-12-18.md").exists(),
+            "created on first save, not on open"
+        );
+        fs::write(vault.join("2026-12-18.md"), "today's text").unwrap();
+        assert_eq!(open.daily("2026-12-18").unwrap(), "2026-12-18.md");
+        assert_eq!(
+            fs::read_to_string(vault.join("2026-12-18.md")).unwrap(),
+            "today's text"
+        );
+        open.append_daily("2026-12-19", "- 09:00 first").unwrap();
+        open.append_daily("2026-12-19", "- 09:05 two\nlines")
+            .unwrap();
+        assert_eq!(
+            fs::read_to_string(vault.join("2026-12-19.md")).unwrap(),
+            "- 09:00 first\n- 09:05 two lines\n"
+        );
+        fs::write(vault.join("2026-12-20.md"), "no newline").unwrap();
+        open.append_daily("2026-12-20", "- 10:00 x").unwrap();
+        assert_eq!(
+            fs::read_to_string(vault.join("2026-12-20.md")).unwrap(),
+            "no newline\n- 10:00 x\n"
+        );
+        assert!(open.append_daily("../x", "no").is_err());
+        for bad in ["2026-1-18", "../x/2026-1", "2026/12/18", "abcd-ef-gh"] {
+            assert!(open.daily(bad).is_err(), "{bad}");
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn complete_task_ticks_only_the_same_task() {
+        let base = std::env::temp_dir().join(format!("foxnotes-test-{}-tasks", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        fs::write(
+            vault.join("a.md"),
+            "intro\r\n- [ ] milk [ ] x\r\n- [ ] bread\r\n",
+        )
+        .unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+        assert!(
+            open.complete_task("a.md", 3, "milk [ ] x").is_err(),
+            "wrong line"
+        );
+        open.complete_task("a.md", 2, "milk [ ] x").unwrap();
+        assert_eq!(
+            fs::read_to_string(vault.join("a.md")).unwrap(),
+            "intro\r\n- [x] milk [ ] x\r\n- [ ] bread\r\n"
+        );
+        assert!(
+            open.complete_task("a.md", 2, "milk [ ] x").is_err(),
+            "already done"
+        );
+        let left: Vec<_> = open
+            .open_tasks()
+            .unwrap()
+            .into_iter()
+            .map(|(_, t)| t.text)
+            .collect();
+        assert_eq!(left, ["bread"]);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn rename_updates_links_then_the_file() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-rename-links", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        fs::write(vault.join("a.md"), "[[b]] [[B|x]] ![[b#h]]").unwrap();
+        fs::write(vault.join("b.md"), "self [[b]]").unwrap();
+        fs::write(vault.join("c.md"), "[[bb]]").unwrap();
+        fs::write(vault.join("d.md"), "taken").unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+        assert!(
+            open.rename("b.md", "d").is_err(),
+            "never replaces another note"
+        );
+        assert_eq!(
+            fs::read_to_string(vault.join("a.md")).unwrap(),
+            "[[b]] [[B|x]] ![[b#h]]",
+            "nothing touched"
+        );
+        assert_eq!(
+            open.rename_preview("b.md").unwrap(),
+            [("a.md".to_owned(), 3), ("b.md".to_owned(), 1)]
+        );
+        let done = open.rename("b.md", "Bee").unwrap();
+        assert_eq!((done.path.as_str(), done.links_updated), ("Bee.md", 4));
+        assert_eq!(
+            fs::read_to_string(vault.join("a.md")).unwrap(),
+            "[[Bee]] [[Bee|x]] ![[Bee#h]]"
+        );
+        assert_eq!(
+            fs::read_to_string(vault.join("Bee.md")).unwrap(),
+            "self [[Bee]]"
+        );
+        assert_eq!(fs::read_to_string(vault.join("c.md")).unwrap(), "[[bb]]");
+        open.undo_rename(&done.path, "b.md", &done.originals)
+            .unwrap();
+        assert!(!vault.join("Bee.md").exists());
+        assert_eq!(
+            fs::read_to_string(vault.join("b.md")).unwrap(),
+            "self [[b]]"
+        );
+        assert_eq!(
+            fs::read_to_string(vault.join("a.md")).unwrap(),
+            "[[b]] [[B|x]] ![[b#h]]"
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn rename_updates_board_cards_and_undo_restores_them() {
+        let base = std::env::temp_dir().join(format!(
+            "foxnotes-test-{}-rename-boards",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(vault.join("Work")).unwrap();
+        fs::write(vault.join("Work/Plan.md"), "plan").unwrap();
+        fs::write(vault.join("Plan.md"), "another plan").unwrap();
+        fs::write(vault.join("a.md"), "[[Plan]]").unwrap();
+        let board = concat!(
+            "{ \"nodes\":[\r\n\t{\"id\":\"1\",\"type\":\"file\",\"file\":\"Work/Plan.md\",\"x\":1.50},",
+            "{\"id\":\"2\",\"type\":\"file\",\"file\":\"work\\/plan.md\"},",
+            "{\"id\":\"3\",\"type\":\"file\",\"file\":\"Plan.md\"}], \"edges\":[] }\n"
+        );
+        let other = "{\"nodes\":[{\"type\":\"file\",\"file\":\"Plan.md\"}]}";
+        fs::write(vault.join("Work/Board.canvas"), board).unwrap();
+        fs::write(vault.join("Other.canvas"), other).unwrap();
+        fs::write(vault.join("Empty.canvas"), "").unwrap();
+        fs::write(vault.join("Broken.canvas"), "{\"nodes\":[").unwrap();
+        fs::write(vault.join("Binary.canvas"), [0xff, 0xfe, 0x00]).unwrap();
+        let read = |p: &str| fs::read_to_string(vault.join(p)).unwrap();
+        let untouched = || {
+            assert_eq!(read("Other.canvas"), other);
+            assert_eq!(read("Empty.canvas"), "");
+            assert_eq!(read("Broken.canvas"), "{\"nodes\":[");
+            assert_eq!(
+                fs::read(vault.join("Binary.canvas")).unwrap(),
+                [0xff, 0xfe, 0x00]
+            );
+        };
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+
+        let preview = open.rename_preview("Work/Plan.md").unwrap();
+        assert_eq!(
+            preview,
+            [("a.md".to_owned(), 1), ("Work/Board.canvas".to_owned(), 2)]
+        );
+        assert_eq!(read("Work/Board.canvas"), board, "a preview writes nothing");
+
+        let done = open.rename("Work/Plan.md", "Žemėlapis").unwrap();
+        assert_eq!(done.path, "Work/Žemėlapis.md");
+        assert_eq!(
+            done.links_updated,
+            preview.iter().map(|(_, n)| n).sum::<usize>()
+        );
+        assert!(
+            done.originals
+                .iter()
+                .map(|(p, _)| p)
+                .eq(preview.iter().map(|(p, _)| p)),
+            "the preview lists exactly the files the rename changes"
+        );
+        assert_eq!(
+            read("Work/Board.canvas"),
+            board
+                .replace("Work/Plan.md", "Work/Žemėlapis.md")
+                .replace("work\\/plan.md", "Work/Žemėlapis.md")
+        );
+        untouched();
+
+        open.undo_rename(&done.path, "Work/Plan.md", &done.originals)
+            .unwrap();
+        assert_eq!(read("Work/Board.canvas"), board);
+        assert_eq!(read("Work/Plan.md"), "plan");
+        untouched();
+
+        // Only the letter case changes.
+        let done = open.rename("Work/Plan.md", "PLAN").unwrap();
+        assert_eq!(
+            (done.path.as_str(), done.links_updated),
+            ("Work/PLAN.md", 3)
+        );
+        assert!(read("Work/Board.canvas").contains("\"Work/PLAN.md\",\"x\":1.50"));
+        open.undo_rename(&done.path, "Work/Plan.md", &done.originals)
+            .unwrap();
+        assert_eq!(read("Work/Board.canvas"), board);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn rename_ignores_case_in_every_alphabet() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-rename-case", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        fs::write(vault.join("šuo.md"), "dog").unwrap();
+        fs::write(vault.join("a.md"), "[[šuo]] and [[Šuo|the dog]]").unwrap();
+        fs::write(vault.join("Ėglė.md"), "taken").unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+
+        // Links count whatever their case.
+        assert_eq!(
+            open.rename_preview("šuo.md").unwrap(),
+            [("a.md".to_owned(), 2)]
+        );
+        // Only the case changes, and the file on disk really gets the new name.
+        let done = open.rename("šuo.md", "Šuo").unwrap();
+        assert_eq!((done.path.as_str(), done.links_updated), ("Šuo.md", 2));
+        let names: Vec<_> = open.list().unwrap().into_iter().map(|n| n.path).collect();
+        assert!(names.contains(&"Šuo.md".to_owned()) && !names.contains(&"šuo.md".to_owned()));
+        assert_eq!(open.read("a.md").unwrap(), "[[Šuo]] and [[Šuo|the dog]]");
+        // Another note is still never replaced.
+        for taken in ["Ėglė", "A"] {
+            assert!(open.rename("Šuo.md", taken).is_err(), "{taken}");
+        }
+        assert_eq!(open.read("Ėglė.md").unwrap(), "taken");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn open_list_read_write() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-commands", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (vault, data) = (base.join("vault"), base.join("data"));
+        fs::create_dir_all(vault.join(".obsidian")).unwrap();
+        fs::create_dir_all(vault.join("Projects")).unwrap();
+        fs::write(vault.join("a.md"), "one").unwrap();
+
+        let open = OpenVault::default();
+        assert!(open.list().is_err(), "nothing is open yet");
+        let notes = open.open(&vault, &data).unwrap();
+        assert_eq!(
+            notes.iter().map(|n| n.path.as_str()).collect::<Vec<_>>(),
+            ["a.md"]
+        );
+
+        open.write("Projects/b.md", "two").unwrap();
+        assert_eq!(open.read("Projects/b.md").unwrap(), "two");
+        assert_eq!(open.list().unwrap().len(), 2);
+        assert!(open.write(".obsidian/x.md", "no").is_err());
+        open.write("a.md", "[[Projects/b]]").unwrap();
+        open.list().unwrap();
+        assert_eq!(open.backlinks("Projects/b.md").unwrap(), ["a.md"]);
+
+        fs::write(vault.join("Untitled.md"), "keep").unwrap();
+        assert_eq!(open.create().unwrap(), "Untitled 1.md");
+        assert_eq!(open.create().unwrap(), "Untitled 2.md");
+        assert_eq!(
+            open.read("Untitled.md").unwrap(),
+            "keep",
+            "never overwrites"
+        );
+        assert_eq!(
+            fs::read_dir(&data).unwrap().count(),
+            1,
+            "one cached index file"
+        );
+        assert!(!vault.join("index.json").exists());
+
+        let _ = fs::remove_dir_all(&base);
+    }
+}

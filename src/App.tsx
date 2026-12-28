@@ -1,0 +1,963 @@
+import { createSignal, For, onCleanup, Show } from "solid-js";
+import type { Drawing } from "./drawing/Drawing";
+import type { Autosave } from "./editor/autosave";
+import type { Graph } from "./graph/Graph";
+import { dayName, shiftDay } from "./journal/entries";
+import type { Journal } from "./journal/Journal";
+import type { Moodboard } from "./moodboard/Moodboard";
+import type { Settings } from "./settings/Settings";
+import type { Search } from "./switcher/Search";
+import type { Switcher } from "./switcher/Switcher";
+import type { Table } from "./table/Table";
+import type { Tasks } from "./tasks/Tasks";
+import {
+  appendDaily,
+  backlinks,
+  completeTask,
+  createNote,
+  dailyNote,
+  deleteNote,
+  lastVault,
+  linkGraph,
+  listBases,
+  listCanvases,
+  listNotes,
+  listTags,
+  type NoteEntry,
+  noteProperties,
+  onNotesChanged,
+  openTasks,
+  openVault,
+  pickVaultFolder,
+  type Renamed,
+  readImage,
+  readNote,
+  renameNote,
+  renamePreview,
+  saveBase,
+  saveDrawing,
+  setProperty,
+  taggedNotes,
+  undoRename,
+  writeNote,
+} from "./vault";
+
+// The main Windows screen (design canvas: WinMain): notes sidebar, editor with its name and
+// save state. Search, folders, tags and backlinks come with their own build steps.
+export function App() {
+  const [notes, setNotes] = createSignal<NoteEntry[] | null>(null);
+  const [current, setCurrent] = createSignal<string | null>(null);
+  const [error, setError] = createSignal("");
+  const [linkedFrom, setLinkedFrom] = createSignal<string[]>([]);
+  const [notice, setNotice] = createSignal("");
+  // The Journal feed, loaded on first use; shown in place of the editor while set.
+  const [journalView, setJournalView] = createSignal<typeof Journal | null>(null);
+  // The Tasks list, the same way.
+  const [tasksView, setTasksView] = createSignal<typeof Tasks | null>(null);
+  const [settingsView, setSettingsView] = createSignal<typeof Settings | null>(null);
+  const [tableView, setTableView] = createSignal<typeof Table | null>(null);
+  const [drawingView, setDrawingView] = createSignal<typeof Drawing | null>(null);
+  const [graphView, setGraphView] = createSignal<typeof Graph | null>(null);
+  const [moodboardView, setMoodboardView] = createSignal<typeof Moodboard | null>(null);
+  // The last rename, for Undo; cleared when another note opens.
+  const [lastRename, setLastRename] = createSignal<(Renamed & { from: string }) | null>(null);
+  // "Update N links?" sheet: the pending rename and the notes and boards it would change.
+  const [sheet, setSheet] = createSignal<{
+    input: HTMLInputElement;
+    preview: [string, number][];
+  } | null>(null);
+  // Sidebar shows tags instead of notes while this holds the tag list.
+  const [tagList, setTagList] = createSignal<[string, number][] | null>(null);
+  // The note list shows only these paths while a tag is picked.
+  const [tagFilter, setTagFilter] = createSignal<{ tag: string; paths: string[] } | null>(null);
+  const shownNotes = () => {
+    const f = tagFilter();
+    return (notes() ?? []).filter((n) => !f || f.paths.includes(n.path));
+  };
+
+  async function refreshTags() {
+    if (tagList()) setTagList(await listTags());
+    const f = tagFilter();
+    if (f) setTagFilter({ tag: f.tag, paths: await taggedNotes(f.tag) });
+  }
+
+  async function pickTag(tag: string) {
+    setError("");
+    try {
+      setTagFilter({ tag, paths: await taggedNotes(tag) });
+      setTagList(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showTags(on: boolean) {
+    setError("");
+    try {
+      setTagList(on ? await listTags() : null);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+  const [deleted, setDeleted] = createSignal<{ path: string; text: string } | null>(null);
+  const [vaultName, setVaultName] = createSignal("");
+  const [saveState, setSaveState] = createSignal<"saved" | "edited" | "saving">("saved");
+  let stopWatching: (() => void) | undefined;
+  let editorHost!: HTMLDivElement;
+  let editor: import("@codemirror/view").EditorView | undefined;
+  let autosave: Autosave | undefined;
+  let edits = 0;
+  // The quick switcher component, loaded on first Ctrl P; null while closed.
+  const [switcher, setSwitcher] = createSignal<typeof Switcher | null>(null);
+
+  const [search, setSearch] = createSignal<typeof Search | null>(null);
+
+  window.addEventListener("keydown", async (e) => {
+    if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f" && notes()) {
+      e.preventDefault();
+      const { Search } = await import("./switcher/Search");
+      setSearch(() => Search);
+      return;
+    }
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "p" && notes()) {
+      e.preventDefault();
+      const { Switcher } = await import("./switcher/Switcher");
+      setSwitcher(() => Switcher);
+    }
+  });
+
+  onCleanup(() => {
+    stopWatching?.();
+    autosave?.flush();
+    editor?.destroy();
+  });
+
+  async function open(folder: string) {
+    setNotes(await openVault(folder));
+    setVaultName(folder.split(/[\\/]/).filter(Boolean).pop() ?? folder);
+    stopWatching ??= await onNotesChanged(async (paths) => {
+      setNotes(await listNotes());
+      await refreshTags().catch(() => {});
+      const path = current();
+      if (path) setLinkedFrom(await backlinks(path).catch(() => []));
+      if (path && paths.includes(path)) await reloadOpenNote(path);
+    });
+  }
+
+  // The open note changed on disk (Obsidian, sync, or our own save). Show the disk version,
+  // but never while FoxNotes has typing waiting or being saved: that text wins.
+  // shortcut: a real both-sides-edited conflict keeps ours silently; file recovery adds the diff.
+  async function reloadOpenNote(path: string) {
+    if (!editor || autosave?.busy()) return;
+    try {
+      const text = await readNote(path);
+      if (current() !== path || autosave?.busy()) return;
+      const { replaceText } = await import("./editor/editor");
+      replaceText(editor, text);
+    } catch {
+      // Deleted or moved outside FoxNotes: keep what is on screen; autosave recreates it on typing.
+    }
+  }
+
+  async function chooseVault() {
+    setError("");
+    try {
+      const folder = await pickVaultFolder();
+      if (folder) await open(folder);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function followLink(target: string) {
+    const { resolveLink } = await import("./editor/links");
+    const note = resolveLink(notes() ?? [], target);
+    // shortcut: a link to a missing note only says so; creating it comes with unresolved links.
+    if (note) await openNote(note.path);
+    else setError(`No note called "${target}" yet.`);
+  }
+
+  // `fresh`: the note has no file yet (a new daily note); the first save creates it.
+  async function openNote(path: string, fresh = false) {
+    setJournalView(null);
+    setTasksView(null);
+    setSettingsView(null);
+    setTableView(null);
+    setDrawingView(null);
+    setGraphView(null);
+    setMoodboardView(null);
+    setError("");
+    setNotice("");
+    setLastRename(null);
+    try {
+      await autosave?.flush();
+      const [text, { createEditor }, { createAutosave }] = await Promise.all([
+        fresh ? "" : readNote(path),
+        import("./editor/editor"),
+        import("./editor/autosave"),
+      ]);
+      editor?.destroy();
+      const saver = createAutosave(
+        async (t) => {
+          const at = edits;
+          setSaveState("saving");
+          await writeNote(path, t);
+          // Typing during the save leaves the note edited, not saved.
+          setSaveState(edits === at ? "saved" : "edited");
+        },
+        500,
+        (e) => setError(`Couldn't save ${path}: ${e}`),
+      );
+      autosave = saver;
+      editor = createEditor(
+        editorHost,
+        text,
+        (t) => {
+          edits++;
+          setSaveState("edited");
+          saver.changed(t);
+        },
+        followLink,
+      );
+      setLinkedFrom(await backlinks(path).catch(() => []));
+      setSaveState("saved");
+      setCurrent(path);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  if ("__TAURI_INTERNALS__" in window) {
+    // Closing waits for this handler, so text typed just before closing is saved. If the save
+    // fails the window stays open with the error showing, so nothing typed is lost.
+    import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
+      getCurrentWindow().onCloseRequested(async (event) => {
+        if (autosave && !(await autosave.flush())) event.preventDefault();
+      }),
+    );
+  }
+
+  const noteName = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
+
+  async function rename(input: HTMLInputElement) {
+    const path = current();
+    if (!path || input.value.trim() === noteName(path)) return;
+    setError("");
+    try {
+      await autosave?.flush();
+      const preview = await renamePreview(path);
+      if (preview.length) setSheet({ input, preview });
+      else await doRename(input);
+    } catch (e) {
+      input.value = noteName(path);
+      setError(String(e));
+    }
+  }
+
+  async function doRename(input: HTMLInputElement) {
+    const path = current();
+    if (!path) return;
+    setSheet(null);
+    setError("");
+    try {
+      const done = await renameNote(path, input.value);
+      setNotes(await listNotes());
+      await openNote(done.path);
+      const n = done.linksUpdated;
+      setNotice(n ? `Renamed, ${n} ${n === 1 ? "link" : "links"} updated` : "Renamed");
+      setLastRename({ ...done, from: path });
+    } catch (e) {
+      input.value = noteName(path);
+      setError(String(e));
+    }
+  }
+
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const linksTitle = (p: [string, number][]) => {
+    const links = p.reduce((n, [, c]) => n + c, 0);
+    const boards = p.filter(([path]) => /\.canvas$/i.test(path)).length;
+    const files =
+      boards && boards < p.length
+        ? `${p.length} notes and boards`
+        : plural(p.length, boards ? "board" : "note");
+    return `Update ${plural(links, "link")} in ${files}?`;
+  };
+
+  function cancelRename() {
+    const s = sheet();
+    const path = current();
+    if (s && path) s.input.value = noteName(path);
+    setSheet(null);
+  }
+
+  async function undoLastRename() {
+    const r = lastRename();
+    if (!r) return;
+    setError("");
+    try {
+      await autosave?.flush();
+      await undoRename(r.path, r.from, r.originals);
+      setNotes(await listNotes());
+      await openNote(r.from);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  // Delete without asking; the bar offers Undo until the next delete.
+  async function remove() {
+    const path = current();
+    if (!path) return;
+    setError("");
+    try {
+      // Save pending typing first, so Undo brings back exactly what was on screen.
+      if (autosave && !(await autosave.flush())) return;
+      const text = await deleteNote(path);
+      editor?.destroy();
+      editor = undefined;
+      autosave = undefined;
+      setCurrent(null);
+      setDeleted({ path, text });
+      setNotes(await listNotes());
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function undoDelete() {
+    const gone = deleted();
+    if (!gone) return;
+    setError("");
+    try {
+      if (notes()?.some((n) => n.path.toLowerCase() === gone.path.toLowerCase())) {
+        throw new Error(`${gone.path} exists again, so Undo would replace it.`);
+      }
+      await writeNote(gone.path, gone.text);
+      setDeleted(null);
+      setNotes(await listNotes());
+      await openNote(gone.path);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  const openToday = () => openDay(dayName(new Date()));
+
+  // Open the daily note for `date` (YYYY-MM-DD); a missing one opens empty and is created on the
+  // first keystroke.
+  async function openDay(date: string) {
+    setError("");
+    try {
+      const path = await dailyNote(date);
+      await openNote(path, !notes()?.some((n) => n.path === path));
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  // Save and close the open note so a full-pane view can take its place.
+  async function closeEditor() {
+    if (autosave && !(await autosave.flush())) return false;
+    editor?.destroy();
+    editor = undefined;
+    autosave = undefined;
+    setCurrent(null);
+    return true;
+  }
+
+  async function showJournal() {
+    setError("");
+    try {
+      const { Journal } = await import("./journal/Journal");
+      if (!(await closeEditor())) return;
+      setTasksView(null);
+      setSettingsView(null);
+      setTableView(null);
+      setDrawingView(null);
+      setGraphView(null);
+      setMoodboardView(null);
+      setJournalView(() => Journal);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showTasks() {
+    setError("");
+    try {
+      const { Tasks } = await import("./tasks/Tasks");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setSettingsView(null);
+      setTableView(null);
+      setDrawingView(null);
+      setGraphView(null);
+      setMoodboardView(null);
+      setTasksView(() => Tasks);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showTable() {
+    setError("");
+    try {
+      const { Table } = await import("./table/Table");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setSettingsView(null);
+      setDrawingView(null);
+      setGraphView(null);
+      setMoodboardView(null);
+      setTableView(() => Table);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showDrawing() {
+    setError("");
+    try {
+      const { Drawing } = await import("./drawing/Drawing");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setSettingsView(null);
+      setTableView(null);
+      setDrawingView(() => Drawing);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showMoodboard() {
+    setError("");
+    try {
+      const { Moodboard } = await import("./moodboard/Moodboard");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setSettingsView(null);
+      setTableView(null);
+      setDrawingView(null);
+      setGraphView(null);
+      setMoodboardView(() => Moodboard);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showGraph() {
+    setError("");
+    try {
+      const { Graph } = await import("./graph/Graph");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setSettingsView(null);
+      setTableView(null);
+      setDrawingView(null);
+      setMoodboardView(null);
+      setGraphView(() => Graph);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function showSettings() {
+    setError("");
+    try {
+      const { Settings } = await import("./settings/Settings");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setTableView(null);
+      setDrawingView(null);
+      setGraphView(null);
+      setMoodboardView(null);
+      setSettingsView(() => Settings);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function newNote() {
+    setError("");
+    try {
+      const path = await createNote();
+      setNotes(await listNotes());
+      await openNote(path);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  // Reopen last session's vault. If it moved or was deleted, just show the button.
+  // shortcut: no "vault missing" screen yet; the designed one comes with the vault switcher.
+  if ("__TAURI_INTERNALS__" in window) {
+    lastVault()
+      .then((folder) => (folder ? open(folder) : undefined))
+      .catch(() => {});
+  }
+
+  const plus = (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+
+  return (
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <span class="logo">foxnotes</span>
+          <button
+            type="button"
+            class="bar-button meta"
+            aria-pressed={settingsView() ? "true" : "false"}
+            onClick={showSettings}
+          >
+            Settings
+          </button>
+          <Show when={notes()}>
+            <button
+              type="button"
+              class="round-button"
+              aria-label="New note"
+              title="New note"
+              onClick={newNote}
+            >
+              {plus}
+            </button>
+          </Show>
+        </div>
+        <nav
+          aria-label="Notes"
+          style={{ flex: 1, "min-height": 0, display: "flex", "flex-direction": "column" }}
+        >
+          <Show when={notes()}>
+            <div class="meta sidebar-tabs">
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={tagList() ? "false" : "true"}
+                onClick={() => showTags(false)}
+              >
+                Notes
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={tagList() ? "true" : "false"}
+                onClick={() => showTags(true)}
+              >
+                Tags
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                title="Open today’s daily note"
+                onClick={openToday}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={journalView() ? "true" : "false"}
+                onClick={showJournal}
+              >
+                Journal
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={tasksView() ? "true" : "false"}
+                onClick={showTasks}
+              >
+                Tasks
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={tableView() ? "true" : "false"}
+                onClick={showTable}
+              >
+                Table
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={drawingView() ? "true" : "false"}
+                onClick={showDrawing}
+              >
+                Draw
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={graphView() ? "true" : "false"}
+                onClick={showGraph}
+              >
+                Graph
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={moodboardView() ? "true" : "false"}
+                onClick={showMoodboard}
+              >
+                Boards
+              </button>
+              <Show when={!tagList() && tagFilter()}>
+                {(f) => (
+                  <button
+                    type="button"
+                    class="bar-button accent"
+                    aria-label={`Show all notes, not only #${f().tag}`}
+                    onClick={() => setTagFilter(null)}
+                  >
+                    #{f().tag} ×
+                  </button>
+                )}
+              </Show>
+            </div>
+          </Show>
+          <Show when={tagList()}>
+            {(tags) => (
+              <ul class="note-list">
+                <For each={tags()}>
+                  {([tag, count]) => (
+                    <li>
+                      <button type="button" class="note-link" onClick={() => pickTag(tag)}>
+                        <span style={{ flex: 1 }}>#{tag}</span>
+                        <span class="meta">{count}</span>
+                      </button>
+                    </li>
+                  )}
+                </For>
+                <Show when={!tags().length}>
+                  <li class="meta tag-empty">No tags yet. Type #tag in a note.</li>
+                </Show>
+              </ul>
+            )}
+          </Show>
+          <ul class="note-list" hidden={!!tagList()}>
+            <For each={shownNotes()}>
+              {(note) => (
+                <li>
+                  <button
+                    type="button"
+                    class="note-link"
+                    title={note.path}
+                    aria-current={current() === note.path ? "page" : undefined}
+                    onClick={() => openNote(note.path)}
+                  >
+                    {note.name}
+                  </button>
+                </li>
+              )}
+            </For>
+          </ul>
+        </nav>
+        <Show when={notes()}>
+          {(list) => (
+            <button
+              type="button"
+              class="meta vault-button"
+              title="Open another vault"
+              onClick={chooseVault}
+            >
+              {vaultName()} · {list().length} notes
+            </button>
+          )}
+        </Show>
+      </aside>
+      <main class="editor-pane">
+        <div class="meta editor-bar">
+          <span>{current() ?? ""}</span>
+          <Show when={current() && shiftDay(noteName(current() ?? ""), 0)}>
+            {(day) => (
+              <>
+                <button
+                  type="button"
+                  class="bar-button"
+                  onClick={() => openDay(shiftDay(day(), -1) ?? day())}
+                >
+                  ‹ Yesterday
+                </button>
+                <button
+                  type="button"
+                  class="bar-button"
+                  onClick={() => openDay(shiftDay(day(), 1) ?? day())}
+                >
+                  Tomorrow ›
+                </button>
+              </>
+            )}
+          </Show>
+          <span style={{ flex: 1 }} />
+          <Show when={current()}>
+            <span role="status">{notice() || saveState()}</span>
+            <Show when={lastRename()}>
+              <button type="button" class="bar-button accent" onClick={undoLastRename}>
+                Undo
+              </button>
+            </Show>
+            <button type="button" class="bar-button" onClick={remove}>
+              Delete
+            </button>
+          </Show>
+          <Show when={!current() && deleted()}>
+            {(gone) => (
+              <span role="status">
+                Deleted {noteName(gone().path)}.{" "}
+                <button type="button" class="bar-button accent" onClick={undoDelete}>
+                  Undo
+                </button>
+              </span>
+            )}
+          </Show>
+        </div>
+        <div class="editor-scroll">
+          <Show when={journalView()}>
+            {(View) => {
+              const Component = View();
+              return (
+                <Component
+                  notes={notes() ?? []}
+                  read={readNote}
+                  onOpen={(path) => openNote(path)}
+                  onToday={openToday}
+                  onAdd={async (line) => {
+                    await appendDaily(dayName(new Date()), line);
+                    setNotes(await listNotes());
+                  }}
+                />
+              );
+            }}
+          </Show>
+          <Show when={tasksView()}>
+            {(View) => {
+              const Component = View();
+              return (
+                <Component
+                  load={openTasks}
+                  complete={completeTask}
+                  onOpen={(path) => openNote(path)}
+                />
+              );
+            }}
+          </Show>
+          <Show when={moodboardView()}>
+            {(View) => {
+              const Component = View();
+              return (
+                <Component
+                  list={listCanvases}
+                  savePicture={saveDrawing}
+                  read={readNote}
+                  write={writeNote}
+                  readImage={readImage}
+                  notes={() => notes() ?? []}
+                  openNote={(path) => openNote(path)}
+                />
+              );
+            }}
+          </Show>
+          <Show when={graphView()}>
+            {(View) => {
+              const Component = View();
+              return (
+                <Component
+                  notes={(notes() ?? []).map((n) => n.path)}
+                  load={linkGraph}
+                  onOpen={(path) => openNote(path)}
+                />
+              );
+            }}
+          </Show>
+          <Show when={drawingView()}>
+            {(View) => {
+              const Component = View();
+              return <Component save={saveDrawing} />;
+            }}
+          </Show>
+          <Show when={tableView()}>
+            {(View) => {
+              const Component = View();
+              return (
+                <Component
+                  load={noteProperties}
+                  onOpen={(path) => openNote(path)}
+                  save={saveBase}
+                  bases={listBases}
+                  read={readNote}
+                  setProperty={setProperty}
+                  readImage={readImage}
+                />
+              );
+            }}
+          </Show>
+          <Show when={settingsView()}>
+            {(View) => {
+              const Component = View();
+              return <Component />;
+            }}
+          </Show>
+          <article
+            class="article"
+            hidden={
+              !!journalView() ||
+              !!tasksView() ||
+              !!settingsView() ||
+              !!tableView() ||
+              !!drawingView() ||
+              !!graphView() ||
+              !!moodboardView()
+            }
+          >
+            <Show when={error()}>
+              <p role="alert" class="error">
+                {error()}
+              </p>
+            </Show>
+            <Show when={!current()}>
+              <div class="empty">
+                <Show
+                  when={notes()}
+                  fallback={
+                    <div class="welcome">
+                      <h1 class="welcome-logo">foxnotes</h1>
+                      <p class="welcome-lead">
+                        Your notes, as plain Markdown files in a folder you own.
+                      </p>
+                      <p style={{ margin: 0 }}>
+                        Pick a folder of notes. An Obsidian vault works as it is, and any empty
+                        folder can start a new one.
+                      </p>
+                      <button type="button" class="primary-button" onClick={chooseVault}>
+                        Open vault
+                      </button>
+                    </div>
+                  }
+                >
+                  <p style={{ margin: 0 }}>Pick a note, or start a new one.</p>
+                  <button type="button" class="primary-button" onClick={newNote}>
+                    New note
+                  </button>
+                </Show>
+              </div>
+            </Show>
+            <Show when={current()}>
+              {(path) => (
+                <input
+                  class="note-title"
+                  aria-label="Note name"
+                  value={noteName(path())}
+                  onChange={(e) => rename(e.currentTarget)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                />
+              )}
+            </Show>
+            <div ref={editorHost} />
+          </article>
+        </div>
+        <Show when={current()}>
+          <div class="meta editor-bar" title={linkedFrom().join("\n")}>
+            {linkedFrom().length} {linkedFrom().length === 1 ? "backlink" : "backlinks"}
+          </div>
+        </Show>
+      </main>
+      <Show when={sheet()}>
+        {(s) => (
+          <div class="scrim">
+            <button
+              type="button"
+              class="scrim-close"
+              aria-label="Cancel rename"
+              tabindex={-1}
+              onClick={cancelRename}
+            />
+            <div
+              class="popup sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="rename-sheet-title"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") cancelRename();
+              }}
+            >
+              <h2 id="rename-sheet-title" class="sheet-title">
+                {linksTitle(s().preview)}{" "}
+              </h2>
+              <ul class="sheet-list">
+                <For each={s().preview}>
+                  {([path, count]) => (
+                    <li>
+                      {path.replace(/\.md$/i, "")} <span class="meta">· {count}</span>
+                    </li>
+                  )}
+                </For>
+              </ul>
+              <div class="sheet-actions">
+                <button type="button" class="bar-button" onClick={cancelRename}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  class="primary-button"
+                  ref={(b) => queueMicrotask(() => b.focus())}
+                  onClick={() => doRename(s().input)}
+                >
+                  Rename
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </Show>
+      <Show when={search()}>
+        {(Finder) => {
+          const Component = Finder();
+          return (
+            <Component
+              onClose={() => setSearch(null)}
+              onPick={(path) => {
+                setSearch(null);
+                openNote(path);
+              }}
+            />
+          );
+        }}
+      </Show>
+      <Show when={switcher()}>
+        {(Picker) => {
+          const Component = Picker();
+          return (
+            <Component
+              notes={notes() ?? []}
+              onClose={() => setSwitcher(null)}
+              onPick={(path) => {
+                setSwitcher(null);
+                openNote(path);
+              }}
+            />
+          );
+        }}
+      </Show>
+    </div>
+  );
+}
