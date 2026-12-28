@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (rename updates boards)
+- Last updated: 2026-12-28 (moodboard delete cards)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -125,6 +125,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Text cards, link cards to notes, group frames | Built (Windows: add text cards, note cards that open their note, and named groups that move with their contents; all card types shown) |
 | Colour swatches taken from the pictures | Built (Windows: "Colours from pictures" shows up to 5; click one to add it as a card); Designed (Android phone, Android tablet) |
 | Drop images onto the board (saved to the vault's attachments folder) | Built (Windows: drop or "Add pictures"; saved at the vault root until the `.obsidian` question is answered) |
+| Delete cards, with Undo | Built (Windows: "Delete card", or Delete / Backspace on a card; "Undo delete" brings back the last one with its lines; a group loses only its frame); Android planned |
 | Moodboard on Android tablet and phone | Designed |
 
 ## Design gaps (from the review)
