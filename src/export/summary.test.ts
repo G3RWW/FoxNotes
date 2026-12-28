@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { savedText, sizeText } from "./summary";
+import { importedText, savedText, sizeText } from "./summary";
 
 test("sizes are short and never reach 1024", () => {
   expect(sizeText(0)).toBe("0 B");
@@ -18,4 +18,15 @@ test("the result names the zip, and links only when some were skipped", () => {
     "Saved Notes 2026-12-28.zip · 1 file · 2.0 KB · 1 link skipped",
   );
   expect(savedText({ ...done, links: 3 })).toMatch(/3 links skipped$/);
+});
+
+test("the import result says where the files went", () => {
+  const done = { folder: "Recipes", files: 12, links: 0 };
+  expect(importedText(done)).toBe('Imported 12 files into "Recipes"');
+  expect(importedText({ ...done, links: 1 })).toBe(
+    'Imported 12 files into "Recipes" · 1 link skipped',
+  );
+  expect(importedText({ folder: "inbox", files: 1, links: 2 })).toBe(
+    'Imported 1 file into "inbox" · 2 links skipped',
+  );
 });

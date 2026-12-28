@@ -829,8 +829,8 @@ pub async fn export_zip(
 
     // This waits for the user and then reads the whole vault, so never on the main thread.
     tauri::async_runtime::spawn_blocking(move || {
-        let exporting = app.state::<export::Exporting>();
-        let _running = exporting.start()?;
+        let transfer = app.state::<export::Transfer>();
+        let _running = transfer.start()?;
         let root = app.state::<OpenVault>().root()?;
         if !folder.is_empty() {
             crate::vault::resolve_folder(&root, &folder)?;
@@ -851,6 +851,73 @@ pub async fn export_zip(
         };
         let target = picked.into_path().map_err(|e| e.to_string())?;
         export::write_zip(&root, &folder, format, &target).map(Some)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Ask for a folder and copy it into the vault as a new folder. Returns nothing when the dialog
+/// is cancelled.
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn import_folder(
+    app: tauri::AppHandle,
+) -> Result<Option<crate::import::Imported>, String> {
+    import(app, |dialog, vault| {
+        let picked = dialog.set_title("Import a folder").blocking_pick_folder();
+        let Some(source) = picked else {
+            return Ok(None);
+        };
+        let source = source.into_path().map_err(|e| e.to_string())?;
+        crate::import::import_folder(vault, &source).map(Some)
+    })
+    .await
+}
+
+/// Ask for text files and save them as notes in the inbox. Returns nothing when the dialog is
+/// cancelled.
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn import_texts(
+    app: tauri::AppHandle,
+) -> Result<Option<crate::import::Imported>, String> {
+    import(app, |dialog, vault| {
+        let picked = dialog
+            .set_title("Import text files")
+            .add_filter("Text files", &["txt"])
+            .blocking_pick_files();
+        let Some(files) = picked else {
+            return Ok(None);
+        };
+        let files = files
+            .into_iter()
+            .map(|file| file.into_path().map_err(|e| e.to_string()))
+            .collect::<Result<Vec<_>, _>>()?;
+        crate::import::import_texts(vault, &files).map(Some)
+    })
+    .await
+}
+
+/// Run `work` with a dialog over the main window and the open vault's folder. It waits for the
+/// user and copies files, so it never runs on the main thread or holds the vault. The front end
+/// lists the notes again afterwards, which brings the index up to date.
+#[cfg(desktop)]
+async fn import<T: Send + 'static>(
+    app: tauri::AppHandle,
+    work: impl FnOnce(tauri_plugin_dialog::FileDialogBuilder<tauri::Wry>, &Path) -> Result<T, String>
+    + Send
+    + 'static,
+) -> Result<T, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let transfer = app.state::<crate::export::Transfer>();
+        let _running = transfer.start()?;
+        let root = app.state::<OpenVault>().root()?;
+        let window = app
+            .get_webview_window("main")
+            .ok_or("the window is missing")?;
+        work(app.dialog().file().set_parent(&window), &root)
     })
     .await
     .map_err(|e| e.to_string())?

@@ -35,7 +35,7 @@ export function Settings(props: { onExport: (() => void) | undefined }) {
         <fieldset class="settings-group clipper">
           <legend class="meta accent">Your notes</legend>
           <button type="button" class="primary-button" onClick={() => props.onExport?.()}>
-            Export
+            Export and import
           </button>
         </fieldset>
       </Show>

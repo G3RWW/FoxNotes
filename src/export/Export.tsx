@@ -1,13 +1,16 @@
 import { createSignal, For, flush, onSettled, Show } from "solid-js";
-import { exportZip, listFolders } from "../vault";
-import { savedText } from "./summary";
+import { exportZip, type Imported, importFolder, importTexts, listFolders } from "../vault";
+import { importedText, savedText } from "./summary";
 
-// Export (Settings, "Your notes"): a zip of the vault or of one folder, as Markdown or as web
-// pages. Rust asks where to save it and writes it. Loaded on first use.
+// Export and import (Settings, "Your notes"). Export: a zip of the vault or of one folder, as
+// Markdown or as web pages. Import: a copy of a folder, or text files as notes. Rust opens the
+// Windows dialogs and does the work. Loaded on first use.
 
 export function Export(props: {
   /** Save pending typing; an error stops the export. */
   prepare: () => Promise<void>;
+  /** Show the new notes in the app; deals with its own errors. */
+  onImported: () => Promise<void>;
   onClose: () => void;
 }) {
   const [scope, setScope] = createSignal<"vault" | "folder">("vault");
@@ -20,6 +23,8 @@ export function Export(props: {
   let dialog!: HTMLDialogElement;
   let statusLine!: HTMLParagraphElement;
   let exportButton: HTMLButtonElement | undefined;
+  let folderButton: HTMLButtonElement | undefined;
+  let textsButton: HTMLButtonElement | undefined;
   let doneButton: HTMLButtonElement | undefined;
   let before: Element | null = null;
   // A plain flag too: a second press can arrive before the `stage` signal updates.
@@ -47,30 +52,62 @@ export function Export(props: {
     if (before instanceof HTMLElement) before.focus();
   }
 
-  async function run() {
+  // `work` returns the line to show when done, or nothing when the user cancelled.
+  async function run(
+    label: string,
+    failure: string,
+    work: () => Promise<string>,
+    pressed: () => HTMLButtonElement | undefined,
+  ) {
     if (busy) return;
     busy = true;
     setStage("busy");
     setError("");
-    setStatus("Exporting…");
+    setStatus(label);
     // The pressed button turns off, which would drop the focus out of the window.
     statusLine.focus();
-    let saved = "";
+    let result = "";
     let failed = "";
     try {
-      await props.prepare();
-      const done = await exportZip(scope() === "folder" ? folder() : "", format());
-      if (done) saved = savedText(done);
+      result = await work();
     } catch (e) {
-      failed = `Couldn't export: ${e instanceof Error ? e.message : e}`;
+      failed = `${failure}: ${e instanceof Error ? e.message : e}`;
     }
     busy = false;
-    setStatus(saved);
+    setStatus(result);
     setError(failed);
-    setStage(saved ? "done" : "form");
+    setStage(result ? "done" : "form");
     flush();
-    (saved ? doneButton : exportButton)?.focus();
+    (result ? doneButton : pressed())?.focus();
   }
+
+  const runExport = () =>
+    run(
+      "Exporting…",
+      "Couldn't export",
+      async () => {
+        await props.prepare();
+        const done = await exportZip(scope() === "folder" ? folder() : "", format());
+        return done ? savedText(done) : "";
+      },
+      () => exportButton,
+    );
+
+  const runImport = (
+    pick: () => Promise<Imported | null>,
+    pressed: () => HTMLButtonElement | undefined,
+  ) =>
+    run(
+      "Importing…",
+      "Couldn't import",
+      async () => {
+        const done = await pick();
+        if (!done) return "";
+        await props.onImported();
+        return importedText(done);
+      },
+      pressed,
+    );
 
   return (
     <dialog
@@ -91,74 +128,108 @@ export function Export(props: {
       }}
     >
       <h2 id="export-title" class="sheet-title">
-        Export
+        Export and import
       </h2>
-      <fieldset class="export-part" disabled={stage() !== "form"}>
-        <legend class="meta">What</legend>
-        <div class="export-scope">
-          <label class="export-pill">
-            <input
-              type="radio"
-              name="export-scope"
-              checked={scope() === "vault"}
-              onChange={() => setScope("vault")}
-            />
-            Whole vault
-          </label>
-          <label class="export-pill">
-            <input
-              type="radio"
-              name="export-scope"
-              checked={scope() === "folder"}
-              disabled={!folders().length}
-              onChange={() => setScope("folder")}
-            />
-            Folder
-          </label>
-          <Show when={scope() === "folder"}>
-            <select aria-label="Folder" onChange={(e) => setFolder(e.currentTarget.value)}>
-              <For each={folders()}>
-                {(path) => (
-                  <option value={path} selected={path === folder()}>
-                    {path}
-                  </option>
-                )}
-              </For>
-            </select>
-          </Show>
+      <div class="export-columns">
+        <div>
+          <fieldset class="export-part" disabled={stage() !== "form"}>
+            <legend class="meta">What</legend>
+            <div class="export-scope">
+              <label class="export-pill">
+                <input
+                  type="radio"
+                  name="export-scope"
+                  checked={scope() === "vault"}
+                  onChange={() => setScope("vault")}
+                />
+                Whole vault
+              </label>
+              <label class="export-pill">
+                <input
+                  type="radio"
+                  name="export-scope"
+                  checked={scope() === "folder"}
+                  disabled={!folders().length}
+                  onChange={() => setScope("folder")}
+                />
+                Folder
+              </label>
+              <Show when={scope() === "folder"}>
+                <select aria-label="Folder" onChange={(e) => setFolder(e.currentTarget.value)}>
+                  <For each={folders()}>
+                    {(path) => (
+                      <option value={path} selected={path === folder()}>
+                        {path}
+                      </option>
+                    )}
+                  </For>
+                </select>
+              </Show>
+            </div>
+          </fieldset>
+          <fieldset class="export-part" disabled={stage() !== "form"}>
+            <legend class="meta">Format</legend>
+            <div class="export-formats">
+              <label class="export-card">
+                <input
+                  type="radio"
+                  name="export-format"
+                  checked={format() === "markdown"}
+                  onChange={() => setFormat("markdown")}
+                />
+                <span>
+                  Zip of Markdown
+                  <small>
+                    Notes, attachments and drawings, as in the vault. Obsidian's settings are left
+                    out.
+                  </small>
+                </span>
+              </label>
+              <label class="export-card">
+                <input
+                  type="radio"
+                  name="export-format"
+                  checked={format() === "html"}
+                  onChange={() => setFormat("html")}
+                />
+                <span>
+                  HTML
+                  <small>One page per note, links kept. Unzip it and open index.html.</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
         </div>
-      </fieldset>
-      <fieldset class="export-part" disabled={stage() !== "form"}>
-        <legend class="meta">Format</legend>
-        <div class="export-formats">
-          <label class="export-card">
-            <input
-              type="radio"
-              name="export-format"
-              checked={format() === "markdown"}
-              onChange={() => setFormat("markdown")}
-            />
-            <span>
-              Zip of Markdown
-              <small>
-                Notes, attachments and drawings, as in the vault. Obsidian's settings are left out.
-              </small>
-            </span>
-          </label>
-          <label class="export-card">
-            <input
-              type="radio"
-              name="export-format"
-              checked={format() === "html"}
-              onChange={() => setFormat("html")}
-            />
-            <span>
-              HTML
-              <small>One page per note, links kept. Unzip it and open index.html.</small>
-            </span>
-          </label>
-        </div>
-      </fieldset>
+        <fieldset class="export-part" disabled={stage() !== "form"}>
+          <legend class="meta">Import from</legend>
+          <div class="export-formats">
+            <button
+              type="button"
+              class="export-card"
+              ref={folderButton}
+              onClick={() => runImport(importFolder, () => folderButton)}
+            >
+              <UploadIcon />
+              <span>
+                Markdown folder
+                <small>Copies into the vault</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="export-card"
+              ref={textsButton}
+              onClick={() => runImport(importTexts, () => textsButton)}
+            >
+              <UploadIcon />
+              <span>
+                Text files
+                <small>.txt become .md, in the inbox</small>
+              </span>
+            </button>
+          </div>
+        </fieldset>
+      </div>
       <Show when={error()}>
         <p role="alert" class="error">
           {error()}
@@ -185,7 +256,7 @@ export function Export(props: {
                 class="primary-button"
                 ref={exportButton}
                 disabled={stage() === "busy"}
-                onClick={run}
+                onClick={runExport}
               >
                 Export
               </button>
@@ -200,3 +271,19 @@ export function Export(props: {
     </dialog>
   );
 }
+
+const UploadIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+  </svg>
+);
