@@ -3,6 +3,7 @@ import type { Calendar } from "./calendar/Calendar";
 import type { Capture } from "./capture/Capture";
 import type { Drawing } from "./drawing/Drawing";
 import type { Autosave } from "./editor/autosave";
+import type { Dating } from "./editor/disk";
 import type { Export } from "./export/Export";
 import type { Graph } from "./graph/Graph";
 import { dayName, shiftDay } from "./journal/entries";
@@ -48,6 +49,7 @@ import {
   renamePreview,
   saveBase,
   saveDrawing,
+  saveNote,
   setProperty,
   taggedNotes,
   takeClip,
@@ -121,6 +123,8 @@ export function App() {
   let editor: import("@codemirror/view").EditorView | undefined;
   let autosave: Autosave | undefined;
   let edits = 0;
+  // The open note as our last save wrote it, until something else changes the file.
+  let ours: string | null = null;
   // The quick switcher component, loaded on first Ctrl P; null while closed.
   const [switcher, setSwitcher] = createSignal<typeof Switcher | null>(null);
 
@@ -283,12 +287,22 @@ export function App() {
   // but never while FoxNotes has typing waiting or being saved: that text wins.
   // shortcut: a real both-sides-edited conflict keeps ours silently; file recovery adds the diff.
   async function reloadOpenNote(path: string) {
-    if (!editor || autosave?.busy()) return;
+    const view = editor;
+    if (!view || autosave?.busy()) return;
+    const at = edits;
     try {
-      const text = await readNote(path);
-      if (current() !== path || autosave?.busy()) return;
       const { replaceText } = await import("./editor/editor");
-      replaceText(editor, text);
+      const text = await readNote(path);
+      if (editor !== view || current() !== path || autosave?.busy() || edits !== at) return;
+      // Only our own save, whose dates the editor may not show yet; the next one brings them.
+      if (text === ours) return;
+      if (view.composing || view.compositionStarted) {
+        // A change now would break off the word that is being composed.
+        setTimeout(() => reloadOpenNote(path), 500);
+        return;
+      }
+      ours = null;
+      replaceText(view, text);
     } catch {
       // Deleted or moved outside FoxNotes: keep what is on screen; autosave recreates it on typing.
     }
@@ -329,17 +343,20 @@ export function App() {
     try {
       // Typing that can't be saved stays on screen, with the error, instead of being dropped.
       if (autosave && !(await autosave.flush())) return;
-      const [text, { createEditor }, { createAutosave }] = await Promise.all([
+      const [text, { createEditor, createSaver }, { createAutosave }] = await Promise.all([
         fresh ? "" : readNote(path),
         import("./editor/editor"),
         import("./editor/autosave"),
       ]);
       editor?.destroy();
+      ours = null;
       const saver = createAutosave(
         async (t) => {
           const at = edits;
           setSaveState("saving");
-          await writeNote(path, t);
+          await save(t);
+          // It worked this time, so an earlier failure is no longer true.
+          setError((e) => (e.startsWith(`Couldn't save ${path}: `) ? "" : e));
           // Typing during the save leaves the note edited, not saved.
           setSaveState(edits === at ? "saved" : "edited");
         },
@@ -357,6 +374,13 @@ export function App() {
         },
         followLink,
       );
+      const view = editor;
+      const write = async (t: string, date: Dating | null) => {
+        const written = await saveNote(path, t, date);
+        if (editor === view) ours = written;
+        return written;
+      };
+      const save = createSaver(view, write, fresh);
       setLinkedFrom(await backlinks(path).catch(() => []));
       setSaveState("saved");
       setCurrent(path);

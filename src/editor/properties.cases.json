@@ -1,0 +1,43 @@
+{
+  "properties": [
+    ["---\na: 1\n---\n", 1],
+    ["---\na: 1\n---", 1],
+    ["---\r\na: 1\r\nb:\r\n  - x\r\n---\r\ntext", 2],
+    ["\ufeff---\na: 1\n---\ntext", 1],
+    ["---\n---\n", 0],
+    ["---\n\n \t\n---\ntext", 0],
+    ["---\ntags:\n- a\n-\n  - b\n\n# note\nnested:\n\tx: 1\n---\n", 2],
+    ["---\n\"date created\": 2026-12-01\n'b' : 2\nc :\t3\n---\n", 3],
+    ["---\nšalis 🦊: Lietuva\nlink: https://a.b/c\n---\n", 2],
+    ["---\na: 1\n---\n---\nb: 2\n---\n", 1]
+  ],
+  "unsure": [
+    "---",
+    "---\n",
+    "---\na: 1\n",
+    "---\nA line of text.\n---\nmore",
+    "---\n# A heading\n\n---\ntext",
+    "---\n- a\n- b\n---\n",
+    "---\n  indented\n---\n",
+    "---\nhttps://a.b/c\n---\n",
+    "---\n12:30 lunch\n---\n",
+    "---\n**Bold**: text\n---\n",
+    "---\n> quote: text\n---\n",
+    "---\n\"a: 1\n---\n",
+    "---\n{a: 1}\n---\n",
+    "---\na: [1,\n2]\n---\n",
+    "---\na: 1\n--- \n",
+    "--- \na: 1\n---\n",
+    "----\na: 1\n---\n",
+    "---\na: 1\n...\n"
+  ],
+  "text": [
+    "",
+    "text",
+    "\n---\na: 1\n---\n",
+    " ---\na: 1\n---\n",
+    "a: 1\n---\n",
+    "\ufeff",
+    "🦊\n---\n"
+  ]
+}

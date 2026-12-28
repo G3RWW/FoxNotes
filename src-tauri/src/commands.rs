@@ -1,10 +1,12 @@
 //! The commands the front end calls. Thin wrappers over `OpenVault`, which holds the open
 //! vault and its cached index, so the logic is testable without a running app.
 
+use crate::dates::{self, Change, dated};
 use crate::index::NoteIndex;
 use crate::picture;
 use crate::storage::{FsVault, VaultStorage};
 use crate::vault::NoteEntry;
+use chrono::NaiveDateTime;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -16,6 +18,8 @@ use tauri_plugin_store::StoreExt;
 /// FoxNotes' own settings file, in the app data folder (never the vault).
 const SETTINGS: &str = "settings.json";
 const LAST_VAULT: &str = "lastVault";
+/// "Record dates in notes". On until it is switched off.
+const RECORD_DATES: &str = "recordDates";
 #[cfg(desktop)]
 const CALENDAR_FILES: &str = "calendarFiles";
 
@@ -73,6 +77,12 @@ fn boards(store: &dyn VaultStorage) -> Result<Vec<(String, String)>, String> {
         .collect())
 }
 
+/// Whether `file` says the same as `text` from the editor, which has only `\n` line endings.
+fn same_text(file: &str, text: &str) -> bool {
+    file == text || file.contains('\r') && file.replace("\r\n", "\n").replace('\r', "\n") == text
+}
+
+/// Where a `now` is asked for, it is the time for the note's dates, and `None` when they are off.
 impl OpenVault {
     /// Open the folder at `root` as the vault, using the index cached under `cache_dir`.
     pub fn open(&self, root: &Path, cache_dir: &Path) -> Result<Vec<NoteEntry>, String> {
@@ -111,8 +121,40 @@ impl OpenVault {
         self.with(|s| s.store.read_note(path))
     }
 
+    /// Write a file exactly as it is given.
     pub fn write(&self, path: &str, content: &str) -> Result<(), String> {
         self.with(|s| s.store.write_note(path, content))
+    }
+
+    /// Save typed text, with the note's dates when `change` says what they are for. Returns the
+    /// text as written. Writes nothing when the note already says the same.
+    pub fn save(
+        &self,
+        path: &str,
+        text: String,
+        change: Option<Change>,
+        now: Option<NaiveDateTime>,
+    ) -> Result<String, String> {
+        self.with(|s| {
+            // A note that can't be read is left to `write_note`, which says what is wrong.
+            if s.store
+                .read_note(path)
+                .is_ok_and(|file| same_text(&file, &text))
+            {
+                return Ok(text);
+            }
+            // Typed and taken back in a day that has no note yet.
+            if change == Some(Change::New) && text.is_empty() && s.store.stat(path).is_err() {
+                return Ok(text);
+            }
+            let is_note = path.to_lowercase().ends_with(".md");
+            let text = match change.filter(|_| is_note) {
+                Some(change) => dated(text, now, change),
+                None => text,
+            };
+            s.store.write_note(path, &text)?;
+            Ok(text)
+        })
     }
 
     /// Rename a note to `name` in its folder, first pointing every link and board card to it at the
@@ -247,7 +289,13 @@ impl OpenVault {
 
     /// Tick the open task on `line` of `path` (`- [ ]` becomes `- [x]`). Refused when that line no
     /// longer holds the same open task, so an edit made elsewhere never gets the wrong line ticked.
-    pub fn complete_task(&self, path: &str, line: usize, text: &str) -> Result<(), String> {
+    pub fn complete_task(
+        &self,
+        path: &str,
+        line: usize,
+        text: &str,
+        now: Option<NaiveDateTime>,
+    ) -> Result<(), String> {
         self.with(|s| {
             let note = s.store.read_note(path)?;
             if !crate::tasks::open_tasks(&note)
@@ -266,25 +314,38 @@ impl OpenVault {
                     out.push_str(l);
                 }
             }
-            s.store.write_note(path, &out)
+            s.store.write_note(path, &dated(out, now, Change::Edited))
         })
     }
 
     /// Set one frontmatter property of `path` (a board card moved to another column). Refused when
     /// the note's value is no longer `from`, so a change made elsewhere is never overwritten.
-    pub fn set_property(&self, path: &str, key: &str, from: &str, to: &str) -> Result<(), String> {
+    /// The date of the last edit is left alone when it is the property that was set.
+    pub fn set_property(
+        &self,
+        path: &str,
+        key: &str,
+        from: &str,
+        to: &str,
+        now: Option<NaiveDateTime>,
+    ) -> Result<(), String> {
         self.with(|s| {
             let note = s.store.read_note(path)?;
-            let now = crate::props::properties(&note)
+            let value = crate::props::properties(&note)
                 .remove(key)
                 .unwrap_or_default();
-            if now != from {
+            if value != from {
                 return Err(
                     "This note changed since the view was made. Refresh and try again.".into(),
                 );
             }
+            let changed = crate::props::set(&note, key, to)?;
+            if changed == note {
+                return Ok(());
+            }
+            let now = now.filter(|_| !dates::is_updated(key));
             s.store
-                .write_note(path, &crate::props::set(&note, key, to)?)
+                .write_note(path, &dated(changed, now, Change::Edited))
         })
     }
 
@@ -319,9 +380,9 @@ impl OpenVault {
         })
     }
 
-    /// Create an empty note at the vault root as `Untitled.md`, `Untitled 1.md`, ... (like
+    /// Create an empty note, but for its dates, at the vault root as `Untitled.md`, `Untitled 1.md`, ... (like
     /// Obsidian) and return its path. Never overwrites: the first name not in use wins.
-    pub fn create(&self) -> Result<String, String> {
+    pub fn create(&self, now: Option<NaiveDateTime>) -> Result<String, String> {
         self.with(|s| {
             let path = (0..)
                 .map(|i| {
@@ -333,7 +394,8 @@ impl OpenVault {
                 })
                 .find(|p| s.store.stat(p).is_err())
                 .ok_or("no free name")?;
-            s.store.write_note(&path, "")?;
+            s.store
+                .write_note(&path, &dated(String::new(), now, Change::New))?;
             Ok(path)
         })
     }
@@ -341,8 +403,13 @@ impl OpenVault {
     /// The note of a calendar event: the one that has the event's `event` and `start` properties,
     /// or else a new one at the vault root. Never overwrites. Returns its path.
     #[cfg(desktop)]
-    pub fn meeting_note(&self, meeting: &crate::meeting::Meeting) -> Result<String, String> {
+    pub fn meeting_note(
+        &self,
+        meeting: &crate::meeting::Meeting,
+        now: Option<NaiveDateTime>,
+    ) -> Result<String, String> {
         let note = meeting.note()?;
+        let text = dated(note.text, now, Change::New);
         self.with(|s| {
             // A second request finds the note of the first here, because each holds the vault.
             s.index.refresh(s.store.as_ref())?;
@@ -358,7 +425,7 @@ impl OpenVault {
                     1 => format!("{}.md", note.name),
                     n => format!("{} {n}.md", note.name),
                 };
-                if s.store.create_note(&path, &note.text)? {
+                if s.store.create_note(&path, &text)? {
                     return Ok(path);
                 }
             }
@@ -465,22 +532,27 @@ impl OpenVault {
 
     /// Add one line to the end of the daily note for `date`, creating the note if missing.
     /// Line breaks in `line` become spaces, so it stays one line. Returns the note's path.
-    pub fn append_daily(&self, date: &str, line: &str) -> Result<String, String> {
+    pub fn append_daily(
+        &self,
+        date: &str,
+        line: &str,
+        now: Option<NaiveDateTime>,
+    ) -> Result<String, String> {
         let path = self.daily(date)?;
         let line = line.replace(['\r', '\n'], " ");
         self.with(|s| {
             // Only a missing note starts empty; any other read error stops, so nothing is overwritten.
-            let mut text = if s.store.stat(&path).is_ok() {
-                s.store.read_note(&path)?
+            let (mut text, change) = if s.store.stat(&path).is_ok() {
+                (s.store.read_note(&path)?, Change::Edited)
             } else {
-                String::new()
+                (String::new(), Change::New)
             };
             if !text.is_empty() && !text.ends_with('\n') {
                 text.push('\n');
             }
             text.push_str(line.trim_end());
             text.push('\n');
-            s.store.write_note(&path, &text)?;
+            s.store.write_note(&path, &dated(text, now, change))?;
             Ok(path.clone())
         })
     }
@@ -488,7 +560,12 @@ impl OpenVault {
     /// Add `text` to `inbox/{date} capture.md`, creating the folder and note if missing. An
     /// existing note keeps its bytes and gets a blank line first, in its own line endings.
     /// Returns the note's path.
-    pub fn capture_note(&self, date: &str, text: &str) -> Result<String, String> {
+    pub fn capture_note(
+        &self,
+        date: &str,
+        text: &str,
+        now: Option<NaiveDateTime>,
+    ) -> Result<String, String> {
         self.daily(date)?; // Only for its date check.
         let added = text.trim_end().replace("\r\n", "\n");
         if added.is_empty() {
@@ -497,10 +574,10 @@ impl OpenVault {
         self.with(|s| {
             let folder = s.store.ensure_folder("inbox")?;
             let path = format!("{folder}/{date} capture.md");
-            let mut note = if s.store.stat(&path).is_ok() {
-                s.store.read_note(&path)?
+            let (mut note, change) = if s.store.stat(&path).is_ok() {
+                (s.store.read_note(&path)?, Change::Edited)
             } else {
-                String::new()
+                (String::new(), Change::New)
             };
             let eol = if note.contains("\r\n") { "\r\n" } else { "\n" };
             if !note.is_empty() {
@@ -511,7 +588,7 @@ impl OpenVault {
             }
             note.push_str(&added.replace('\n', eol));
             note.push_str(eol);
-            s.store.write_note(&path, &note)?;
+            s.store.write_note(&path, &dated(note, now, change))?;
             Ok(path)
         })
     }
@@ -525,6 +602,27 @@ impl OpenVault {
         let mut guard = self.0.lock().map_err(|e| e.to_string())?;
         f(guard.as_mut().ok_or("no vault is open")?)
     }
+}
+
+/// The time for a note's dates, or nothing when they are off or that can't be read.
+fn date_now(app: &tauri::AppHandle) -> Option<NaiveDateTime> {
+    record_dates(app.clone())
+        .is_ok_and(|on| on)
+        .then(dates::now)
+}
+
+/// Whether FoxNotes writes `created` and `updated` in notes ("Record dates in notes").
+#[tauri::command]
+pub fn record_dates(app: tauri::AppHandle) -> Result<bool, String> {
+    let store = app.store(SETTINGS).map_err(|e| e.to_string())?;
+    Ok(store.get(RECORD_DATES) != Some(false.into()))
+}
+
+#[tauri::command]
+pub fn set_record_dates(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    let store = app.store(SETTINGS).map_err(|e| e.to_string())?;
+    store.set(RECORD_DATES, on);
+    store.save().map_err(|e| e.to_string())
 }
 
 /// A note's frontmatter properties as display text.
@@ -598,23 +696,25 @@ pub fn note_properties(state: State<OpenVault>) -> Result<Vec<(String, Propertie
 
 #[tauri::command]
 pub fn set_property(
+    app: tauri::AppHandle,
     state: State<OpenVault>,
     path: String,
     key: String,
     from: String,
     to: String,
 ) -> Result<(), String> {
-    state.set_property(&path, &key, &from, &to)
+    state.set_property(&path, &key, &from, &to, date_now(&app))
 }
 
 #[tauri::command]
 pub fn complete_task(
+    app: tauri::AppHandle,
     state: State<OpenVault>,
     path: String,
     line: usize,
     text: String,
 ) -> Result<(), String> {
-    state.complete_task(&path, line, &text)
+    state.complete_task(&path, line, &text, date_now(&app))
 }
 
 #[tauri::command]
@@ -664,8 +764,8 @@ pub fn backlinks(state: State<OpenVault>, path: String) -> Result<Vec<String>, S
 }
 
 #[tauri::command]
-pub fn create_note(state: State<OpenVault>) -> Result<String, String> {
-    state.create()
+pub fn create_note(app: tauri::AppHandle, state: State<OpenVault>) -> Result<String, String> {
+    state.create(date_now(&app))
 }
 
 /// Raw bytes, not JSON, so images cross IPC cheaply (TECH.md).
@@ -718,13 +818,23 @@ pub fn daily_note(state: State<OpenVault>, date: String) -> Result<String, Strin
 }
 
 #[tauri::command]
-pub fn append_daily(state: State<OpenVault>, date: String, line: String) -> Result<String, String> {
-    state.append_daily(&date, &line)
+pub fn append_daily(
+    app: tauri::AppHandle,
+    state: State<OpenVault>,
+    date: String,
+    line: String,
+) -> Result<String, String> {
+    state.append_daily(&date, &line, date_now(&app))
 }
 
 #[tauri::command]
-pub fn capture_note(state: State<OpenVault>, date: String, text: String) -> Result<String, String> {
-    state.capture_note(&date, &text)
+pub fn capture_note(
+    app: tauri::AppHandle,
+    state: State<OpenVault>,
+    date: String,
+    text: String,
+) -> Result<String, String> {
+    state.capture_note(&date, &text, date_now(&app))
 }
 
 #[tauri::command]
@@ -969,7 +1079,8 @@ pub async fn import_folder(
 pub async fn import_texts(
     app: tauri::AppHandle,
 ) -> Result<Option<crate::import::Imported>, String> {
-    import(app, |dialog, vault| {
+    let settings = app.clone();
+    import(app, move |dialog, vault| {
         let picked = dialog
             .set_title("Import text files")
             .add_filter("Text files", &["txt"])
@@ -981,7 +1092,7 @@ pub async fn import_texts(
             .into_iter()
             .map(|file| file.into_path().map_err(|e| e.to_string()))
             .collect::<Result<Vec<_>, _>>()?;
-        crate::import::import_texts(vault, &files).map(Some)
+        crate::import::import_texts(vault, &files, date_now(&settings)).map(Some)
     })
     .await
 }
@@ -1140,15 +1251,31 @@ pub async fn calendar_events(
 #[cfg(desktop)]
 #[tauri::command]
 pub fn meeting_note(
+    app: tauri::AppHandle,
     state: State<OpenVault>,
     event: crate::meeting::Meeting,
 ) -> Result<String, String> {
-    state.meeting_note(&event)
+    state.meeting_note(&event, date_now(&app))
 }
 
+/// Write a file exactly as it is given: a deleted note brought back, or a moodboard. Typed text
+/// goes through `save_note`.
 #[tauri::command]
 pub fn write_note(state: State<OpenVault>, path: String, content: String) -> Result<(), String> {
     state.write(&path, &content)
+}
+
+/// Save typed text; see `OpenVault::save`. `date` is what its dates are for, or nothing when they
+/// must stay as they are.
+#[tauri::command]
+pub fn save_note(
+    app: tauri::AppHandle,
+    state: State<OpenVault>,
+    path: String,
+    text: String,
+    date: Option<Change>,
+) -> Result<String, String> {
+    state.save(&path, text, date, date_now(&app))
 }
 
 #[cfg(test)]
@@ -1172,10 +1299,11 @@ mod tests {
         assert!(open.save_base("Books", "x").is_err(), "never overwrites");
         fs::write(vault.join("b.md"), "---\nstatus: draft\n---\n").unwrap();
         assert!(
-            open.set_property("b.md", "status", "done", "x").is_err(),
+            open.set_property("b.md", "status", "done", "x", None)
+                .is_err(),
             "stale value"
         );
-        open.set_property("b.md", "status", "draft", "done")
+        open.set_property("b.md", "status", "draft", "done", None)
             .unwrap();
         assert_eq!(
             fs::read_to_string(vault.join("b.md")).unwrap(),
@@ -1238,23 +1366,201 @@ mod tests {
             fs::read_to_string(vault.join("2026-12-18.md")).unwrap(),
             "today's text"
         );
-        open.append_daily("2026-12-19", "- 09:00 first").unwrap();
-        open.append_daily("2026-12-19", "- 09:05 two\nlines")
+        open.append_daily("2026-12-19", "- 09:00 first", None)
+            .unwrap();
+        open.append_daily("2026-12-19", "- 09:05 two\nlines", None)
             .unwrap();
         assert_eq!(
             fs::read_to_string(vault.join("2026-12-19.md")).unwrap(),
             "- 09:00 first\n- 09:05 two lines\n"
         );
         fs::write(vault.join("2026-12-20.md"), "no newline").unwrap();
-        open.append_daily("2026-12-20", "- 10:00 x").unwrap();
+        open.append_daily("2026-12-20", "- 10:00 x", None).unwrap();
         assert_eq!(
             fs::read_to_string(vault.join("2026-12-20.md")).unwrap(),
             "no newline\n- 10:00 x\n"
         );
-        assert!(open.append_daily("../x", "no").is_err());
+        assert!(open.append_daily("../x", "no", None).is_err());
         for bad in ["2026-1-18", "../x/2026-1", "2026/12/18", "abcd-ef-gh"] {
             assert!(open.daily(bad).is_err(), "{bad}");
         }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// A vault in the temp folder with `files` in it, and its place, to delete at the end.
+    fn vault_with(name: &str, files: &[(&str, &str)]) -> (OpenVault, PathBuf) {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        for (path, text) in files {
+            fs::write(vault.join(path), text).unwrap();
+        }
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+        (open, base)
+    }
+
+    fn a_time() -> Option<NaiveDateTime> {
+        chrono::NaiveDate::from_ymd_opt(2026, 12, 28)?.and_hms_opt(14, 3, 0)
+    }
+
+    const NEW: &str = "created: 2026-12-28T14:03:00\nupdated: 2026-12-28T14:03:00\n";
+    const EDITED: &str = "updated: 2026-12-28T14:03:00\n";
+
+    #[test]
+    fn every_way_to_make_or_change_a_note_dates_it() {
+        let now = a_time();
+        let (open, base) = vault_with(
+            "dated",
+            &[
+                ("a.md", "- [ ] milk\r\n- [ ] bread\r\n"),
+                ("b.md", "---\nstatus: draft\nupdated: 2020-01-01\n---\ntext"),
+                ("2026-12-20.md", "old"),
+            ],
+        );
+        let read = |path: &str| open.read(path).unwrap();
+
+        let path = open.create(now).unwrap();
+        assert_eq!(read(&path), format!("---\n{NEW}---\n"));
+
+        open.append_daily("2026-12-28", "- 14:03 one", now).unwrap();
+        let day = format!("---\n{NEW}---\n- 14:03 one\n");
+        assert_eq!(read("2026-12-28.md"), day);
+        open.append_daily("2026-12-28", "- 14:04 two", now).unwrap();
+        assert_eq!(read("2026-12-28.md"), format!("{day}- 14:04 two\n"));
+        open.append_daily("2026-12-20", "- x", now).unwrap();
+        assert_eq!(
+            read("2026-12-20.md"),
+            format!("---\n{EDITED}---\nold\n- x\n")
+        );
+
+        let path = open.capture_note("2026-12-28", "one", now).unwrap();
+        assert_eq!(read(&path), format!("---\n{NEW}---\none\n"));
+        open.capture_note("2026-12-28", "two", now).unwrap();
+        assert_eq!(read(&path), format!("---\n{NEW}---\none\n\ntwo\n"));
+
+        open.complete_task("a.md", 2, "bread", now).unwrap();
+        let dates = format!("---\n{EDITED}---\n").replace('\n', "\r\n");
+        assert_eq!(
+            read("a.md"),
+            format!("{dates}- [ ] milk\r\n- [x] bread\r\n")
+        );
+        // The dates moved the lines; the list is read again after each tick.
+        let tasks = open.open_tasks().unwrap();
+        open.complete_task("a.md", tasks[0].1.line, "milk", now)
+            .unwrap();
+        assert_eq!(
+            read("a.md"),
+            format!("{dates}- [x] milk\r\n- [x] bread\r\n")
+        );
+
+        open.set_property("b.md", "status", "draft", "draft", now)
+            .unwrap();
+        assert!(read("b.md").contains("2020-01-01"), "nothing changed");
+        open.set_property("b.md", "status", "draft", "done", now)
+            .unwrap();
+        assert_eq!(
+            read("b.md"),
+            "---\nstatus: done\nupdated: 2026-12-28\n---\ntext"
+        );
+        open.set_property("b.md", "updated", "2026-12-28", "2019-01-01", now)
+            .unwrap();
+        assert!(
+            read("b.md").contains("updated: 2019-01-01\n"),
+            "as it was set"
+        );
+
+        #[cfg(desktop)]
+        {
+            let meeting: crate::meeting::Meeting = serde_json::from_str(
+                r#"{"title":"Plan","calendar":"","allDay":true,"start":"2026-12-16","end":"2026-12-17"}"#,
+            )
+            .unwrap();
+            let path = open.meeting_note(&meeting, now).unwrap();
+            assert_eq!(
+                read(&path),
+                format!("---\nevent: Plan\nstart: 2026-12-16\n{NEW}---\n")
+            );
+            assert_eq!(open.meeting_note(&meeting, now).unwrap(), path);
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn typed_text_is_dated_only_when_asked_and_only_when_it_changed() {
+        let now = a_time();
+        let (open, base) = vault_with("save", &[("a.md", "one\r\ntwo"), ("b.md", "x")]);
+        let vault = base.join("vault");
+        let read = |path: &str| open.read(path).unwrap();
+        let save = |path: &str, text: &str, change| {
+            let written = open.save(path, text.to_owned(), change, now).unwrap();
+            assert!(read(path) == written || read(path).replace("\r\n", "\n") == written);
+            written
+        };
+        let (new, edited) = (Some(Change::New), Some(Change::Edited));
+
+        assert_eq!(save("b.md", "xy", None), "xy");
+        assert_eq!(
+            save("b.md", "xyz", edited),
+            format!("---\n{EDITED}---\nxyz")
+        );
+        // The editor has only \n: typed and undone is still the same note.
+        let time = || {
+            fs::metadata(vault.join("a.md"))
+                .unwrap()
+                .modified()
+                .unwrap()
+        };
+        let before = time();
+        assert_eq!(save("a.md", "one\ntwo", edited), "one\ntwo");
+        assert_eq!((read("a.md").as_str(), time()), ("one\r\ntwo", before));
+
+        // A day without a note gets one with the first text.
+        assert_eq!(open.save("day.md", String::new(), new, now).unwrap(), "");
+        assert!(!vault.join("day.md").exists());
+        assert_eq!(save("day.md", "🦊", new), format!("---\n{NEW}---\n🦊"));
+        // Emptied by its writer.
+        assert_eq!(save("day.md", "", None), "");
+        assert_eq!(save("day.md", "", edited), "", "already empty");
+
+        // Dates are off.
+        assert_eq!(
+            open.save("b.md", "off".into(), edited, None).unwrap(),
+            "off"
+        );
+        assert_eq!(read("b.md"), "off");
+
+        // Not a note, not readable, not in the vault.
+        assert_eq!(save("c.canvas", "{}", edited), "{}");
+        fs::write(vault.join("b.md"), b"\xfe").unwrap();
+        assert!(open.save("b.md", "x".into(), edited, now).is_err());
+        assert_eq!(fs::read(vault.join("b.md")).unwrap(), b"\xfe");
+        assert!(open.save("../x.md", "x".into(), new, now).is_err());
+        assert!(open.save(".obsidian/x.md", "x".into(), new, now).is_err());
+
+        let big = "ąč 🦊\n".repeat(120_000);
+        assert_eq!(save("big.md", &big, new), format!("---\n{NEW}---\n{big}"));
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// A rename, and every Undo, put back exactly what was there. They never get a time.
+    #[test]
+    fn renames_and_undo_write_no_dates() {
+        let note = "---\nupdated: 2020-01-01\n---\n[[b]]\r\n";
+        let (open, base) = vault_with("exact", &[("a.md", note), ("b.md", "")]);
+        let done = open.rename("b.md", "Bee").unwrap();
+        assert_eq!(open.read("a.md").unwrap(), note.replace("[[b]]", "[[Bee]]"));
+        assert_eq!(open.read("Bee.md").unwrap(), "");
+        open.undo_rename(&done.path, "b.md", &done.originals)
+            .unwrap();
+        assert_eq!(open.read("a.md").unwrap(), note);
+        let text = open.delete("a.md").unwrap();
+        open.write("a.md", &text).unwrap();
+        assert_eq!(open.read("a.md").unwrap(), note);
+        assert_eq!(open.save_base("V", "views: []\n").unwrap(), "V.base");
+        assert_eq!(open.read("V.base").unwrap(), "views: []\n");
         let _ = fs::remove_dir_all(&base);
     }
 
@@ -1327,15 +1633,15 @@ mod tests {
         let open = OpenVault::default();
         open.open(&vault, &base.join("data")).unwrap();
 
-        assert!(open.capture_note("2026-12-28", " \n\t").is_err());
-        assert!(open.capture_note("../x", "text").is_err());
+        assert!(open.capture_note("2026-12-28", " \n\t", None).is_err());
+        assert!(open.capture_note("../x", "text", None).is_err());
         assert!(
             !vault.join("inbox").exists(),
             "a refused capture makes nothing"
         );
 
         let path = open
-            .capture_note("2026-12-28", "  first\nline  \n\n")
+            .capture_note("2026-12-28", "  first\nline  \n\n", None)
             .unwrap();
         assert_eq!(path, "inbox/2026-12-28 capture.md");
         assert_eq!(
@@ -1350,13 +1656,13 @@ mod tests {
             ("x\r\na", "x\r\na\r\n\r\nb\r\nc\r\n"),
         ] {
             fs::write(vault.join(&path), before).unwrap();
-            open.capture_note("2026-12-28", "b\nc").unwrap();
+            open.capture_note("2026-12-28", "b\nc", None).unwrap();
             assert_eq!(fs::read_to_string(vault.join(&path)).unwrap(), after);
         }
 
         fs::rename(vault.join("inbox"), vault.join("Inbox")).unwrap();
         assert_eq!(
-            open.capture_note("2026-12-29", "x").unwrap(),
+            open.capture_note("2026-12-29", "x", None).unwrap(),
             "Inbox/2026-12-29 capture.md"
         );
         let _ = fs::remove_dir_all(&base);
@@ -1376,16 +1682,16 @@ mod tests {
         let open = OpenVault::default();
         open.open(&vault, &base.join("data")).unwrap();
         assert!(
-            open.complete_task("a.md", 3, "milk [ ] x").is_err(),
+            open.complete_task("a.md", 3, "milk [ ] x", None).is_err(),
             "wrong line"
         );
-        open.complete_task("a.md", 2, "milk [ ] x").unwrap();
+        open.complete_task("a.md", 2, "milk [ ] x", None).unwrap();
         assert_eq!(
             fs::read_to_string(vault.join("a.md")).unwrap(),
             "intro\r\n- [x] milk [ ] x\r\n- [ ] bread\r\n"
         );
         assert!(
-            open.complete_task("a.md", 2, "milk [ ] x").is_err(),
+            open.complete_task("a.md", 2, "milk [ ] x", None).is_err(),
             "already done"
         );
         let left: Vec<_> = open
@@ -1607,19 +1913,19 @@ mod tests {
         // Autosave of a note that was open while another program changed it.
         refused(open.write("z.md", "typed").unwrap_err(), "z.md");
         refused(
-            open.append_daily("2026-12-20", "- x").unwrap_err(),
+            open.append_daily("2026-12-20", "- x", None).unwrap_err(),
             "2026-12-20.md",
         );
         refused(
-            open.capture_note("2026-12-20", "x").unwrap_err(),
+            open.capture_note("2026-12-20", "x", None).unwrap_err(),
             "inbox/2026-12-20 capture.md",
         );
         refused(
-            open.complete_task("z.md", 4, "x [[b]]").unwrap_err(),
+            open.complete_task("z.md", 4, "x [[b]]", None).unwrap_err(),
             "z.md",
         );
         refused(
-            open.set_property("z.md", "k", "v", "w").unwrap_err(),
+            open.set_property("z.md", "k", "v", "w", None).unwrap_err(),
             "z.md",
         );
         refused(open.rename("b.md", "Bee").unwrap_err(), "z.md");
@@ -1685,8 +1991,8 @@ mod tests {
         assert_eq!(open.backlinks("Projects/b.md").unwrap(), ["a.md"]);
 
         fs::write(vault.join("Untitled.md"), "keep").unwrap();
-        assert_eq!(open.create().unwrap(), "Untitled 1.md");
-        assert_eq!(open.create().unwrap(), "Untitled 2.md");
+        assert_eq!(open.create(None).unwrap(), "Untitled 1.md");
+        assert_eq!(open.create(None).unwrap(), "Untitled 2.md");
         assert_eq!(
             open.read("Untitled.md").unwrap(),
             "keep",

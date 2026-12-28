@@ -39,6 +39,9 @@ describe("journal entries", () => {
     ]);
   });
   it("previews text without frontmatter", () => {
+    const dates = "---\r\ncreated: 2026-12-28T14:03:00\r\nupdated: 2026-12-28T14:03:00\r\n---\r\n";
+    expect(preview(dates)).toBe("");
+    expect(preview(`\ufeff${dates}Tea`)).toBe("Tea");
     expect(preview("---\nmood: good\n---\nHad  coffee\nwith Ana")).toBe("Had coffee with Ana");
     expect(preview("x".repeat(300)).length).toBe(280);
   });
