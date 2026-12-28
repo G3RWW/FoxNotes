@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (calendar files)
+- Last updated: 2026-12-28 (meeting notes)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -34,6 +34,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | The first-launch tutorial practises on an in-memory sample note that is never saved unless the owner taps "Keep this note" | Learning must not touch the vault |
 | Device calendar events are read-only and never copied into the vault; only a "Meeting note" the owner creates is saved | Keep the vault plain notes; no calendar sync to manage |
 | Calendar events come from `.ics` files the owner picks. The list of files stays on the PC, not in the vault, and the files are only read | Windows does hand its calendar to an ordinary program, but it is empty: the Mail and Calendar app that filled it was retired, and the new Outlook doesn't seem to |
+| A meeting note is linked to its event by the properties `event` (the title) and `start` | Obsidian shows them, and the link still works after renaming or moving the note. Each time of a repeating event has its own note. An event that gets another time or title loses its link |
 | No separate proof tests for pen pressure, PSD output or `.base` files; each is checked when its feature is built | Owner's choice (2026-12-17): start building directly |
 | Quick captures go to one note per day, `inbox/YYYY-MM-DD capture.md` | Quick jottings don't litter the vault |
 | Screenshots use Windows' own snipping tool | Familiar, and no screen-grabbing code of our own |
@@ -183,7 +184,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | Natural-language dates in text ("next Monday" becomes a date property) | Designed (Windows, Android phone) |
 | Created and edited dates recorded automatically in every note (`created`, `updated`), shown under the title, Settings › Dates | Designed (Windows, Android phone) |
 | Journal: diary feed of daily notes, week strip, quick-add timestamped line, On this day, yesterday/tomorrow, optional mood | Feed, Yesterday / Tomorrow, quick-add and On this day Built (Windows: newest 30 with date and preview, Write today; day buttons on any daily note; quick-add appends `- HH:MM text` to today; On this day links to the same date in past months and years); week strip and mood Designed (Windows, Android phone, web) |
-| Device calendar events on calendar days (read-only) with "Meeting note" | Calendar screen with events from `.ics` files Built (Windows: month grid with journal dots and events, day panel, repeating events, time zones); "Meeting note", notes of the day and Android phone Designed |
+| Device calendar events on calendar days (read-only) with "Meeting note" | Calendar screen with events from `.ics` files Built (Windows: month grid with journal dots and events, day panel, repeating events, time zones). "Meeting note", and the notes created or last edited on the day, Built (Windows). Android phone Designed |
 
 ## Files and attachments
 

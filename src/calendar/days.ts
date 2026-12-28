@@ -1,5 +1,5 @@
 import { dayName, shiftDay } from "../journal/entries";
-import type { CalendarEvent } from "../vault";
+import type { CalendarEvent, NoteEntry } from "../vault";
 
 // Days are daily-note names, YYYY-MM-DD: they sort and compare as text.
 
@@ -66,3 +66,75 @@ export function moveMonth(day: string, by: number) {
   last.setDate(Math.min(date.getDate(), last.getDate()));
   return dayName(last);
 }
+
+/** Every note's properties, as `noteProperties` gives them. */
+export type AllProperties = [path: string, properties: Record<string, string>][];
+
+const meetingKey = (event: string, start: string) => `${start} ${event}`;
+
+/** The notes made for events: those with the properties `event` and `start`. */
+export function meetingNotes(all: AllProperties) {
+  const notes = new Map<string, string>();
+  for (const [path, { event, start }] of all) {
+    if (event === undefined || !start) continue;
+    const key = meetingKey(event, start);
+    // Of two, the first one, as Rust does.
+    if (!notes.has(key)) notes.set(key, path);
+  }
+  return notes;
+}
+
+/** The path of the note made for `event`, if there is one. */
+export const meetingNoteOf = (notes: Map<string, string>, event: CalendarEvent) =>
+  notes.get(meetingKey(event.eventProperty, event.allDay ? event.start : `${event.start}:00`));
+
+const CREATED =
+  /^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+
+/** The day in a `created` property: a date, or a date and time. */
+function createdDay(value: string | undefined) {
+  const match = CREATED.exec(value ?? "");
+  if (!match) return null;
+  // Only a time with its time zone can be on another day here.
+  const moment = match[2] ? new Date(match[0].replace(" ", "T")) : null;
+  return moment && !Number.isNaN(+moment) ? dayName(moment) : match[1];
+}
+
+export type DayNotes = { created: NoteEntry[]; edited: NoteEntry[] };
+
+/** For each day the notes created on it and, last change first, the others last edited on it.
+ * `journal` has each day's journal entry, which is left out of that day. */
+export function notesByDay(
+  notes: NoteEntry[],
+  all: AllProperties,
+  journal: Map<string, string>,
+): Map<string, DayNotes> {
+  const byDay = new Map<string, DayNotes>();
+  const add = (day: string, list: keyof DayNotes, note: NoteEntry) => {
+    if (journal.get(day) === note.path) return;
+    let found = byDay.get(day);
+    if (!found) {
+      found = { created: [], edited: [] };
+      byDay.set(day, found);
+    }
+    found[list].push(note);
+  };
+  const properties = new Map(all);
+  for (const note of notes) {
+    const created = createdDay(properties.get(note.path)?.created);
+    if (created) add(created, "created", note);
+    // 0 means that the system couldn't say.
+    const edited = note.modifiedMs ? dayName(new Date(note.modifiedMs)) : null;
+    if (edited && edited !== created) add(edited, "edited", note);
+  }
+  for (const { edited } of byDay.values()) edited.sort((a, b) => b.modifiedMs - a.modifiedMs);
+  return byDay;
+}
+
+const ROWS = 20;
+
+/** The rows shown of a list, and how many more there are. */
+export const firstRows = <T>(list: T[]) => ({
+  shown: list.slice(0, ROWS),
+  more: Math.max(0, list.length - ROWS),
+});

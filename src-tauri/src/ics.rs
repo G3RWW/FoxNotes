@@ -41,6 +41,8 @@ pub struct Shown {
     pub start: String,
     /// Where it ends, in the same form. For an all-day event this is the day after the last one.
     pub end: String,
+    /// The `event` property of a meeting note for it, so that the note is found again.
+    pub event_property: String,
 }
 
 #[derive(Debug, Default, serde::Serialize)]
@@ -830,6 +832,7 @@ impl Search {
                     all_day: event.start.all_day,
                     start,
                     end,
+                    event_property: crate::meeting::held(&event.title),
                 });
             }
         }
@@ -979,6 +982,7 @@ mod tests {
             all_day: false,
             start: "2026-12-16T09:30".to_owned(),
             end: "2026-12-16T10:30".to_owned(),
+            event_property: "Team, plan; \\ a b <b>x</b> and more".to_owned(),
         };
         assert_eq!(found.events, [expected]);
 

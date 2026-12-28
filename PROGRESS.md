@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 28)
+- Last updated: 2026-12-28 (build step 8, chunk 29)
 
 ## Where things stand
 
@@ -551,6 +551,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Limits: files up to 20 MB, 2,000 repeats of one event and 5,000 events a month, and 3 seconds for the repeats. The screen says so when events are left out.
 - Checks: cargo test, clippy, fmt, Biome, Vitest and `npm run build`. 4,000 made-up repeat rules in 7 time zones gave the same times as a second, separate calculation. The screen was tried in a browser with a stand-in for Rust. The file dialog and a calendar exported from a real app were not tried.
 
+## Done 2026-12-28, build step 8, chunk 29
+
+- "Meeting note" (Windows): press an event in the Calendar's day panel, then "Meeting note". FoxNotes makes a note named after the event and its day, with the title, times and calendar as properties, and opens it ready to type. If the event already has a note, the panel shows a link to it instead.
+- A note belongs to an event when its `event` and `start` properties are the same, so it is found again after you rename or move it. Pressing twice doesn't make two notes, and no file is ever overwritten.
+- Titles come from a file somebody else made, so they are cleaned first and can't add properties of their own. `src-tauri/src/meeting.rs` does this. `src-tauri/src/safe.rs` has the rules for file names and property values, which the Notion import uses too.
+- The day panel also lists the notes "Created this day" (from a `created` property, which FoxNotes doesn't write yet) and "Last edited this day", 20 of each at most.
+- In narrow windows a day now shows "+3" instead of a cut-off "+3 more".
+- Checks: cargo test, clippy, fmt, Biome, Vitest and `npm run build`. The screen was tried in a browser with a stand-in for Rust. The whole path in the real app window was not tried.
+
 ## Next launch: build plan, in order
 
 
@@ -621,7 +630,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - widgets: only for Android, so they wait for the Android setup ("Waiting on owner").
    - locked and encrypted notes: wait for the owner's decision on the key ("Waiting on owner").
    - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages), 24 (import a Markdown folder and text files), 25 (unreadable notes), 26 (import a Notion export) and 27 (the open note as a PDF) are done.
-   - device calendar. Chunk 28 (Calendar screen with events from `.ics` files) is done. Next: "Meeting note" and the notes made or edited that day.
+   - device calendar. Chunks 28 (Calendar screen with events from `.ics` files) and 29 ("Meeting note" and the notes of the day) are done on Windows. The phone's own calendar waits for the Android setup ("Waiting on owner"). Next: `created` / `updated` dates written automatically, left over from step 3.
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 
 Still open before step 2: how notes sync between devices, and where the encryption key lives (FEATURES.md open questions). Neither blocks steps 1–4.
@@ -633,7 +642,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 - PDF: open a note with a picture, a table and some code, go to Settings, press "Export and import", then Export with "This note" chosen. Open the PDF and check how it looks.
 - Import: in Settings, press "Export and import". Import a folder with some notes, then a `.txt` file, and look for them in the note list.
 - Notion import: in Notion, export some pages and a database as "Markdown & CSV", then import the zip with "Notion export". Check the names, links, pictures and properties, and open the folder in Obsidian too.
-- Calendar: export a calendar from Google Calendar or Outlook as an `.ics` file, open Calendar and press "Add calendar file". Check the times, a repeating event and one you moved.
+- Calendar: export a calendar from Google Calendar or Outlook as an `.ics` file, open Calendar and press "Add calendar file". Check the times, a repeating event and one you moved. Also press an event and try "Meeting note", then look at the note in Obsidian.
 - Calendar: may FoxNotes fetch a calendar from its web address, so you don't have to export it again? It would be the app's first own use of the internet (FEATURES.md open question).
 - Quick capture: with FoxNotes running, press Win+Alt+N from another program, and try "Paste clipboard" in the capture window.
 - Screenshot: press "Screenshot" in the capture window twice, once taking a snip and once pressing Esc. FoxNotes should come back both times.
