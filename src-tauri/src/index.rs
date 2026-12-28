@@ -15,7 +15,7 @@ use std::path::Path;
 /// Bumped when the cached fields change, so an old cache rebuilds instead of showing no links.
 const VERSION: u32 = 5;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IndexedNote {
     pub name: String,
     pub size: u64,
@@ -30,6 +30,10 @@ pub struct IndexedNote {
     pub tasks: Vec<Task>,
     /// Top-level frontmatter properties as display text (see `props::properties`).
     pub properties: BTreeMap<String, String>,
+    /// The last read failed (not UTF-8, or locked by another program). The fields taken from the
+    /// text are those of the last good read, if any, and the next refresh reads the note again.
+    #[serde(default)]
+    pub unread: bool,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,6 +51,8 @@ pub struct RefreshReport {
     pub changed: usize,
     pub removed: usize,
     pub unchanged: usize,
+    /// Notes that couldn't be read; they are counted here only.
+    pub unread: usize,
 }
 
 impl NoteIndex {
@@ -59,13 +65,23 @@ impl NoteIndex {
             let old = self.notes.remove(&entry.path);
             if let Some(old) = old
                 .as_ref()
-                .filter(|o| o.size == size && o.modified_ms == modified_ms)
+                .filter(|o| !o.unread && o.size == size && o.modified_ms == modified_ms)
             {
                 report.unchanged += 1;
                 next.insert(entry.path, old.clone());
                 continue;
             }
-            let text = store.read_note(&entry.path)?;
+            // One note that can't be read must not take the whole list with it.
+            let Ok(text) = store.read_note(&entry.path) else {
+                report.unread += 1;
+                let mut kept = old.unwrap_or_default();
+                kept.name = entry.name;
+                kept.size = size;
+                kept.modified_ms = modified_ms;
+                kept.unread = true;
+                next.insert(entry.path, kept);
+                continue;
+            };
             let hash = blake3::hash(text.as_bytes()).to_hex().to_string();
             match &old {
                 None => report.added += 1,
@@ -83,6 +99,7 @@ impl NoteIndex {
                     tags: tags::tags(&text),
                     tasks: tasks::open_tasks(&text),
                     properties: props::properties(&text),
+                    unread: false,
                 },
             );
         }
@@ -233,7 +250,7 @@ mod tests {
                 added: 1,
                 changed: 1,
                 removed: 1,
-                unchanged: 0
+                ..Default::default()
             }
         );
 
@@ -304,6 +321,89 @@ mod tests {
                 ("f.md".to_owned(), "later".to_owned()),
             ]
         );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_note_that_is_not_utf8_does_not_hide_the_others() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-unread", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        let store = FsVault::new(&vault).unwrap();
+        store.write_note("a.md", "[[b]] #tag\n- [ ] task").unwrap();
+        store.write_note("b.md", "word").unwrap();
+        let bad = vault.join("bad.md");
+        fs::write(&bad, b"word \xfe").unwrap();
+
+        let mut index = NoteIndex::default();
+        let report = |added, unchanged, changed, unread| RefreshReport {
+            added,
+            unchanged,
+            changed,
+            unread,
+            removed: 0,
+        };
+        assert_eq!(index.refresh(&store).unwrap(), report(2, 0, 0, 1));
+        let paths: Vec<_> = index.notes.keys().cloned().collect();
+        assert_eq!(paths, ["a.md", "b.md", "bad.md"]);
+        assert_eq!(index.tagged("tag"), ["a.md"]);
+        assert_eq!(index.graph(), [("a.md".to_owned(), "b.md".to_owned())]);
+        assert_eq!(index.open_tasks().len(), 1);
+        let hits = crate::search::search(&store, &paths, "word", 10);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].path, "b.md");
+
+        let cache = base.join("index.json");
+        index.save(&cache).unwrap();
+        let mut index = NoteIndex::load(&cache);
+        assert!(index.notes["bad.md"].unread);
+        assert_eq!(index.refresh(&store).unwrap(), report(0, 2, 0, 1));
+
+        // Fixed, with the same size and time: still read again.
+        let time = fs::metadata(&bad).unwrap().modified().unwrap();
+        fs::write(&bad, "word !").unwrap();
+        let file = fs::File::options().write(true).open(&bad).unwrap();
+        file.set_modified(time).unwrap();
+        drop(file);
+        assert_eq!(index.refresh(&store).unwrap(), report(0, 2, 1, 0));
+        assert!(!index.notes["bad.md"].unread);
+        assert_eq!(index.refresh(&store).unwrap(), report(0, 3, 0, 0));
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_locked_note_keeps_what_was_read_before() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-locked", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        let store = FsVault::new(&base).unwrap();
+        store.write_note("a.md", "[[b]] #tag").unwrap();
+        let mut index = NoteIndex::default();
+        index.refresh(&store).unwrap();
+        let before = index.notes["a.md"].clone();
+
+        store.write_note("a.md", "[[b]] #tag, more").unwrap();
+        let lock = fs::File::options()
+            .read(true)
+            .share_mode(0)
+            .open(base.join("a.md"))
+            .unwrap();
+        assert_eq!(index.refresh(&store).unwrap().unread, 1);
+        let held = &index.notes["a.md"];
+        assert!(held.unread);
+        assert_eq!(
+            (&held.links, &held.tags, &held.hash),
+            (&before.links, &before.tags, &before.hash)
+        );
+        assert_ne!(held.size, before.size);
+        drop(lock);
+        assert_eq!(index.refresh(&store).unwrap().changed, 1);
+        assert!(!index.notes["a.md"].unread);
         let _ = fs::remove_dir_all(&base);
     }
 

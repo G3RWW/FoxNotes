@@ -309,7 +309,8 @@ export function App() {
     setNotice("");
     setLastRename(null);
     try {
-      await autosave?.flush();
+      // Typing that can't be saved stays on screen, with the error, instead of being dropped.
+      if (autosave && !(await autosave.flush())) return;
       const [text, { createEditor }, { createAutosave }] = await Promise.all([
         fresh ? "" : readNote(path),
         import("./editor/editor"),

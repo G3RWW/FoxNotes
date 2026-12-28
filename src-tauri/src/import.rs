@@ -201,16 +201,6 @@ fn copy_file<R: Read>(
         .and_then(|time| copy.set_modified(time))
         .map_err(cant_copy)?;
     drop(copy);
-    // One note that isn't UTF-8 would keep the index from reading the whole vault.
-    let is_note = to
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("md"));
-    if is_note && let Err(e) = fs::read_to_string(to) {
-        return Err(match e.kind() {
-            io::ErrorKind::InvalidData => format!("{name} isn't valid UTF-8 text"),
-            _ => cant_copy(e),
-        });
-    }
     Ok(())
 }
 
@@ -653,17 +643,18 @@ mod tests {
         assert!(e.contains("couldn't copy all of"), "{e}");
         assert_eq!(tree(&vault), vault_before);
 
-        // The index can't read a note like this, and then lists nothing at all.
-        let bad = source.join("Sriubos/old.MD");
-        fs::write(&bad, b"\xfeas").unwrap();
-        let e = import_folder(&vault, &source).unwrap_err();
-        assert!(e.contains("Recipes/Sriubos/old.MD"), "{e}");
-        assert_eq!(tree(&vault), vault_before);
-        fs::remove_file(bad).unwrap();
-
         assert_eq!(tree(&source), source_before);
         assert!(import_folder(&vault, &source).is_ok());
         assert!(vault.join(".foxnotes-import-1.tmp/x.md").is_file());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_note_that_is_not_utf8_is_copied_as_it_is() {
+        let (dir, vault, source) = temp("not-utf8");
+        fs::write(source.join("old.md"), b"\xfeas").unwrap();
+        import_folder(&vault, &source).unwrap();
+        assert_eq!(fs::read(vault.join("Recipes/old.md")).unwrap(), b"\xfeas");
         fs::remove_dir_all(&dir).unwrap();
     }
 
