@@ -676,6 +676,41 @@ pub fn capture_shortcut(state: State<CaptureShortcut>) -> bool {
     state.0.load(Ordering::Relaxed)
 }
 
+/// The page the web clipper sent, once; nothing when none is waiting.
+#[cfg(desktop)]
+#[tauri::command]
+pub fn take_clip(state: State<crate::clip::PendingClip>) -> Option<crate::clip::Clip> {
+    state.take()
+}
+
+/// Whether `foxnotes://` links open this copy of FoxNotes.
+#[cfg(desktop)]
+#[tauri::command]
+pub fn clip_link_on(app: tauri::AppHandle) -> Result<bool, String> {
+    // A half-written registration reads as an error; "Turn on" writes it again.
+    Ok(deep_link(&app)?
+        .is_registered(crate::clip::SCHEME)
+        .unwrap_or(false))
+}
+
+/// Make `foxnotes://` links open this copy of FoxNotes. Called only by the Turn on button.
+#[cfg(desktop)]
+#[tauri::command]
+pub fn turn_on_clip_link(app: tauri::AppHandle) -> Result<(), String> {
+    deep_link(&app)?
+        .register(crate::clip::SCHEME)
+        .map_err(|e| e.to_string())
+}
+
+/// Missing when the plugin failed at start (lib.rs, `listen_for_clips`).
+#[cfg(desktop)]
+fn deep_link(
+    app: &tauri::AppHandle,
+) -> Result<State<'_, tauri_plugin_deep_link::DeepLink<tauri::Wry>>, String> {
+    app.try_state()
+        .ok_or_else(|| "links are not available".to_string())
+}
+
 /// The clipboard's text, empty when it holds none. Called only by the Paste clipboard button.
 #[tauri::command]
 pub async fn read_clipboard(app: tauri::AppHandle) -> Result<String, String> {
