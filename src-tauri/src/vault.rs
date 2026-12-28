@@ -197,6 +197,19 @@ pub fn renamed_path(from: &str, name: &str) -> Result<String, String> {
     })
 }
 
+/// Whether renaming `from` to `to` would replace another file. The disk decides: some letters look
+/// equal in lower case (`K` and the Kelvin sign) but are different files on Windows.
+pub fn is_taken(vault: &Path, from: &str, to: &str) -> bool {
+    let (Ok(src), Ok(dst)) = (resolve(vault, from), resolve(vault, to)) else {
+        return false; // The rename itself refuses these paths.
+    };
+    let same_file = || {
+        crate::links::same_name(from, to)
+            && matches!((src.canonicalize(), dst.canonicalize()), (Ok(a), Ok(b)) if a == b)
+    };
+    dst.exists() && !same_file()
+}
+
 /// Rename a note within its folder. Refuses to replace another note; a change of case only
 /// (`note` to `Note`) is allowed, since Windows sees those as the same file.
 pub fn rename_note(vault: &Path, from: &str, to: &str) -> Result<(), String> {
@@ -204,7 +217,7 @@ pub fn rename_note(vault: &Path, from: &str, to: &str) -> Result<(), String> {
     if !src.is_file() {
         return Err(format!("{from} no longer exists"));
     }
-    if dst.exists() && !from.eq_ignore_ascii_case(to) {
+    if is_taken(vault, from, to) {
         return Err(format!("{to} already exists"));
     }
     fs::rename(&src, &dst).map_err(|e| e.to_string())
@@ -323,6 +336,13 @@ mod tests {
         assert_eq!(read_note(&dir, "c.md").unwrap(), "one");
         assert!(read_note(&dir, "a.md").is_err());
         rename_note(&dir, "c.md", "C.md").unwrap();
+        write_note(&dir, "\u{212a}.md", "kelvin").unwrap();
+        write_note(&dir, "k.md", "letter").unwrap();
+        assert!(
+            rename_note(&dir, "k.md", "\u{212a}.md").is_err(),
+            "equal in lower case, but another file"
+        );
+        assert_eq!(read_note(&dir, "\u{212a}.md").unwrap(), "kelvin");
         assert!(rename_note(&dir, "missing.md", "d.md").is_err());
         assert!(rename_note(&dir, "b.md", ".obsidian/b.md").is_err());
         let _ = fs::remove_dir_all(&dir);
