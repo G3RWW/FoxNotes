@@ -751,6 +751,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts), `scale`.
 
+## Step 8, chunk 12: colour swatches from the pictures
+
+**What was built:** press "Colours from pictures" on a board and FoxNotes shows the main colours of its pictures under the board. Click one to add it to the board as a card.
+
+**Files:**
+
+- [`src/moodboard/swatches.ts`](../../src/moodboard/swatches.ts): `palette`, `samplePicture`, `inkOn`, and its tests.
+- [`src/moodboard/Moodboard.tsx`](../../src/moodboard/Moodboard.tsx): the button, the swatch row and the swatch cards.
+
+**The one new idea:** *count colours in groups.* A photo has thousands of slightly different colours, so similar ones are put in one group and the biggest groups become the swatches.
+
+**Look at this file:** [`src/moodboard/swatches.ts`](../../src/moodboard/swatches.ts), `palette`.
+
 ## Next
 
 Back to the [course start](README.md).
