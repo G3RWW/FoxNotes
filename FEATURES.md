@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (zip export)
+- Last updated: 2026-12-28 (HTML export)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -185,7 +185,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | Feature | Status |
 | --- | --- |
 | Viewers for PDF, audio and video inside notes | Designed (Windows; PDF on Android phone) |
-| Export a note or the vault to PDF, HTML or zip | Zip of the vault or one folder Built (Windows: from Settings, everything except hidden folders such as `.obsidian/`); HTML, PDF and exporting one note Designed (Windows, Android phone) |
+| Export a note or the vault to PDF, HTML or zip | Zip of the vault or one folder Built (Windows: from Settings, everything except hidden folders such as `.obsidian/`); HTML Built (Windows: a zip with one page per note, links kept, comments left out, opens offline from `index.html`); PDF and exporting one note Designed (Windows, Android phone) |
 | Import from Notion export, Markdown folders and plain text | Designed (Windows) |
 
 ## Writing extras
