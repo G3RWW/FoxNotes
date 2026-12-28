@@ -7,6 +7,9 @@ describe("wikilinks in the editor", () => {
     expect(linkAt(line, 8)).toBe("Tauri notes");
     expect(linkAt(line, 35)).toBe("Plan");
   });
+  it("finds a link in a table, where the bar is escaped", () => {
+    expect(linkAt("| [[Plan\\|the plan]] |", 6)).toBe("Plan");
+  });
   it("finds nothing outside a link", () => {
     expect(linkAt(line, 1)).toBeNull();
     expect(linkAt(line, line.length - 1)).toBeNull();

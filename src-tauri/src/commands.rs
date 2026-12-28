@@ -909,6 +909,27 @@ pub async fn import_texts(
     .await
 }
 
+/// Ask for the zip of a Notion export and unpack it into a new folder. Returns nothing when the
+/// dialog is cancelled.
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn import_notion(
+    app: tauri::AppHandle,
+) -> Result<Option<crate::import::Imported>, String> {
+    import(app, |dialog, vault| {
+        let picked = dialog
+            .set_title("Import a Notion export")
+            .add_filter("Zip", &["zip"])
+            .blocking_pick_file();
+        let Some(zip) = picked else {
+            return Ok(None);
+        };
+        let zip = zip.into_path().map_err(|e| e.to_string())?;
+        crate::notion::import_notion(vault, &zip).map(Some)
+    })
+    .await
+}
+
 /// Run `work` with a dialog over the main window and the open vault's folder. It waits for the
 /// user and copies files, so it never runs on the main thread or holds the vault. The front end
 /// lists the notes again afterwards, which brings the index up to date.

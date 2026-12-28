@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 25, fix)
+- Last updated: 2026-12-28 (build step 8, chunk 26)
 
 ## Where things stand
 
@@ -520,6 +520,16 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Known gap: links inside a note that could never be read aren't known, so a rename doesn't update them.
 - Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, and a browser test of a note that can't be saved. Not tried in the real app window.
 
+## Done 2026-12-28, build step 8, chunk 26
+
+- Import a Notion export (Windows): a third button, "Notion export", at the top of "Import from". It takes the zip Notion makes with "Markdown & CSV", also a large one that holds more zips, and unpacks it into a new folder `Notion import` (`src-tauri/src/notion.rs`). The zip is only read, nothing in the vault is replaced, and a failed import leaves nothing visible.
+- Converted: Notion's ids are taken off file and folder names, and names that then clash get a number. Links between pages become wikilinks, and links to pictures and files get their new path. The properties of database rows become frontmatter, with dates, tags and links to other rows. `<aside>` boxes become callouts.
+- Not converted, so it stays as Notion wrote it: links to pages that aren't in the export, property lines where any line isn't clear, dates in another form, nested `<aside>` boxes, links inside HTML, and database views (a database stays a `.csv` file). A checkbox stays the text `Yes` or `No`. Pages that aren't UTF-8 or are over 64 MB are copied unchanged.
+- Refused: a zip with paths that lead out of it, one with a password, a damaged one, more than 200,000 files or 20 GB, and an export of another kind. Hidden files and links in the zip are skipped. A page whose title starts with a dot (`.NET`) is kept, without the dot.
+- Fix: FoxNotes read a wikilink with shown text inside a table (`[[Name\|Text]]`, the way Obsidian writes it) as a link to `Name\`. Now it is followed, counted as a backlink and updated by a rename.
+- Known gap: when two notes have the same name, the import links to the full path. Obsidian opens the right one, but FoxNotes looks only at the name and can open the other.
+- Checks: cargo test, clippy, fmt, Biome, Vitest and `npm run build`, with zips made in the tests. No real Notion export has been tried, and neither has the button in the real app window.
+
 ## Next launch: build plan, in order
 
 
@@ -589,7 +599,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - capture and share. Chunks 18 (capture window), 19 (Win+Alt+N from any program, "Paste clipboard"), 20 (screenshot to note, pasted pictures) and 21 (web clipper) are done. The Windows part of capture is finished.
    - widgets: only for Android, so they wait for the Android setup ("Waiting on owner").
    - locked and encrypted notes: wait for the owner's decision on the key ("Waiting on owner").
-   - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages) and 24 (import a Markdown folder and text files) are done. Next: import a Notion export, then PDF export.
+   - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages), 24 (import a Markdown folder and text files), 25 (unreadable notes) and 26 (import a Notion export) are done. Next: PDF export, then exporting one note.
    - device calendar
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 
@@ -600,6 +610,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 - Locked notes (step 8): decide where the encryption key is kept and what happens when it is lost, and whether locked notes should be encrypted or only hidden behind Windows Hello.
 - Export: export a vault from Settings and open the zip. Then export it as HTML, unzip it and open `index.html`.
 - Import: in Settings, press "Export and import". Import a folder with some notes, then a `.txt` file, and look for them in the note list.
+- Notion import: in Notion, export some pages and a database as "Markdown & CSV", then import the zip with "Notion export". Check the names, links, pictures and properties, and open the folder in Obsidian too.
 - Quick capture: with FoxNotes running, press Win+Alt+N from another program, and try "Paste clipboard" in the capture window.
 - Screenshot: press "Screenshot" in the capture window twice, once taking a snip and once pressing Esc. FoxNotes should come back both times.
 - Web clipper: press "Turn on" in Settings, add the bookmark to your browser, select some text on a page and clip it, once with FoxNotes open and once with it closed.

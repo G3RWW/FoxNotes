@@ -10,6 +10,8 @@ mod html;
 pub mod import;
 pub mod index;
 pub mod links;
+#[cfg(desktop)]
+pub mod notion;
 pub mod picture;
 pub mod props;
 pub mod search;
@@ -168,6 +170,8 @@ pub fn run() {
             commands::import_folder,
             #[cfg(desktop)]
             commands::import_texts,
+            #[cfg(desktop)]
+            commands::import_notion,
         ])
         .run(tauri::generate_context!())
         .expect("FoxNotes failed to start");
