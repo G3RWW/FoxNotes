@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (unreadable notes)
+- Last updated: 2026-12-28 (Notion import)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -39,6 +39,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | The web clipper is a bookmark and a `foxnotes://` link that only fills the capture window | Works in every browser, no extension to publish, and no website can write to the vault |
 | An export is complete or it fails: a file that can't be read stops it and no zip is left | People keep the zip as a backup |
 | An import never overwrites: a folder is copied into a new folder of its own, a text file into a new note in `inbox/`, and a failed import leaves nothing visible behind | Trying an import can't harm the notes already there, and it is easy to delete again |
+| What isn't clearly understood in a Notion export stays exactly as Notion wrote it | A wrong guess would change someone's notes without them noticing; text that was left alone can still be fixed by hand |
 | A note that can't be read (not UTF-8, or locked) stays in the list and is never written over; a rename that would need to change it is refused | One bad file must not hide the other notes or lose its own content |
 
 ## Core
@@ -188,7 +189,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | --- | --- |
 | Viewers for PDF, audio and video inside notes | Designed (Windows; PDF on Android phone) |
 | Export a note or the vault to PDF, HTML or zip | Zip of the vault or one folder Built (Windows: from Settings, everything except hidden folders such as `.obsidian/`); HTML Built (Windows: a zip with one page per note, links kept, comments left out, opens offline from `index.html`); PDF and exporting one note Designed (Windows, Android phone) |
-| Import from Notion export, Markdown folders and plain text | Markdown folder and text files Built (Windows: from Settings; a folder is copied into a new folder in the vault, `.txt` files become notes in `inbox/`); Notion export Designed (Windows) |
+| Import from Notion export, Markdown folders and plain text | Built (Windows: from Settings; a Notion "Markdown & CSV" zip goes into a new folder `Notion import`, with links, properties and callouts converted; a folder is copied into a new folder in the vault; `.txt` files become notes in `inbox/`) |
 
 ## Writing extras
 

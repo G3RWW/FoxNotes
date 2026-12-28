@@ -1,10 +1,17 @@
 import { createSignal, For, flush, onSettled, Show } from "solid-js";
-import { exportZip, type Imported, importFolder, importTexts, listFolders } from "../vault";
+import {
+  exportZip,
+  type Imported,
+  importFolder,
+  importNotion,
+  importTexts,
+  listFolders,
+} from "../vault";
 import { importedText, savedText } from "./summary";
 
 // Export and import (Settings, "Your notes"). Export: a zip of the vault or of one folder, as
-// Markdown or as web pages. Import: a copy of a folder, or text files as notes. Rust opens the
-// Windows dialogs and does the work. Loaded on first use.
+// Markdown or as web pages. Import: a Notion export, a copy of a folder, or text files as
+// notes. Rust opens the Windows dialogs and does the work. Loaded on first use.
 
 export function Export(props: {
   /** Save pending typing; an error stops the export. */
@@ -23,6 +30,7 @@ export function Export(props: {
   let dialog!: HTMLDialogElement;
   let statusLine!: HTMLParagraphElement;
   let exportButton: HTMLButtonElement | undefined;
+  let notionButton: HTMLButtonElement | undefined;
   let folderButton: HTMLButtonElement | undefined;
   let textsButton: HTMLButtonElement | undefined;
   let doneButton: HTMLButtonElement | undefined;
@@ -203,6 +211,18 @@ export function Export(props: {
         <fieldset class="export-part" disabled={stage() !== "form"}>
           <legend class="meta">Import from</legend>
           <div class="export-formats">
+            <button
+              type="button"
+              class="export-card"
+              ref={notionButton}
+              onClick={() => runImport(importNotion, () => notionButton)}
+            >
+              <UploadIcon />
+              <span>
+                Notion export
+                <small>.zip of Markdown and CSV</small>
+              </span>
+            </button>
             <button
               type="button"
               class="export-card"
