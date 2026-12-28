@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 24)
+- Last updated: 2026-12-28 (build step 8, chunk 25, fix)
 
 ## Where things stand
 
@@ -504,10 +504,21 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - A folder goes into a new folder at the top of the vault, with everything visible in it: all file types, empty folders and modified times. When the name is taken, it gets a number (`Recipes 2`). Hidden entries (`.obsidian/`, `.git/`) are never read. Links are not followed, and the window says how many were skipped.
 - Each `.txt` becomes a note in the inbox, with a number when the name is taken. UTF-8, UTF-16 and the PC's own older encoding are read. The text itself is not changed.
 - Nothing in the vault is replaced, and a failed import leaves nothing visible: files are written under a hidden name first and renamed at the end. A crash halfway can leave a hidden `.foxnotes-import-1.tmp` in the vault, which can be deleted.
-- Refused: the vault itself, a folder inside it or around it, a whole drive, a hidden folder, a folder without visible files, and a folder with a `.md` file that isn't valid UTF-8, because the note list can't load with such a file in the vault.
+- Refused: the vault itself, a folder inside it or around it, a whole drive, a hidden folder, and a folder without visible files. A `.md` file that isn't valid UTF-8 was refused too; since chunk 25 it is copied as it is.
 - The file watcher doesn't report a folder that is renamed into place, so the app refreshes the note list, tags and backlinks itself after an import. The open note isn't touched.
 - Only one export or import runs at a time.
 - Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, a real folder and text files imported into a small test vault (copies identical, originals and vault unchanged), and a browser test with a simulated vault (cancelled, failed, done, Esc while importing, narrow window). Not tried in the real app window or with the real dialogs.
+
+## Done 2026-12-28, build step 8, chunk 25
+
+- Fix: one note that couldn't be read (not saved as UTF-8, or locked by another program) left the whole note list empty. It now stays in the list, the rest load as usual, and it is read again on every refresh until it works. A locked note keeps the links, tags and tasks from its last good read.
+- A subfolder that can't be read is skipped. The vault folder itself still gives an error.
+- Opening a note that isn't UTF-8 says how to fix it in Notepad. FoxNotes never writes over it, also not when another program saves it that way while the note is open: saving then shows the same message and what was typed stays on screen.
+- Fix: when a note couldn't be saved, opening another note dropped what was typed. Now the note stays open with the error.
+- A rename now reads every linking note before it changes anything. If one can't be read, the rename is refused and names that note.
+- The folder import now copies a `.md` that isn't UTF-8 as it is.
+- Known gap: links inside a note that could never be read aren't known, so a rename doesn't update them.
+- Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, and a browser test of a note that can't be saved. Not tried in the real app window.
 
 ## Next launch: build plan, in order
 
@@ -578,7 +589,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - capture and share. Chunks 18 (capture window), 19 (Win+Alt+N from any program, "Paste clipboard"), 20 (screenshot to note, pasted pictures) and 21 (web clipper) are done. The Windows part of capture is finished.
    - widgets: only for Android, so they wait for the Android setup ("Waiting on owner").
    - locked and encrypted notes: wait for the owner's decision on the key ("Waiting on owner").
-   - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages) and 24 (import a Markdown folder and text files) are done. Next: fix the note list failing as a whole when one `.md` in the vault isn't valid UTF-8 (found in chunk 24; then let the folder import accept such a file), then import a Notion export, then PDF export.
+   - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages) and 24 (import a Markdown folder and text files) are done. Next: import a Notion export, then PDF export.
    - device calendar
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 

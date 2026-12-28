@@ -122,23 +122,34 @@ impl OpenVault {
             if s.store.is_taken(from, &to) {
                 return Err(format!("{to} already exists"));
             }
-            let (mut links_updated, mut originals) = (0, Vec::new());
+            // Read and rewrite everything before the first write, so a linking note that can't
+            // be read refuses the rename while nothing has changed yet.
+            let (mut links_updated, mut originals, mut writes) = (0, Vec::new(), Vec::new());
             for path in s.index.backlinks(&old) {
-                let before = s.store.read_note(&path)?;
+                let before = s.store.read_note(&path).map_err(|e| {
+                    if e.starts_with(&path) {
+                        e
+                    } else {
+                        format!("couldn't read {path}: {e}")
+                    }
+                })?;
                 let (text, n) = crate::links::rewrite(&before, &old, name.trim());
                 if n > 0 {
-                    s.store.write_note(&path, &text)?;
                     links_updated += n;
+                    writes.push(text);
                     originals.push((path, before));
                 }
             }
             for (path, before) in boards(s.store.as_ref())? {
                 let (text, n) = crate::canvas::repoint(&before, from, &to);
                 if n > 0 {
-                    s.store.write_note(&path, &text)?;
                     links_updated += n;
+                    writes.push(text);
                     originals.push((path, before));
                 }
+            }
+            for ((path, _), text) in originals.iter().zip(&writes) {
+                s.store.write_note(path, text)?;
             }
             s.store.rename_note(from, &to)?;
             Ok(Renamed {
@@ -1338,6 +1349,100 @@ mod tests {
             assert!(open.rename("Šuo.md", taken).is_err(), "{taken}");
         }
         assert_eq!(open.read("Ėglė.md").unwrap(), "taken");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_note_that_is_not_utf8_is_never_written() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-not-utf8", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(vault.join("inbox")).unwrap();
+        fs::write(vault.join("b.md"), "target").unwrap();
+        // Sorts before the bad notes, so a rename would reach it first.
+        fs::write(vault.join("a.md"), "[[b]]").unwrap();
+        fs::write(
+            vault.join("Board.canvas"),
+            "{\"nodes\":[{\"type\":\"file\",\"file\":\"b.md\"}]}",
+        )
+        .unwrap();
+        fs::write(vault.join("z.md"), "[[b]]").unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+
+        // z.md was read once, so the index knows it links to b.
+        let bytes: &[u8] = b"---\nk: v\n---\n- [ ] x [[b]] \xfe\n";
+        let bad = ["z.md", "2026-12-20.md", "inbox/2026-12-20 capture.md"];
+        for path in bad {
+            fs::write(vault.join(path), bytes).unwrap();
+        }
+        let snapshot = || {
+            ["a.md", "b.md", "Board.canvas"]
+                .iter()
+                .chain(&bad)
+                .map(|p| fs::read(vault.join(p)).unwrap())
+                .collect::<Vec<_>>()
+        };
+        let before = snapshot();
+        let refused = |e: String, path: &str| {
+            assert!(
+                e.starts_with(&format!("{path} isn't saved as UTF-8 text")),
+                "{e}"
+            );
+        };
+        refused(open.read("z.md").unwrap_err(), "z.md");
+        // Autosave of a note that was open while another program changed it.
+        refused(open.write("z.md", "typed").unwrap_err(), "z.md");
+        refused(
+            open.append_daily("2026-12-20", "- x").unwrap_err(),
+            "2026-12-20.md",
+        );
+        refused(
+            open.capture_note("2026-12-20", "x").unwrap_err(),
+            "inbox/2026-12-20 capture.md",
+        );
+        refused(
+            open.complete_task("z.md", 4, "x [[b]]").unwrap_err(),
+            "z.md",
+        );
+        refused(
+            open.set_property("z.md", "k", "v", "w").unwrap_err(),
+            "z.md",
+        );
+        refused(open.rename("b.md", "Bee").unwrap_err(), "z.md");
+        refused(open.delete("z.md").unwrap_err(), "z.md");
+        assert_eq!(snapshot(), before, "no file changed");
+        assert!(!vault.join("Bee.md").exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_locked_linking_note_refuses_a_rename_by_name() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let base = std::env::temp_dir().join(format!(
+            "foxnotes-test-{}-rename-locked",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        fs::write(vault.join("a.md"), "[[b]]").unwrap();
+        fs::write(vault.join("b.md"), "target").unwrap();
+        fs::write(vault.join("z.md"), "[[b]]").unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+        let lock = fs::File::options()
+            .read(true)
+            .share_mode(0)
+            .open(vault.join("z.md"))
+            .unwrap();
+        let e = open.rename("b.md", "Bee").unwrap_err();
+        assert!(e.starts_with("couldn't read z.md: "), "{e}");
+        assert_eq!(fs::read_to_string(vault.join("a.md")).unwrap(), "[[b]]");
+        assert!(vault.join("b.md").exists() && !vault.join("Bee.md").exists());
+        drop(lock);
         let _ = fs::remove_dir_all(&base);
     }
 
