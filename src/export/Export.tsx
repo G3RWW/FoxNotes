@@ -1,5 +1,6 @@
-import { createSignal, For, flush, onSettled, Show } from "solid-js";
+import { createSignal, For, flush, onSettled, Show, untrack } from "solid-js";
 import {
+  exportPdf,
   exportZip,
   type Imported,
   importFolder,
@@ -7,20 +8,25 @@ import {
   importTexts,
   listFolders,
 } from "../vault";
-import { importedText, savedText } from "./summary";
+import { importedText, savedPdfText, savedText } from "./summary";
 
-// Export and import (Settings, "Your notes"). Export: a zip of the vault or of one folder, as
-// Markdown or as web pages. Import: a Notion export, a copy of a folder, or text files as
-// notes. Rust opens the Windows dialogs and does the work. Loaded on first use.
+// Export and import (Settings, "Your notes"). Export: the open note as a PDF, or a zip of the
+// vault or of one folder, as Markdown or as web pages. Import: a Notion export, a copy of a
+// folder, or text files as notes. Rust opens the Windows dialogs and does the work. Loaded on
+// first use.
 
 export function Export(props: {
+  /** The open note, when it can be exported as a PDF. */
+  note?: string;
   /** Save pending typing; an error stops the export. */
   prepare: () => Promise<void>;
   /** Show the new notes in the app; deals with its own errors. */
   onImported: () => Promise<void>;
   onClose: () => void;
 }) {
-  const [scope, setScope] = createSignal<"vault" | "folder">("vault");
+  // Kept from the start: a note deleted meanwhile must give an error, not another export.
+  const note = untrack(() => props.note);
+  const [scope, setScope] = createSignal<"note" | "vault" | "folder">(note ? "note" : "vault");
   const [folders, setFolders] = createSignal<string[]>([]);
   const [folder, setFolder] = createSignal("");
   const [format, setFormat] = createSignal<"markdown" | "html">("markdown");
@@ -95,6 +101,10 @@ export function Export(props: {
       "Couldn't export",
       async () => {
         await props.prepare();
+        if (scope() === "note" && note) {
+          const saved = await exportPdf(note);
+          return saved ? savedPdfText(saved) : "";
+        }
         const done = await exportZip(scope() === "folder" ? folder() : "", format());
         return done ? savedText(done) : "";
       },
@@ -143,6 +153,17 @@ export function Export(props: {
           <fieldset class="export-part" disabled={stage() !== "form"}>
             <legend class="meta">What</legend>
             <div class="export-scope">
+              <Show when={note}>
+                <label class="export-pill">
+                  <input
+                    type="radio"
+                    name="export-scope"
+                    checked={scope() === "note"}
+                    onChange={() => setScope("note")}
+                  />
+                  This note
+                </label>
+              </Show>
               <label class="export-pill">
                 <input
                   type="radio"
@@ -178,33 +199,46 @@ export function Export(props: {
           <fieldset class="export-part" disabled={stage() !== "form"}>
             <legend class="meta">Format</legend>
             <div class="export-formats">
-              <label class="export-card">
-                <input
-                  type="radio"
-                  name="export-format"
-                  checked={format() === "markdown"}
-                  onChange={() => setFormat("markdown")}
-                />
-                <span>
-                  Zip of Markdown
-                  <small>
-                    Notes, attachments and drawings, as in the vault. Obsidian's settings are left
-                    out.
-                  </small>
-                </span>
-              </label>
-              <label class="export-card">
-                <input
-                  type="radio"
-                  name="export-format"
-                  checked={format() === "html"}
-                  onChange={() => setFormat("html")}
-                />
-                <span>
-                  HTML
-                  <small>One page per note, links kept. Unzip it and open index.html.</small>
-                </span>
-              </label>
+              <Show
+                when={scope() !== "note"}
+                fallback={
+                  <label class="export-card">
+                    <input type="radio" name="export-note-format" checked />
+                    <span>
+                      PDF
+                      <small>Plain print style, A4</small>
+                    </span>
+                  </label>
+                }
+              >
+                <label class="export-card">
+                  <input
+                    type="radio"
+                    name="export-format"
+                    checked={format() === "markdown"}
+                    onChange={() => setFormat("markdown")}
+                  />
+                  <span>
+                    Zip of Markdown
+                    <small>
+                      Notes, attachments and drawings, as in the vault. Obsidian's settings are left
+                      out.
+                    </small>
+                  </span>
+                </label>
+                <label class="export-card">
+                  <input
+                    type="radio"
+                    name="export-format"
+                    checked={format() === "html"}
+                    onChange={() => setFormat("html")}
+                  />
+                  <span>
+                    HTML
+                    <small>One page per note, links kept. Unzip it and open index.html.</small>
+                  </span>
+                </label>
+              </Show>
             </div>
           </fieldset>
         </div>
