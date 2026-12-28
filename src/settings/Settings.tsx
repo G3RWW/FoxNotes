@@ -4,7 +4,7 @@ import { applyTheme, savedTheme, type ThemeId, themes } from "../theme";
 import { clipLinkOn, isWindowsApp, turnOnClipLink } from "../vault";
 
 // Settings. The look (DESIGN.md themes) applies at once and is kept on this device.
-export function Settings() {
+export function Settings(props: { onExport: (() => void) | undefined }) {
   const [theme, setTheme] = createSignal(savedTheme());
   const pick = (id: ThemeId) => {
     applyTheme(id);
@@ -31,6 +31,14 @@ export function Settings() {
           )}
         </For>
       </fieldset>
+      <Show when={props.onExport}>
+        <fieldset class="settings-group clipper">
+          <legend class="meta accent">Your notes</legend>
+          <button type="button" class="primary-button" onClick={() => props.onExport?.()}>
+            Export
+          </button>
+        </fieldset>
+      </Show>
       <Show when={isWindowsApp}>
         <WebClipper />
       </Show>

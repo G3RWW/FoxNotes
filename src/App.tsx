@@ -2,6 +2,7 @@ import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { Capture } from "./capture/Capture";
 import type { Drawing } from "./drawing/Drawing";
 import type { Autosave } from "./editor/autosave";
+import type { Export } from "./export/Export";
 import type { Graph } from "./graph/Graph";
 import { dayName, shiftDay } from "./journal/entries";
 import type { Journal } from "./journal/Journal";
@@ -130,6 +131,23 @@ export function App() {
     }
   }
 
+  // Export, opened from Settings and loaded on first use; null while closed.
+  const [exporter, setExporter] = createSignal<typeof Export | null>(null);
+
+  async function showExport() {
+    try {
+      const { Export } = await import("./export/Export");
+      setExporter(() => Export);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  // The zip is made from the files on disk, so typing must be saved first.
+  async function saveBeforeExport() {
+    if (autosave && !(await autosave.flush())) throw new Error(`${current()} couldn't be saved`);
+  }
+
   // Web clipper: a page sent from the browser goes into the capture window. Only the user saves it.
   async function receiveClip() {
     try {
@@ -163,8 +181,8 @@ export function App() {
   }
 
   window.addEventListener("keydown", async (e) => {
-    // Nothing else opens behind the capture window.
-    if (capture() && e.ctrlKey && ["f", "p"].includes(e.key.toLowerCase())) {
+    // Nothing else opens behind the capture or export window.
+    if ((capture() || exporter()) && e.ctrlKey && ["f", "p"].includes(e.key.toLowerCase())) {
       e.preventDefault();
       return;
     }
@@ -920,7 +938,7 @@ export function App() {
           <Show when={settingsView()}>
             {(View) => {
               const Component = View();
-              return <Component />;
+              return <Component onExport={notes() ? showExport : undefined} />;
             }}
           </Show>
           <article
@@ -1041,6 +1059,12 @@ export function App() {
         {(Window) => {
           const Component = Window();
           return <Component save={saveCapture} onClose={() => setCapture(null)} />;
+        }}
+      </Show>
+      <Show when={exporter()}>
+        {(Window) => {
+          const Component = Window();
+          return <Component prepare={saveBeforeExport} onClose={() => setExporter(null)} />;
         }}
       </Show>
       <Show when={search()}>
