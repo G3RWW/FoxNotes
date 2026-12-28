@@ -102,7 +102,7 @@ impl OpenVault {
                 .get(from)
                 .map(|n| n.name.clone())
                 .ok_or(format!("{from} no longer exists"))?;
-            if !from.eq_ignore_ascii_case(&to) && s.store.stat(&to).is_ok() {
+            if s.store.is_taken(from, &to) {
                 return Err(format!("{to} already exists"));
             }
             let (mut links_updated, mut originals) = (0, Vec::new());
@@ -879,6 +879,38 @@ mod tests {
         open.undo_rename(&done.path, "Work/Plan.md", &done.originals)
             .unwrap();
         assert_eq!(read("Work/Board.canvas"), board);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn rename_ignores_case_in_every_alphabet() {
+        let base =
+            std::env::temp_dir().join(format!("foxnotes-test-{}-rename-case", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let vault = base.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        fs::write(vault.join("šuo.md"), "dog").unwrap();
+        fs::write(vault.join("a.md"), "[[šuo]] and [[Šuo|the dog]]").unwrap();
+        fs::write(vault.join("Ėglė.md"), "taken").unwrap();
+        let open = OpenVault::default();
+        open.open(&vault, &base.join("data")).unwrap();
+
+        // Links count whatever their case.
+        assert_eq!(
+            open.rename_preview("šuo.md").unwrap(),
+            [("a.md".to_owned(), 2)]
+        );
+        // Only the case changes, and the file on disk really gets the new name.
+        let done = open.rename("šuo.md", "Šuo").unwrap();
+        assert_eq!((done.path.as_str(), done.links_updated), ("Šuo.md", 2));
+        let names: Vec<_> = open.list().unwrap().into_iter().map(|n| n.path).collect();
+        assert!(names.contains(&"Šuo.md".to_owned()) && !names.contains(&"šuo.md".to_owned()));
+        assert_eq!(open.read("a.md").unwrap(), "[[Šuo]] and [[Šuo|the dog]]");
+        // Another note is still never replaced.
+        for taken in ["Ėglė", "A"] {
+            assert!(open.rename("Šuo.md", taken).is_err(), "{taken}");
+        }
+        assert_eq!(open.read("Ėglė.md").unwrap(), "taken");
         let _ = fs::remove_dir_all(&base);
     }
 
