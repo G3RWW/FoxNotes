@@ -28,6 +28,7 @@ pub struct Renamed {
 }
 
 struct Session {
+    root: PathBuf,
     store: Box<dyn VaultStorage>,
     index: NoteIndex,
     /// Where the index is cached, in the app's own data folder.
@@ -68,6 +69,7 @@ impl OpenVault {
         let id = blake3::hash(root.to_string_lossy().as_bytes()).to_hex();
         let cache = cache_dir.join(format!("index-{}.json", &id[..16]));
         let session = Session {
+            root: root.to_path_buf(),
             store: Box::new(FsVault::new(root)?),
             index: NoteIndex::load(&cache),
             cache,
@@ -465,6 +467,11 @@ impl OpenVault {
         })
     }
 
+    /// The open vault's folder, for work that must not hold the vault while it runs.
+    pub fn root(&self) -> Result<PathBuf, String> {
+        self.with(|s| Ok(s.root.clone()))
+    }
+
     fn with<T>(&self, f: impl FnOnce(&mut Session) -> Result<T, String>) -> Result<T, String> {
         let mut guard = self.0.lock().map_err(|e| e.to_string())?;
         f(guard.as_mut().ok_or("no vault is open")?)
@@ -799,6 +806,52 @@ fn picture_or_none<T>(read: Result<T, String>) -> Result<Option<T>, String> {
         Err(e) if NO_PICTURE.iter().any(|m| e.contains(m)) => Ok(None),
         other => other.map(Some),
     }
+}
+
+/// Every visible folder in the vault, for the export window.
+#[tauri::command]
+pub fn list_folders(state: State<OpenVault>) -> Result<Vec<String>, String> {
+    crate::vault::list_folders(&state.root()?)
+}
+
+/// Ask where to save, then write a zip of the vault, or of `folder` when it isn't empty. Returns
+/// nothing when the save dialog is cancelled. The front end never supplies the zip's path.
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn export_zip(
+    app: tauri::AppHandle,
+    folder: String,
+) -> Result<Option<crate::export::Exported>, String> {
+    use crate::export;
+    use tauri_plugin_dialog::DialogExt;
+
+    // This waits for the user and then reads the whole vault, so never on the main thread.
+    tauri::async_runtime::spawn_blocking(move || {
+        let exporting = app.state::<export::Exporting>();
+        let _running = exporting.start()?;
+        let root = app.state::<OpenVault>().root()?;
+        if !folder.is_empty() {
+            crate::vault::resolve_folder(&root, &folder)?;
+        }
+        let window = app
+            .get_webview_window("main")
+            .ok_or("the window is missing")?;
+        let picked = app
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Export")
+            .set_file_name(export::suggested_name(&root, &folder))
+            .add_filter("Zip", &["zip"])
+            .blocking_save_file();
+        let Some(picked) = picked else {
+            return Ok(None);
+        };
+        let target = picked.into_path().map_err(|e| e.to_string())?;
+        export::write_zip(&root, &folder, &target).map(Some)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

@@ -33,6 +33,10 @@ tauri-plugin-global-shortcut = "2.4.1"
 # The web clipper's foxnotes:// links (clip.rs). Both used from Rust only.
 tauri-plugin-deep-link = "2.6.3"
 tauri-plugin-single-instance = { version = "2.5.5", features = ["deep-link"] }
+# Export as a zip (export.rs). Deflate only, through zlib-rs, which is pure Rust.
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# The local time of files in a zip and of its name. Already in the tree through Tauri.
+time = { version = "0.3", features = ["local-offset"] }
 
 # Screenshots through Windows' own snipping overlay (snip.rs).
 [target.'cfg(windows)'.dependencies]
