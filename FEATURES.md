@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (moodboard groups)
+- Last updated: 2026-12-28 (rename updates boards)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -82,7 +82,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Link to a missing note (create it) | Designed |
 | Backlinks | Built (Windows: count under the note, hover lists them); full panel Designed |
 | Outgoing links and unlinked mentions | Designed (Windows, Android phone) |
-| Rename and update links | Built (Windows: "Update N links in M notes?" sheet, wikilinks and embeds updated, then the file; Undo reverts all; Markdown links not yet) |
+| Rename and update links | Built (Windows: "Update N links in M notes?" sheet, wikilinks, embeds and moodboard cards updated, then the file; Undo reverts all; Markdown links and links inside text cards not yet) |
 
 ## Organise and safety
 

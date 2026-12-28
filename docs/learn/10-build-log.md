@@ -790,6 +790,20 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/moodboard/canvas.ts`](../../src/moodboard/canvas.ts), `inside`.
 
+## Step 8, chunk 15: renaming a note updates boards
+
+**What was built:** rename a note that has a card on a board, and the card now follows it. The sheet that asks before a rename lists the boards too, and Undo puts them back.
+
+**Files:**
+
+- [`src-tauri/src/canvas.rs`](../../src-tauri/src/canvas.rs): `repoint`, and its tests.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `rename` and `rename_preview` now go through the boards as well.
+- [`src/App.tsx`](../../src/App.tsx): the sheet says "notes and boards" when both change.
+
+**The one new idea:** *change only the bytes you need.* The app could read the whole board and write it out again, but that might change spacing or numbers you never touched. Instead it finds where the old path sits in the file, swaps just that piece, and copies the rest as it is.
+
+**Look at this file:** [`src-tauri/src/canvas.rs`](../../src-tauri/src/canvas.rs), `repoint`.
+
 ## Next
 
 Back to the [course start](README.md).
