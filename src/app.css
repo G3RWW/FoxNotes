@@ -577,6 +577,20 @@ button {
   margin-bottom: 8px;
 }
 
+.clipper {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.clipper p,
+.clipper ol {
+  margin: 0;
+}
+
+.clipper ol {
+  padding-left: 24px;
+}
+
 .theme-option {
   display: flex;
   align-items: center;

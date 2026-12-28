@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 20)
+- Last updated: 2026-12-28 (build step 8, chunk 21)
 
 ## Where things stand
 
@@ -469,6 +469,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - If the capture window is closed before the picture arrives, its link goes into the draft.
 - Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, and a browser test with a simulated snip (taken, cancelled, failed, window closed meanwhile). Not tried with a real snip, a real clipboard picture or in the app window.
 
+## Done 2026-12-28, build step 8, chunk 21
+
+- Web clipper for Windows without a browser extension: a "Clip to FoxNotes" bookmark opens a `foxnotes://clip` link with the page's address, title and selected text, and FoxNotes adds them to the capture window. Nothing is saved until you press Save.
+- Any website can open such a link, so `src-tauri/src/clip.rs` checks it: only http and https pages, limited lengths, no control characters. Anything else is ignored.
+- A clip goes after a draft, never over it. It waits in Rust until a vault is open, and one that arrives during a save is added after that save.
+- Settings has a "Web clipper" section: "Turn on" registers the link with Windows (the app never does so at start, but Tauri's installer does, so an installed FoxNotes shows it as on already), then "Copy bookmark code" and three steps. The bookmark shortens a long selection so the link stays under the browsers' limit.
+- A second start of FoxNotes now only brings the running window forward.
+- Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, and a browser test with a simulated vault (clip at start, no vault, open draft, closed window, during a good and a failed save, during a screenshot, Turn on). A test copy of the app on Windows 11: a second start with a clip link ends by itself and the first keeps running. Not tried with a real browser.
+
 ## Next launch: build plan, in order
 
 
@@ -535,7 +544,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Chunk 12 (colour swatches from pictures) is done. Chunk 13 (link cards to notes) is done. Chunk 14 (making, moving and naming groups) is done. Chunk 15 (renaming a note updates its board cards) is done. Chunk 16 (deleting cards, with Undo) is done. Chunk 17 (renames and backlinks ignore case in every alphabet) is done.
    - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
    - map (`maplibre-gl` + `pmtiles` installed): build it reading a local PMTiles file; the tile source question is in "Waiting on owner".
-   - capture and share. Chunks 18 (capture window), 19 (Win+Alt+N from any program, "Paste clipboard") and 20 (screenshot to note, pasted pictures) are done. Next: web clipper.
+   - capture and share. Chunks 18 (capture window), 19 (Win+Alt+N from any program, "Paste clipboard"), 20 (screenshot to note, pasted pictures) and 21 (web clipper) are done. The Windows part of capture is finished. Next: widgets.
    - widgets
    - locked and encrypted notes
    - export and import
@@ -548,6 +557,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 
 - Quick capture: with FoxNotes running, press Win+Alt+N from another program, and try "Paste clipboard" in the capture window.
 - Screenshot: press "Screenshot" in the capture window twice, once taking a snip and once pressing Esc. FoxNotes should come back both times.
+- Web clipper: press "Turn on" in Settings, add the bookmark to your browser, select some text on a page and clip it, once with FoxNotes open and once with it closed.
 - Moodboard rotation: open a board with a rotated card in Obsidian, move a card there, and check that `foxnotes-rotation` is still in the file.
 - Map view (step 8): where map tiles come from: a PMTiles file you download into the vault (works offline; the default the build will use), or an online tile service (and its terms)?
 - Reminders (step 5): decide how a task carries its due date and reminder time (FEATURES.md open question). Then they need the Windows scheduled-toast API (fires while FoxNotes is closed) and an installed build to test; Android uses inexact alarms.

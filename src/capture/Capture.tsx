@@ -1,6 +1,14 @@
 import { createSignal, onSettled, Show } from "solid-js";
 import { dayName } from "../journal/entries";
-import { captureShortcut, pastePicture, readClipboard, takeScreenshot } from "../vault";
+import {
+  type Clip,
+  captureShortcut,
+  isWindowsApp,
+  pastePicture,
+  readClipboard,
+  takeScreenshot,
+} from "../vault";
+import { withClip } from "./clip";
 import { plainLines, stampName, withPicture } from "./paste";
 
 // Quick capture (Ctrl Shift N, or Win Alt N from any program): jot something into the inbox without leaving the current note.
@@ -23,7 +31,8 @@ let live: {
   setError: (text: string) => void;
 } | null = null;
 
-const canScreenshot = "__TAURI_INTERNALS__" in window && navigator.userAgent.includes("Windows");
+/** The save going on, if any. Shared too: the window can be gone before its save is done. */
+let saveRun: Promise<void> | null = null;
 
 /** Link a saved picture at the cursor, or at the end of the draft when the window is closed. */
 function addPicture(path: string) {
@@ -34,6 +43,22 @@ function addPicture(path: string) {
   live.input.value = draft;
   live.input.setSelectionRange(next.cursor, next.cursor);
   live.setText(draft);
+}
+
+/** Add a page from the web clipper after the draft. Waits for a running save first: that save
+ * holds the draft as it was, and empties it when done. */
+export async function addClip(clip: Clip) {
+  while (saveRun) await saveRun;
+  draft = withClip(draft, clip);
+  if (!live) return;
+  const { input } = live;
+  // A screenshot on its way goes where the cursor was, so leave the cursor there.
+  const cursor = waiting ? input.selectionEnd : draft.length;
+  input.value = draft;
+  input.setSelectionRange(cursor, cursor);
+  input.scrollTop = input.scrollHeight;
+  live.setText(draft);
+  live.setStatus("");
 }
 
 /** Run one clipboard or screenshot job, with its errors shown and the cursor back in the text. */
@@ -71,6 +96,11 @@ export function Capture(props: { save: (text: string) => Promise<void>; onClose:
     dialog.showModal();
     input.focus();
     live = { input, setText, setStatus, setError };
+    // A clip or picture can have arrived while the window was opening.
+    if (input.value !== draft) {
+      input.value = draft;
+      setText(draft);
+    }
     captureShortcut().then(setHasShortcut, () => {});
   });
 
@@ -116,7 +146,7 @@ export function Capture(props: { save: (text: string) => Promise<void>; onClose:
     }, "Couldn't take a screenshot");
   }
 
-  async function save() {
+  function save() {
     const value = input.value;
     // Not while the clipboard or a screenshot is awaited: the save would miss it.
     if (busy || waiting || !value.trim()) return;
@@ -124,6 +154,12 @@ export function Capture(props: { save: (text: string) => Promise<void>; onClose:
     setSaving(true);
     setError("");
     setStatus("");
+    saveRun = runSave(value).finally(() => {
+      saveRun = null;
+    });
+  }
+
+  async function runSave(value: string) {
     try {
       await props.save(value);
       draft = "";
@@ -197,7 +233,7 @@ export function Capture(props: { save: (text: string) => Promise<void>; onClose:
           </svg>
           Paste clipboard
         </button>
-        <Show when={canScreenshot}>
+        <Show when={isWindowsApp}>
           <button
             type="button"
             class="capture-paste"

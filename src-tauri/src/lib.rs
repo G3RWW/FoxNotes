@@ -1,4 +1,6 @@
 pub mod canvas;
+#[cfg(desktop)]
+pub mod clip;
 pub mod commands;
 pub mod index;
 pub mod links;
@@ -14,11 +16,60 @@ pub mod vault;
 #[cfg(desktop)]
 pub mod watcher;
 
+/// Bring the FoxNotes window to the front, also from the taskbar.
+#[cfg(desktop)]
+fn bring_forward(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// FoxNotes was started again while it runs: only show the window. A `foxnotes://` link is left
+/// to `listen_for_clips`, so a bad one from a website doesn't even do that.
+#[cfg(desktop)]
+fn started_again(app: &tauri::AppHandle, args: Vec<String>, _folder: String) {
+    let is_link = |arg: &String| tauri::Url::parse(arg).is_ok_and(|u| u.scheme() == clip::SCHEME);
+    if !args.iter().skip(1).any(is_link) {
+        bring_forward(app);
+    }
+}
+
+/// Keep each page sent by the web clipper until the front end takes it. This does not register
+/// the link with the system; the installer and "Turn on" in Settings do.
+#[cfg(desktop)]
+fn listen_for_clips(app: &tauri::App) {
+    use tauri::{Emitter, Manager};
+    use tauri_plugin_deep_link::DeepLinkExt;
+
+    // Added here, not on the builder: there, a failing plugin would stop the app from starting.
+    if app.handle().plugin(tauri_plugin_deep_link::init()).is_err() {
+        return;
+    }
+    let handle = app.handle().clone();
+    app.deep_link().on_open_url(move |event| {
+        if let Some(clip) = event.urls().iter().find_map(clip::parse) {
+            handle.state::<clip::PendingClip>().put(clip);
+            bring_forward(&handle);
+            // Nobody listens yet while the app is starting; the front end asks once it is ready.
+            let _ = handle.emit_to("main", "clip", ());
+        }
+    });
+    // The link that started the app.
+    if let Ok(Some(urls)) = app.deep_link().get_current()
+        && let Some(clip) = urls.iter().find_map(clip::parse)
+    {
+        app.state::<clip::PendingClip>().put(clip);
+    }
+}
+
 /// Win+Alt+N from any program: bring FoxNotes forward and tell the front end to open quick
 /// capture. Returns whether the key was free; the app works without it.
 #[cfg(desktop)]
 fn register_capture_shortcut(app: &tauri::App) -> bool {
-    use tauri::{Emitter, Manager};
+    use tauri::Emitter;
     use tauri_plugin_global_shortcut::{
         Builder, Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
     };
@@ -33,32 +84,36 @@ fn register_capture_shortcut(app: &tauri::App) -> bool {
             if event.state != ShortcutState::Pressed {
                 return;
             }
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-                // Nobody listens yet while the app is starting; then only the window comes forward.
-                let _ = app.emit_to("main", "quick-capture", ());
-            }
+            bring_forward(app);
+            // Nobody listens yet while the app is starting; then only the window comes forward.
+            let _ = app.emit_to("main", "quick-capture", ());
         })
         .is_ok()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Must be the first plugin: a second FoxNotes stops here, before it starts anything else.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(started_again));
+    let builder = builder
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::new().build())
         .manage(commands::OpenVault::default())
         .manage(commands::CaptureShortcut::default());
     #[cfg(desktop)]
-    let builder = builder.manage(commands::Watching::default()).setup(|app| {
-        use tauri::Manager;
-        let registered = register_capture_shortcut(app);
-        app.state::<commands::CaptureShortcut>().set(registered);
-        Ok(())
-    });
+    let builder = builder
+        .manage(commands::Watching::default())
+        .manage(clip::PendingClip::default())
+        .setup(|app| {
+            use tauri::Manager;
+            let registered = register_capture_shortcut(app);
+            app.state::<commands::CaptureShortcut>().set(registered);
+            listen_for_clips(app);
+            Ok(())
+        });
     builder
         .invoke_handler(tauri::generate_handler![
             commands::open_vault,
@@ -93,6 +148,12 @@ pub fn run() {
             commands::paste_picture,
             #[cfg(windows)]
             commands::take_screenshot,
+            #[cfg(desktop)]
+            commands::take_clip,
+            #[cfg(desktop)]
+            commands::clip_link_on,
+            #[cfg(desktop)]
+            commands::turn_on_clip_link,
         ])
         .run(tauri::generate_context!())
         .expect("FoxNotes failed to start");

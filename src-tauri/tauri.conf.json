@@ -28,6 +28,13 @@
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob:; connect-src ipc: http://ipc.localhost"
     }
   },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["foxnotes"]
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["nsis"],
