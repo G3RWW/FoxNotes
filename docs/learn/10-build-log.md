@@ -910,6 +910,21 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/export.rs`](../../src-tauri/src/export.rs), `write_zip_with`.
 
+## Step 8, chunk 23: export as web pages
+
+**What was built:** the Export window now offers a second format, "HTML". Every note becomes a web page, and the links between notes still work. Unzip it, open `index.html`, and you can read your notes in any browser, without FoxNotes and without internet.
+
+**Files:**
+
+- [`src-tauri/src/html.rs`](../../src-tauri/src/html.rs): turns notes into pages and works out where each link goes.
+- [`src-tauri/src/export.rs`](../../src-tauri/src/export.rs): finds the files and writes the zip, for both formats.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): `export_zip` now takes the format.
+- [`src/export/Export.tsx`](../../src/export/Export.tsx): the two format cards.
+
+**The one new idea:** *don't trust the text.* A note can hold something you clipped from a website, and a web page can run code. So the export doesn't look for bad things to remove, because you always miss one. It has a short list of what is allowed, and everything else is shown as plain text.
+
+**Look at this file:** [`src-tauri/src/html.rs`](../../src-tauri/src/html.rs), `harmless_tag` and `place`.
+
 ## Next
 
 Back to the [course start](README.md).

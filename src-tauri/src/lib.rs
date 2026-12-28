@@ -4,6 +4,8 @@ pub mod clip;
 pub mod commands;
 #[cfg(desktop)]
 pub mod export;
+#[cfg(desktop)]
+mod html;
 pub mod index;
 pub mod links;
 pub mod picture;
