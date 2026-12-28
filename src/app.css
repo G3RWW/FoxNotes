@@ -470,13 +470,26 @@ button {
   cursor: default;
 }
 
-/* Export (from Settings); the window itself is styled like quick capture. */
+/* Export and import (from Settings); the window itself is styled like quick capture. */
 .export {
   width: min(640px, calc(100% - 32px));
   box-sizing: border-box;
 }
 
+.export-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 0 24px;
+}
+
+@media (max-width: 600px) {
+  .export-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .export-part {
+  min-width: 0;
   margin: 0 0 16px;
   padding: 0;
   border: 0;
@@ -519,6 +532,15 @@ button {
   background: var(--surface-2);
 }
 
+button.export-card {
+  text-align: left;
+}
+
+.export-card svg {
+  flex: none;
+  align-self: center;
+}
+
 .export-card small {
   display: block;
   margin-top: 4px;
@@ -538,7 +560,8 @@ button {
 }
 
 .export-pill:has(:disabled),
-.export-card:has(:disabled) {
+.export-card:has(:disabled),
+.export-card:disabled {
   opacity: 0.5;
 }
 
@@ -574,7 +597,7 @@ button {
   overflow-wrap: anywhere;
 }
 
-/* Focused only while exporting, when every control is off. */
+/* Focused only while exporting or importing, when every control is off. */
 .export-status:focus-visible {
   outline: none;
 }

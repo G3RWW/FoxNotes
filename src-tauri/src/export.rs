@@ -44,17 +44,17 @@ pub struct Exported {
     pub links: u64,
 }
 
-/// Whether an export is running, from the save dialog to the end.
+/// Whether an export or an import (import.rs) is running, from its dialog to the end.
 #[derive(Default)]
-pub struct Exporting(AtomicBool);
+pub struct Transfer(AtomicBool);
 
 pub struct Running<'a>(&'a AtomicBool);
 
-impl Exporting {
-    /// Refused while another export runs. The export ends when the result is dropped.
+impl Transfer {
+    /// Refused while another export or import runs. This one ends when the result is dropped.
     pub fn start(&self) -> Result<Running<'_>, String> {
         if self.0.swap(true, Ordering::AcqRel) {
-            return Err("another export is still running".into());
+            return Err("another export or import is still running".into());
         }
         Ok(Running(&self.0))
     }
@@ -179,16 +179,17 @@ fn cant_write(e: impl std::fmt::Display) -> String {
     format!("couldn't write the zip: {e}")
 }
 
-/// What an export holds: paths in the zip and on disk.
-struct Found {
-    folders: Vec<(String, PathBuf)>,
-    files: Vec<(String, PathBuf)>,
+/// What an export or a folder import holds: paths in the zip (or for messages) and on disk.
+pub struct Found {
+    /// A folder comes before the folders in it.
+    pub folders: Vec<(String, PathBuf)>,
+    pub files: Vec<(String, PathBuf)>,
     /// Links that were skipped.
-    links: u64,
+    pub links: u64,
 }
 
-/// Everything visible under `start`, apart from the zip being replaced.
-fn walk(root: &Path, start: PathBuf, replaced: Option<&Path>) -> Result<Found, String> {
+/// Everything visible under `start`, apart from the zip being replaced. Named relative to `root`.
+pub fn walk(root: &Path, start: PathBuf, replaced: Option<&Path>) -> Result<Found, String> {
     let mut found = Found {
         folders: Vec::new(),
         files: Vec::new(),
@@ -353,14 +354,14 @@ fn add_file<R: Read>(
     Ok(())
 }
 
-/// The vault-relative path with `/`. A name that isn't valid text would come out changed, so it
+/// The path below `root` with `/`. A name that isn't valid text would come out changed, so it
 /// is refused.
 fn entry_name(root: &Path, path: &Path) -> Result<String, String> {
     path.strip_prefix(root)
         .ok()
         .and_then(|rel| rel.iter().map(|part| part.to_str()).collect())
         .map(|parts: Vec<&str>| parts.join("/"))
-        .ok_or_else(|| format!("the name of {} can't be stored in a zip", path.display()))
+        .ok_or_else(|| format!("the name of {} isn't valid text", path.display()))
 }
 
 fn options(meta: &fs::Metadata) -> SimpleFileOptions {
@@ -760,7 +761,7 @@ mod tests {
     }
 
     #[test]
-    fn suggested_names_and_one_export_at_a_time() {
+    fn suggested_names_and_one_transfer_at_a_time() {
         let name = suggested_name(Path::new("/x/My notes"), "", Format::Markdown);
         assert!(name.starts_with("My notes 20") && name.len() == "My notes 2026-01-01.zip".len());
         assert!(
@@ -776,11 +777,11 @@ mod tests {
         assert_eq!(format("html"), Some(Format::Html));
         assert_eq!(format("pdf"), None);
 
-        let exporting = Exporting::default();
-        let running = exporting.start().unwrap();
-        assert!(exporting.start().is_err());
+        let transfer = Transfer::default();
+        let running = transfer.start().unwrap();
+        assert!(transfer.start().is_err());
         drop(running);
-        assert!(exporting.start().is_ok());
+        assert!(transfer.start().is_ok());
     }
 
     /// Needs about 9 GB of disk and some minutes: `cargo test -- --ignored over_4_gb`.

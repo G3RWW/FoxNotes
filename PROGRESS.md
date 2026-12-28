@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 8, chunk 23)
+- Last updated: 2026-12-28 (build step 8, chunk 24)
 
 ## Where things stand
 
@@ -498,6 +498,17 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Left as text: maths, block references (`^id`; a link to one opens the page at the top), tags and bare web addresses. Properties are shown in a table, except nested ones and blocks of text.
 - Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, and a small exported vault opened from disk in Chrome and Firefox (odd file names, picture, callout, script attempts). Not tried in the real app window or with the real save dialog.
 
+## Done 2026-12-28, build step 8, chunk 24
+
+- Import (Windows): the Settings button and window are now called "Export and import". A second column has "Markdown folder" and "Text files". Windows asks what to import, and `src-tauri/src/import.rs` copies it. The originals are only read.
+- A folder goes into a new folder at the top of the vault, with everything visible in it: all file types, empty folders and modified times. When the name is taken, it gets a number (`Recipes 2`). Hidden entries (`.obsidian/`, `.git/`) are never read. Links are not followed, and the window says how many were skipped.
+- Each `.txt` becomes a note in the inbox, with a number when the name is taken. UTF-8, UTF-16 and the PC's own older encoding are read. The text itself is not changed.
+- Nothing in the vault is replaced, and a failed import leaves nothing visible: files are written under a hidden name first and renamed at the end. A crash halfway can leave a hidden `.foxnotes-import-1.tmp` in the vault, which can be deleted.
+- Refused: the vault itself, a folder inside it or around it, a whole drive, a hidden folder, a folder without visible files, and a folder with a `.md` file that isn't valid UTF-8, because the note list can't load with such a file in the vault.
+- The file watcher doesn't report a folder that is renamed into place, so the app refreshes the note list, tags and backlinks itself after an import. The open note isn't touched.
+- Only one export or import runs at a time.
+- Checks: cargo test, clippy, fmt, Biome, Vitest, `npm run build`, a real folder and text files imported into a small test vault (copies identical, originals and vault unchanged), and a browser test with a simulated vault (cancelled, failed, done, Esc while importing, narrow window). Not tried in the real app window or with the real dialogs.
+
 ## Next launch: build plan, in order
 
 
@@ -567,7 +578,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - capture and share. Chunks 18 (capture window), 19 (Win+Alt+N from any program, "Paste clipboard"), 20 (screenshot to note, pasted pictures) and 21 (web clipper) are done. The Windows part of capture is finished.
    - widgets: only for Android, so they wait for the Android setup ("Waiting on owner").
    - locked and encrypted notes: wait for the owner's decision on the key ("Waiting on owner").
-   - export and import. Chunks 22 (zip of the vault or a folder) and 23 (HTML pages) are done. Next: import a Markdown folder and text files, then PDF export.
+   - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages) and 24 (import a Markdown folder and text files) are done. Next: fix the note list failing as a whole when one `.md` in the vault isn't valid UTF-8 (found in chunk 24; then let the folder import accept such a file), then import a Notion export, then PDF export.
    - device calendar
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 
@@ -577,6 +588,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 
 - Locked notes (step 8): decide where the encryption key is kept and what happens when it is lost, and whether locked notes should be encrypted or only hidden behind Windows Hello.
 - Export: export a vault from Settings and open the zip. Then export it as HTML, unzip it and open `index.html`.
+- Import: in Settings, press "Export and import". Import a folder with some notes, then a `.txt` file, and look for them in the note list.
 - Quick capture: with FoxNotes running, press Win+Alt+N from another program, and try "Paste clipboard" in the capture window.
 - Screenshot: press "Screenshot" in the capture window twice, once taking a snip and once pressing Esc. FoxNotes should come back both times.
 - Web clipper: press "Turn on" in Settings, add the bookmark to your browser, select some text on a page and clip it, once with FoxNotes open and once with it closed.

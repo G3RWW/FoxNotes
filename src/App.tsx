@@ -143,6 +143,14 @@ export function App() {
     }
   }
 
+  // After a change on disk. Never touches the open note, so typing stays.
+  async function refreshNotes() {
+    setNotes(await listNotes());
+    await refreshTags().catch(() => {});
+    const path = current();
+    if (path) setLinkedFrom(await backlinks(path).catch(() => []));
+  }
+
   // The zip is made from the files on disk, so typing must be saved first.
   async function saveBeforeExport() {
     if (autosave && !(await autosave.flush())) throw new Error(`${current()} couldn't be saved`);
@@ -249,10 +257,8 @@ export function App() {
     // A clip that came before the vault was open, or that started the app.
     if (isWindowsApp) receiveClip();
     stopWatching ??= await onNotesChanged(async (paths) => {
-      setNotes(await listNotes());
-      await refreshTags().catch(() => {});
+      await refreshNotes();
       const path = current();
-      if (path) setLinkedFrom(await backlinks(path).catch(() => []));
       if (path && paths.includes(path)) await reloadOpenNote(path);
     });
   }
@@ -1064,7 +1070,16 @@ export function App() {
       <Show when={exporter()}>
         {(Window) => {
           const Component = Window();
-          return <Component prepare={saveBeforeExport} onClose={() => setExporter(null)} />;
+          return (
+            <Component
+              prepare={saveBeforeExport}
+              // The watcher doesn't report a folder that is renamed into place.
+              onImported={async () => {
+                await refreshNotes().catch((e) => setError(String(e)));
+              }}
+              onClose={() => setExporter(null)}
+            />
+          );
         }}
       </Show>
       <Show when={search()}>
