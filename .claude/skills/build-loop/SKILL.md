@@ -10,7 +10,7 @@ Run from the root of a FoxNotes checkout. Each firing:
 1. **Handoff lock.** `git fetch origin`. Read `HANDOFF.md` on `origin/handoff` (if the branch exists). If its `Status:` is `active` and `PC:` is not this computer's name (`hostname`), another PC owns the build: do no work, stop the loop (ScheduleWakeup `stop: true`) and tell the owner to run `/handoff` on the other PC first, or `/pickup force` here.
 
 2. **Usage.** Call `mcp__ccd_session_mgmt__get_usage`.
-   - "Weekly · all models" `percentUsed` >= 60: stop the loop and report what was built and what is next.
+   - "Weekly · all models" `percentUsed` >= 40: stop the loop and report what was built and what is next.
    - "5-hour limit" `percentUsed` >= 60: do no work. ScheduleWakeup with `noop: true` for min(3600, seconds until `resetsAt` + 120).
    - If the tool is missing (for example in a cloud session), do one chunk only and stop the loop.
 

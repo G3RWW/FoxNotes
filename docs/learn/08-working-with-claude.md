@@ -26,7 +26,7 @@ Safety rules it follows: never touch a vault's `.obsidian/` folder, never force-
 Claude plans have limits. The loop reads your usage and stops itself early so it never uses everything:
 
 - **5-hour limit at 60% used:** it does no work and waits, up to an hour at a time, until the window resets.
-- **Weekly limit (all models) at 60% used:** it stops the loop and reports what was built and what is next.
+- **Weekly limit (all models) at 40% used:** it stops the loop and reports what was built and what is next.
 
 These numbers are in the skill file, so you can change them there if you want a different cap. You can check your own usage in the Claude app.
 
