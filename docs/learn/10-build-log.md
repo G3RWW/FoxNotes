@@ -1035,6 +1035,8 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/dates.rs`](../../src-tauri/src/dates.rs), `taking_the_dates_out_gives_the_note_back`.
 
+**A small fix afterwards:** Windows programs often end a line with two hidden characters, others with one. The editor uses only one while you type, so saving used to change every line of such a note. You couldn't see it, but a sync tool saw a whole new file. Now `save` in [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs) looks at the file first and keeps its kind.
+
 ## Next
 
 Back to the [course start](README.md).

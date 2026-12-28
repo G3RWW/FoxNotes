@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 3, chunk "note dates")
+- Last updated: 2026-12-28 (build step 3, line endings)
 
 ## Where things stand
 
@@ -569,10 +569,10 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - The properties at the top of a note are folded to one row, "Properties · 3" (`src/editor/properties.ts`). While folded, the cursor, Select all and Backspace stay out of them.
 - Settings has the switch "Record dates in notes", on by default, kept on this PC.
 - Search lists the lines that only hold a note's own date last, so they don't push out other results. Properties after a byte order mark are now read too.
-- Known from before: a note with Windows line endings gets plain ones when you type in it. Typing and undoing no longer rewrites it.
+- Typing and undoing no longer rewrites a note.
 - Checks: cargo test (163), clippy, fmt, Biome, Vitest (142) and `npm run build` (editor chunk 102.7 KB gzip). The editor was tried in a browser with a stand-in for Rust. The real app window was not tried.
 - Fix: "Couldn't save" goes away once the note is saved after all.
-- Next, a small fix first: typing in a note with Windows line endings (CRLF) saves the whole note with LF. It was so before the dates.
+- Follow-up: a note keeps its line endings when you type in it (`endings_of` in `commands.rs`). Before, Windows ones (CRLF) all became plain (LF), so sync tools saw the whole note as changed. A note with both kinds gets the kind most of its lines have; new notes get plain ones.
 
 ## Next launch: build plan, in order
 
