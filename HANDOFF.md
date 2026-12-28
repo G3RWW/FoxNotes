@@ -12,5 +12,5 @@ Step 1 (fresh project on the current stack) not started. The loop on Umbra only 
 Start step 1: create the fresh Tauri 2.13 + Solid 2 + Vite 8 + TS 7 project per TECH.md, porting reference/old-scaffold/.
 
 ## Notes
-- Owner rules for the loop: pause at 60% of the 5-hour limit, stop at 60% weekly used, merge chunks once Biome and tests pass.
+- Owner rules for the loop: pause at 60% of the 5-hour limit, stop at 40% weekly used, merge chunks once Biome and tests pass.
 - Android SDK/NDK, phone and signing keys still need the owner.
