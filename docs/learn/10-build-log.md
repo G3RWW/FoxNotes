@@ -1019,6 +1019,22 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs), `create_note`.
 
+## Step 3, note dates: when was this written?
+
+**What was built:** every note now remembers when it was created and last edited. The dates are two properties at the top of the note, so Obsidian can read them too. In the editor they are folded to one small row, "Properties · 2". Settings has a switch to turn this off.
+
+**Files:**
+
+- [`src-tauri/src/dates.rs`](../../src-tauri/src/dates.rs): the rule for what is written, and when to leave a note alone.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): uses that rule wherever a note is made or changed.
+- [`src/editor/disk.ts`](../../src/editor/disk.ts): saves the text, then shows the new date in the open note.
+- [`src/editor/properties.ts`](../../src/editor/properties.ts): the folded row.
+- [`src/settings/Settings.tsx`](../../src/settings/Settings.tsx): the switch.
+
+**The one new idea:** *test a promise with thousands of made-up examples.* The promise is: "take the dates out again, and you have exactly the text you wrote". A few examples picked by hand would miss the strange cases. So a test builds 50,000 odd little notes from random pieces, adds the dates, takes them out and compares. This is called a "property-based test"; here "property" means a promise that is always true, not the properties of a note.
+
+**Look at this file:** [`src-tauri/src/dates.rs`](../../src-tauri/src/dates.rs), `taking_the_dates_out_gives_the_note_back`.
+
 ## Next
 
 Back to the [course start](README.md).

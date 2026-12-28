@@ -4,6 +4,7 @@ pub mod canvas;
 #[cfg(desktop)]
 pub mod clip;
 pub mod commands;
+pub mod dates;
 #[cfg(desktop)]
 pub mod export;
 #[cfg(desktop)]
@@ -176,6 +177,9 @@ pub fn run() {
             commands::complete_task,
             commands::delete_note,
             commands::write_note,
+            commands::save_note,
+            commands::record_dates,
+            commands::set_record_dates,
             commands::daily_note,
             commands::append_daily,
             commands::capture_note,

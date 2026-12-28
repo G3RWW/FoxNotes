@@ -15,32 +15,44 @@ pub struct Hit {
     pub text: String,
 }
 
-/// Up to `limit` matching lines across `paths`, in path order. An empty query finds nothing.
+/// Up to `limit` matching lines across `paths`, in path order. The dates every note has about
+/// itself come last, so "created" or a year doesn't fill the list with them. An empty query finds
+/// nothing.
 pub fn search(store: &dyn VaultStorage, paths: &[String], query: &str, limit: usize) -> Vec<Hit> {
     let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
     if words.is_empty() {
         return Vec::new();
     }
-    let mut hits = Vec::new();
+    let (mut hits, mut dates) = (Vec::new(), Vec::new());
     for path in paths {
         // A note deleted since the last listing is skipped, not an error.
         let Ok(text) = store.read_note(path) else {
             continue;
         };
+        let date_lines = crate::dates::date_lines(&text);
         for (i, line) in text.lines().enumerate() {
             let lower = line.to_lowercase();
             if words.iter().all(|w| lower.contains(w.as_str())) {
-                hits.push(Hit {
+                let hit = Hit {
                     path: path.clone(),
                     line: i + 1,
                     text: line.trim().chars().take(160).collect(),
-                });
+                };
+                if date_lines.contains(&i) {
+                    if dates.len() < limit {
+                        dates.push(hit);
+                    }
+                    continue;
+                }
+                hits.push(hit);
                 if hits.len() == limit {
                     return hits;
                 }
             }
         }
     }
+    dates.truncate(limit.saturating_sub(hits.len()));
+    hits.append(&mut dates);
     hits
 }
 
@@ -70,6 +82,17 @@ mod tests {
             "stops at the limit"
         );
         assert!(search(&store, &paths, "  ", 10).is_empty());
+        store
+            .write_note("a.md", "---\ncreated: 2026-12-28\ndue: 2026-12-28\n---\n")
+            .unwrap();
+        store.write_note("b.md", "Created on 2026-12-28.").unwrap();
+        let found = |query, limit| -> Vec<_> {
+            let hits = search(&store, &paths, query, limit);
+            hits.into_iter().map(|hit| (hit.path, hit.line)).collect()
+        };
+        let (due, text, date) = (("a.md".into(), 3), ("b.md".into(), 1), ("a.md".into(), 2));
+        assert_eq!(found("2026", 10), [due, text, date], "dates come last");
+        assert_eq!(found("created", 1), [("b.md".to_owned(), 1)]);
         let _ = fs::remove_dir_all(&dir);
     }
 }

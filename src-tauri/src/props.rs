@@ -5,9 +5,12 @@
 
 use std::collections::BTreeMap;
 
+/// A byte order mark, which some programs write in front of a note.
+const BOM: char = '\u{feff}';
+
 pub fn properties(text: &str) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
-    let mut lines = text.lines();
+    let mut lines = text.strip_prefix(BOM).unwrap_or(text).lines();
     if lines.next() != Some("---") {
         return out;
     }
@@ -63,6 +66,9 @@ pub fn set(text: &str, key: &str, value: &str) -> Result<String, String> {
     }
     if value.contains(['\n', '\r']) {
         return Err("a property value must be one line".into());
+    }
+    if let Some(text) = text.strip_prefix(BOM) {
+        return Ok(format!("{BOM}{}", set(text, key, value)?));
     }
     let nl = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let needs_quotes = value.contains(": ")
@@ -139,6 +145,7 @@ mod tests {
         assert_eq!(p["nested"], "");
         assert!(!p.contains_key("x") && !p.contains_key("body"));
         assert!(properties("no frontmatter").is_empty());
+        assert_eq!(properties("\u{feff}---\na: 1\n---\n")["a"], "1");
     }
 
     #[test]
@@ -156,6 +163,12 @@ mod tests {
             set("body", "status", "done").unwrap(),
             "---\nstatus: done\n---\nbody"
         );
+        for text in ["body", text] {
+            assert_eq!(
+                set(&format!("\u{feff}{text}"), "status", "done").unwrap(),
+                format!("\u{feff}{}", set(text, "status", "done").unwrap())
+            );
+        }
         assert_eq!(properties(&set(text, "status", "").unwrap())["status"], "");
         assert!(set(text, "tags", "x").is_err(), "lists are refused");
         assert!(set("---\nlist:\n  - a\n---\n", "list", "x").is_err());
