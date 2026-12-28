@@ -1,4 +1,5 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
+import type { Calendar } from "./calendar/Calendar";
 import type { Capture } from "./capture/Capture";
 import type { Drawing } from "./drawing/Drawing";
 import type { Autosave } from "./editor/autosave";
@@ -13,8 +14,11 @@ import type { Switcher } from "./switcher/Switcher";
 import type { Table } from "./table/Table";
 import type { Tasks } from "./tasks/Tasks";
 import {
+  addCalendarFile,
   appendDaily,
   backlinks,
+  calendarEvents,
+  calendarFiles,
   captureNote,
   completeTask,
   createNote,
@@ -38,6 +42,7 @@ import {
   type Renamed,
   readImage,
   readNote,
+  removeCalendarFile,
   renameNote,
   renamePreview,
   saveBase,
@@ -59,6 +64,7 @@ export function App() {
   const [notice, setNotice] = createSignal("");
   // The Journal feed, loaded on first use; shown in place of the editor while set.
   const [journalView, setJournalView] = createSignal<typeof Journal | null>(null);
+  const [calendarView, setCalendarView] = createSignal<typeof Calendar | null>(null);
   // The Tasks list, the same way.
   const [tasksView, setTasksView] = createSignal<typeof Tasks | null>(null);
   const [settingsView, setSettingsView] = createSignal<typeof Settings | null>(null);
@@ -308,6 +314,7 @@ export function App() {
   // `fresh`: the note has no file yet (a new daily note); the first save creates it.
   async function openNote(path: string, fresh = false) {
     setJournalView(null);
+    setCalendarView(null);
     setTasksView(null);
     setSettingsView(null);
     setTableView(null);
@@ -501,6 +508,7 @@ export function App() {
     try {
       const { Journal } = await import("./journal/Journal");
       if (!(await closeEditor())) return;
+      setCalendarView(null);
       setTasksView(null);
       setSettingsView(null);
       setTableView(null);
@@ -513,12 +521,31 @@ export function App() {
     }
   }
 
+  async function showCalendar() {
+    setError("");
+    try {
+      const { Calendar } = await import("./calendar/Calendar");
+      if (!(await closeEditor())) return;
+      setJournalView(null);
+      setTasksView(null);
+      setSettingsView(null);
+      setTableView(null);
+      setDrawingView(null);
+      setGraphView(null);
+      setMoodboardView(null);
+      setCalendarView(() => Calendar);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   async function showTasks() {
     setError("");
     try {
       const { Tasks } = await import("./tasks/Tasks");
       if (!(await closeEditor())) return;
       setJournalView(null);
+      setCalendarView(null);
       setSettingsView(null);
       setTableView(null);
       setDrawingView(null);
@@ -536,6 +563,7 @@ export function App() {
       const { Table } = await import("./table/Table");
       if (!(await closeEditor())) return;
       setJournalView(null);
+      setCalendarView(null);
       setTasksView(null);
       setSettingsView(null);
       setDrawingView(null);
@@ -553,6 +581,7 @@ export function App() {
       const { Drawing } = await import("./drawing/Drawing");
       if (!(await closeEditor())) return;
       setJournalView(null);
+      setCalendarView(null);
       setTasksView(null);
       setSettingsView(null);
       setTableView(null);
@@ -568,6 +597,7 @@ export function App() {
       const { Moodboard } = await import("./moodboard/Moodboard");
       if (!(await closeEditor())) return;
       setJournalView(null);
+      setCalendarView(null);
       setTasksView(null);
       setSettingsView(null);
       setTableView(null);
@@ -585,6 +615,7 @@ export function App() {
       const { Graph } = await import("./graph/Graph");
       if (!(await closeEditor())) return;
       setJournalView(null);
+      setCalendarView(null);
       setTasksView(null);
       setSettingsView(null);
       setTableView(null);
@@ -605,6 +636,7 @@ export function App() {
       if (!(await closeEditor())) return;
       setNoteBefore(open);
       setJournalView(null);
+      setCalendarView(null);
       setTasksView(null);
       setTableView(null);
       setDrawingView(null);
@@ -720,6 +752,14 @@ export function App() {
                 onClick={showJournal}
               >
                 Journal
+              </button>
+              <button
+                type="button"
+                class="bar-button"
+                aria-pressed={calendarView() ? "true" : "false"}
+                onClick={showCalendar}
+              >
+                Calendar
               </button>
               <button
                 type="button"
@@ -892,6 +932,28 @@ export function App() {
               );
             }}
           </Show>
+          <Show when={calendarView()}>
+            {(View) => {
+              const Component = View();
+              return (
+                <Component
+                  notes={notes() ?? []}
+                  onOpen={(path) => openNote(path)}
+                  onWrite={openDay}
+                  files={
+                    isWindowsApp
+                      ? {
+                          list: calendarFiles,
+                          events: calendarEvents,
+                          add: addCalendarFile,
+                          remove: removeCalendarFile,
+                        }
+                      : undefined
+                  }
+                />
+              );
+            }}
+          </Show>
           <Show when={tasksView()}>
             {(View) => {
               const Component = View();
@@ -964,6 +1026,7 @@ export function App() {
             class="article"
             hidden={
               !!journalView() ||
+              !!calendarView() ||
               !!tasksView() ||
               !!settingsView() ||
               !!tableView() ||

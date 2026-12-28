@@ -44,7 +44,7 @@ The existing calendar view (FEATURES.md) gains these day details:
   - notes with a date property set to that day, such as `due`
 - **Week strip.** A compact week strip on Home and in the Journal header; swipe it to move between weeks.
 - **Any note with a date property** shows up on its day. Due dates set by tapping, as in the Properties design, appear on the calendar automatically.
-- **Phase 2: device calendar.** Read the phone's or PC's calendar events, with permission and read-only, and show them on each day. Tapping an event shows "Meeting note", which creates a note linked to the event's title and time. Android uses CalendarContract; Windows uses the Windows calendar API. Events are never written into the vault unless a note is made.
+- **Phase 2: device calendar.** Read the phone's or PC's calendar events, with permission and read-only, and show them on each day. Tapping an event shows "Meeting note", which creates a note linked to the event's title and time. Android uses CalendarContract. On Windows the events come from `.ics` files the owner picks, because the Windows calendar is empty since the Mail and Calendar app was retired. Events are never written into the vault unless a note is made.
 
 ## 3. Journal (diary that's easy on a phone)
 

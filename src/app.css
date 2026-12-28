@@ -668,6 +668,257 @@ button.export-card {
   background: var(--surface);
 }
 
+/* The Calendar screen. The day panel goes under the grid when the screen, not the window, is
+   narrow. */
+.month-screen {
+  max-width: 1080px;
+  container-type: inline-size;
+}
+
+.month-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 24px;
+}
+
+.month-head h2 {
+  margin: 0 12px 0 0;
+}
+
+.month-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.month-button {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 8px;
+}
+
+.month-button:hover {
+  background: var(--surface-2);
+}
+
+.month-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 24px;
+}
+
+@container (max-width: 760px) {
+  .month-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.month-weekday {
+  margin-bottom: 4px;
+  overflow: hidden;
+  padding: 0 8px;
+}
+
+.month-day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.month-day:hover {
+  background: var(--surface-2);
+}
+
+.month-day[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.month-day-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.month-number {
+  min-width: 24px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.month-other .month-number {
+  color: var(--text-muted);
+}
+
+.month-day[aria-current="date"] .month-number {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.month-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.month-chip,
+.month-more {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month-chip {
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.month-day:hover .month-chip {
+  background: var(--bg);
+}
+
+.month-more {
+  color: var(--text-muted);
+}
+
+@container (max-width: 760px) {
+  .month-chip,
+  .month-more {
+    padding: 0 4px;
+  }
+}
+
+.month-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.month-panel h2,
+.month-panel h3,
+.month-panel p {
+  margin: 0;
+}
+
+.month-panel h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.month-panel h3 {
+  margin-top: 16px;
+  font-weight: 400;
+}
+
+.month-journal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+
+.month-journal:hover {
+  background: var(--surface-2);
+}
+
+.month-events,
+.month-files {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.month-events li {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.month-files li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.month-event-title,
+.month-file-name,
+.month-problem,
+.month-note {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.month-file-name {
+  flex: 1;
+}
+
+.month-files .bar-button {
+  min-height: 40px;
+}
+
+.month-problem {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+
+.month-note {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.month-note:empty {
+  display: none;
+}
+
+.month-no-files {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 16px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+.month-panel .primary-button:disabled {
+  opacity: 0.5;
+}
+
 .task-group h2 {
   margin: 24px 0 8px;
   font-size: inherit;

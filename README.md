@@ -8,7 +8,7 @@ A note-taking app that works with Obsidian vaults: plain Markdown files, [[wikil
 <!-- progress:start -->
 ```text
 Build plan  █████████████████░░░ 83%  (7.5 of 9 steps, Windows)
-Features    ██████░░░░░░░░░░░░░░ 29%  (13 built, 25 partly, 49 to do)
+Features    ██████░░░░░░░░░░░░░░ 30%  (13 built, 26 partly, 48 to do)
 ```
 <!-- progress:end -->
 
