@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (quick capture)
+- Last updated: 2026-12-28 (global capture shortcut)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -158,11 +158,11 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 
 | Feature | Status |
 | --- | --- |
-| Quick capture into the inbox | Built (Windows: Ctrl Shift N or the Capture button opens a small window; Ctrl Enter adds the text to today's `inbox/YYYY-MM-DD capture.md`); Android planned |
+| Quick capture into the inbox | Built (Windows: Ctrl Shift N, the Capture button, or Win Alt N from any app opens a small window; Paste clipboard adds the clipboard's text; Ctrl Enter adds the text to today's `inbox/YYYY-MM-DD capture.md`); Android planned |
 | Voice note, with optional dictation into text | Designed (Android phone) |
 | Scan a document with the camera into a picture or PDF in the note | Designed (Android phone) |
-| Clipboard to note | Designed (Windows, Android phone) |
-| Global capture shortcut (Windows) | Designed (Windows) |
+| Clipboard to note | Built (Windows: Paste clipboard in quick capture, text only; the clipboard is read only when it is pressed); Android phone designed |
+| Global capture shortcut (Windows) | Built (Windows: Win Alt N, while FoxNotes is running; off when another program has the key) |
 | Web clipper: save a page as a note with its link and title | Designed (Windows; Android via share) |
 
 ## Tasks and time
