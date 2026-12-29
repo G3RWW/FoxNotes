@@ -18,12 +18,18 @@ pub struct NoteEntry {
     pub size: u64,
     /// Last modified time in milliseconds since 1970.
     pub modified_ms: u64,
+    /// When the file was made, the same way; 0 if the system cannot say.
+    #[serde(skip)]
+    pub made_ms: u64,
 }
 
 /// Modified time in milliseconds since 1970 (0 if the system cannot say).
 pub fn modified_ms(meta: &fs::Metadata) -> u64 {
-    meta.modified()
-        .ok()
+    since_1970(meta.modified())
+}
+
+fn since_1970(time: std::io::Result<std::time::SystemTime>) -> u64 {
+    time.ok()
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or(0, |d| d.as_millis() as u64)
 }
@@ -108,6 +114,7 @@ fn list(vault: &Path, wanted: impl Fn(&Path) -> bool) -> Result<Vec<NoteEntry>, 
                         .into_owned(),
                     size: meta.len(),
                     modified_ms: modified_ms(&meta),
+                    made_ms: since_1970(meta.created()),
                 });
             }
         }

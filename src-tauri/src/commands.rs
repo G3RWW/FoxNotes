@@ -10,6 +10,7 @@ use crate::vault::NoteEntry;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, UNIX_EPOCH};
 use tauri::image::Image;
 use tauri::{Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -44,6 +45,14 @@ struct Session {
 
 #[derive(Default)]
 pub struct OpenVault(Mutex<Option<Session>>);
+
+/// The orders of the note list that go by a date.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Order {
+    Edited,
+    Created,
+}
 
 /// The open vault's file watcher; replacing it stops the old one.
 #[cfg(desktop)]
@@ -123,6 +132,7 @@ impl OpenVault {
                     name: n.name.clone(),
                     size: n.size,
                     modified_ms: n.modified_ms,
+                    made_ms: n.made_ms,
                 })
                 .collect())
         })
@@ -143,6 +153,28 @@ impl OpenVault {
                 times.modified.map(dates::local),
                 names,
             ))
+        })
+    }
+
+    /// Every note's path with the date the line under its title would show for `order`, or none.
+    /// Takes the notes as of the last listing and asks the disk nothing.
+    pub fn note_order(
+        &self,
+        order: Order,
+        names: &Names,
+    ) -> Result<Vec<(String, Option<String>)>, String> {
+        let time = |ms: u64| (ms > 0).then(|| dates::local(UNIX_EPOCH + Duration::from_millis(ms)));
+        self.with(|s| {
+            let notes = s.index.notes.iter().map(|(path, n)| {
+                let shown =
+                    dates::shown_from(&n.dates, time(n.made_ms), time(n.modified_ms), names);
+                let date = match order {
+                    Order::Created => shown.created,
+                    Order::Edited => shown.edited,
+                };
+                (path.clone(), date.map(|date| date.at))
+            });
+            Ok(notes.collect())
         })
     }
 
@@ -845,6 +877,19 @@ pub fn note_dates(
     path: String,
 ) -> Result<NoteDates, String> {
     state.note_dates(&path, &names(&app))
+}
+
+/// The dates the note list is sorted by; see `OpenVault::note_order`. Not on the main thread.
+#[tauri::command]
+pub async fn note_order(
+    app: tauri::AppHandle,
+    order: Order,
+) -> Result<Vec<(String, Option<String>)>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<OpenVault>().note_order(order, &names(&app))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -1590,6 +1635,198 @@ mod tests {
             assert!(open.note_dates(bad, &Names::default()).is_err(), "{bad}");
         }
         assert_eq!(fs::read_to_string(base.join("vault/a.md")).unwrap(), note);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Give a file of the vault these creation and change times, in seconds since 1970.
+    fn set_times(path: &Path, made: u64, modified: u64) {
+        let time = |secs| UNIX_EPOCH + Duration::from_secs(secs);
+        let file = fs::File::options().write(true).open(path).unwrap();
+        let times = fs::FileTimes::new().set_modified(time(modified));
+        #[cfg(windows)]
+        let times = std::os::windows::fs::FileTimesExt::set_created(times, time(made));
+        #[cfg(not(windows))]
+        let _ = made;
+        file.set_times(times).unwrap();
+    }
+
+    /// 2024-03-10 12:00:00 UTC.
+    const THEN: u64 = 1_710_072_000;
+    const DAY_LONG: u64 = 86_400;
+
+    #[test]
+    fn the_note_list_has_the_dates_the_line_under_the_title_shows() {
+        let keys = [
+            "created",
+            "Created",
+            "\"created\"",
+            "'Date Created'",
+            "creation date",
+            "updated",
+            "Modified",
+            "last modified",
+            "edited",
+            "Made on",
+            "Changed on",
+            "other",
+        ];
+        let values = [
+            " 2020-01-02T03:04:05",
+            " 2020-01-02 03:04",
+            " 2024-03-10",
+            " 2030-05-06",
+            "\t2025-01-01T00:00:00  ",
+            " \"2020-01-02\"",
+            " '2020-01-02T03:04:05'",
+            " [2020-01-02]",
+            "\n  - 2020-01-02",
+            " 2020-1-2",
+            " soon",
+            "",
+        ];
+        let mut tops = Vec::new();
+        for (i, key) in keys.iter().enumerate() {
+            for (j, value) in values.iter().enumerate() {
+                let line = format!("{key}:{value}\n");
+                let other = keys[(i + 5) % keys.len()];
+                let second = format!("{other}: {}\n", values[(j + 2) % 5].trim());
+                tops.push(format!("---\n{line}---\ntext"));
+                tops.push(format!("---\n{line}{second}---\n"));
+            }
+            // The same name twice, also in another letter case.
+            let upper = key.to_uppercase();
+            tops.push(format!(
+                "---\n{key}: 2020-01-02\n{upper}: 2021-01-02\n---\n"
+            ));
+        }
+        let date = "created: 2020-01-02\nupdated: 2021-01-02\n";
+        for unclear in [
+            format!("---\n{date}"),
+            format!("--- x\n{date}---\n"),
+            format!("----\n{date}---\n"),
+            format!("---\n{date}just words\n---\n"),
+            format!("---\n  - a\n{date}---\n"),
+            "---\ncreated:2020-01-02\nupdated:2021-01-02\n---\n".to_owned(),
+            "---\n# a heading\n---\n".to_owned(),
+            format!("\n---\n{date}---\n"),
+            format!("---\n# c\n{date}\n---\n"),
+            format!("---\n{date}---"),
+            date.to_owned(),
+            String::new(),
+        ] {
+            tops.push(unclear);
+        }
+        let times = [
+            (THEN, THEN),
+            (THEN - 40 * DAY_LONG, THEN),
+            // A copy: made after it was last changed.
+            (THEN + DAY_LONG, THEN),
+            (THEN, THEN - 3000 * DAY_LONG),
+        ];
+        let files: Vec<(String, String)> = tops
+            .iter()
+            .enumerate()
+            .map(|(i, text)| {
+                let text = match i % 4 {
+                    0 => text.clone(),
+                    1 => format!("\u{feff}{text}"),
+                    2 => text.replace('\n', "\r\n"),
+                    _ => format!("\u{feff}{}", text.replace('\n', "\r\n")),
+                };
+                (format!("n{i:04}.md"), text)
+            })
+            .collect();
+        let as_refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (&**p, &**t)).collect();
+        let (open, base) = vault_with("note-order", &as_refs);
+        for (i, (path, _)) in files.iter().enumerate() {
+            // Not in step with the four forms of the text, so that all of them meet.
+            let (made, modified) = times[(i / 4) % times.len()];
+            set_times(&base.join("vault").join(path), made, modified);
+        }
+        open.list().unwrap();
+        let custom = Names::new("Made on", "Changed on").unwrap();
+        for names in [Names::default(), custom] {
+            for order in [Order::Edited, Order::Created] {
+                let listed = open.note_order(order, &names).unwrap();
+                assert_eq!(listed.len(), files.len());
+                for ((path, date), (_, text)) in listed.into_iter().zip(&files) {
+                    let line = open.note_dates(&path, &names).unwrap();
+                    let line = match order {
+                        Order::Created => line.created,
+                        Order::Edited => line.edited,
+                    };
+                    assert_eq!(date, line.map(|d| d.at), "{order:?} {text:?}");
+                }
+            }
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn the_note_list_falls_back_to_the_files_times() {
+        let files = [
+            (
+                "own.md",
+                "---\ncreated: 2020-01-02\nupdated: 2030-05-06\n---\n",
+            ),
+            ("plain.md", "text"),
+            ("copied.md", "text"),
+            ("changed.md", "---\nupdated: 2020-01-02\n---\n"),
+        ];
+        let (open, base) = vault_with("note-order-fallbacks", &files);
+        for (path, _) in files {
+            let made = match path {
+                "copied.md" => THEN + DAY_LONG,
+                "changed.md" => THEN - 2 * DAY_LONG * 2000,
+                _ => THEN - 40 * DAY_LONG,
+            };
+            set_times(&base.join("vault").join(path), made, THEN);
+        }
+        open.list().unwrap();
+        let local = |secs| {
+            let time = dates::local(UNIX_EPOCH + Duration::from_secs(secs));
+            Some(time.format("%Y-%m-%dT%H:%M:%S").to_string())
+        };
+        let get = |order, path: &str| {
+            let listed = open.note_order(order, &Names::default()).unwrap();
+            listed.into_iter().find(|n| n.0 == path).unwrap().1
+        };
+        let day = |day: &str| Some(day.to_owned());
+        assert_eq!(get(Order::Created, "own.md"), day("2020-01-02"));
+        assert_eq!(get(Order::Edited, "own.md"), day("2030-05-06"));
+        assert_eq!(get(Order::Edited, "plain.md"), local(THEN));
+        assert_eq!(get(Order::Edited, "changed.md"), local(THEN));
+        #[cfg(windows)]
+        {
+            assert_eq!(get(Order::Created, "plain.md"), local(THEN - 40 * DAY_LONG));
+            // Made after its last change, so not believed.
+            assert_eq!(get(Order::Created, "copied.md"), None);
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    #[ignore = "a measurement: cargo test note_order_time -- --ignored --nocapture"]
+    fn note_order_time() {
+        let paths: Vec<String> = (0..5000).map(|i| format!("Note {i}.md")).collect();
+        let files: Vec<(&str, &str)> = paths
+            .iter()
+            .enumerate()
+            .map(|(i, p)| {
+                let text = if i % 2 == 0 {
+                    "---\ncreated: 2020-01-02T03:04:05\nupdated: 2021-01-02T03:04:05\n---\ntext"
+                } else {
+                    "text"
+                };
+                (&**p, text)
+            })
+            .collect();
+        let (open, base) = vault_with("note-order-time", &files);
+        for order in [Order::Edited, Order::Created] {
+            let start = std::time::Instant::now();
+            open.note_order(order, &Names::default()).unwrap();
+            println!("{order:?}: {:?}", start.elapsed());
+        }
         let _ = fs::remove_dir_all(&base);
     }
 

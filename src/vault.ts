@@ -22,6 +22,9 @@ export const listNotes = () => call<NoteEntry[]>("list_notes");
 export const readNote = (path: string) => call<string>("read_note", { path });
 /** The note's created and edited dates, from its properties or else its file; only reads. */
 export const noteDates = (path: string) => call<NoteDates>("note_dates", { path });
+/** Every note's path with its date for one of the list's date orders, or none. */
+export const noteDateOrder = (order: "edited" | "created") =>
+  call<[path: string, at: string | null][]>("note_order", { order });
 export type SearchHit = { path: string; line: number; text: string };
 export const searchNotes = (query: string) => call<SearchHit[]>("search_notes", { query });
 export const backlinks = (path: string) => call<string[]>("backlinks", { path });

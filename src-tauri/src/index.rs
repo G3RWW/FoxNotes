@@ -3,6 +3,7 @@
 //! incrementally: size and modified time are compared first; a note is read and hashed
 //! only when they differ (TECH.md performance budget).
 
+use crate::dates;
 use crate::links;
 use crate::props;
 use crate::storage::VaultStorage;
@@ -13,13 +14,15 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Bumped when the cached fields change, so an old cache rebuilds instead of showing no links.
-const VERSION: u32 = 6;
+const VERSION: u32 = 7;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IndexedNote {
     pub name: String,
     pub size: u64,
     pub modified_ms: u64,
+    /// When the file was made; 0 if the system cannot say.
+    pub made_ms: u64,
     /// blake3 of the note's text, hex. Tells a real edit from a touched timestamp.
     pub hash: String,
     /// Link targets in the text (see `links::targets`).
@@ -30,6 +33,8 @@ pub struct IndexedNote {
     pub tasks: Vec<Task>,
     /// Top-level frontmatter properties as display text (see `props::properties`).
     pub properties: BTreeMap<String, String>,
+    /// What the note's dates are read from (see `dates::keys`).
+    pub dates: BTreeMap<String, String>,
     /// The last read failed (not UTF-8, or locked by another program). The fields taken from the
     /// text are those of the last good read, if any, and the next refresh reads the note again.
     #[serde(default)]
@@ -61,14 +66,18 @@ impl NoteIndex {
         self.version = VERSION;
         let mut next = BTreeMap::new();
         for entry in store.list_notes()? {
-            let (size, modified_ms) = (entry.size, entry.modified_ms);
+            let (size, modified_ms, made_ms) = (entry.size, entry.modified_ms, entry.made_ms);
             let old = self.notes.remove(&entry.path);
             if let Some(old) = old
                 .as_ref()
                 .filter(|o| !o.unread && o.size == size && o.modified_ms == modified_ms)
             {
                 report.unchanged += 1;
-                next.insert(entry.path, old.clone());
+                let same = IndexedNote {
+                    made_ms,
+                    ..old.clone()
+                };
+                next.insert(entry.path, same);
                 continue;
             }
             // One note that can't be read must not take the whole list with it.
@@ -78,6 +87,7 @@ impl NoteIndex {
                 kept.name = entry.name;
                 kept.size = size;
                 kept.modified_ms = modified_ms;
+                kept.made_ms = made_ms;
                 kept.unread = true;
                 next.insert(entry.path, kept);
                 continue;
@@ -94,11 +104,13 @@ impl NoteIndex {
                     name: entry.name,
                     size,
                     modified_ms,
+                    made_ms,
                     hash,
                     links: links::targets(&text),
                     tags: tags::tags(&text),
                     tasks: tasks::open_tasks(&text),
                     properties: props::properties(&text),
+                    dates: dates::keys(&text),
                     unread: false,
                 },
             );
