@@ -35,7 +35,7 @@ updated: 2026-12-16T18:41:00
 **Visibility**
 - In the editor the properties are folded to one row, "Properties · 3". Click it, press Enter on it, or move up into it with the arrow keys to unfold it.
 - Every note shows "Created 16 Dec · Edited 2h ago" under its title. Pressing it opens Note info: created, edited, words, links, backlinks and the file path (built on Windows).
-- Not built yet: note lists can sort and group by Created or Edited.
+- The note list sorts by Name, Last edited or Created; the two date orders put the newest first under date headings (built on Windows).
 
 **Setting:** "Record dates in notes", on by default, can be switched off. When off, FoxNotes only reads file times.
 

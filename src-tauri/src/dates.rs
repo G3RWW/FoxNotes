@@ -4,6 +4,7 @@
 //! exactly as it is.
 
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime, TimeDelta};
+use std::collections::BTreeMap;
 use std::ops::Range;
 use std::time::SystemTime;
 
@@ -274,7 +275,7 @@ pub fn from_file(
         return FromFile::Unsure;
     }
     let own = match &top {
-        Top::Properties(found) => kept(text, found, &names.known_updated),
+        Top::Properties(found) => kept(&keys_of(text, found), &names.known_updated),
         _ => None,
     };
     let made = made.filter(|made| *made <= modified && own.is_none_or(|own| !own.is_before(*made)));
@@ -355,14 +356,32 @@ impl Kept {
     }
 }
 
+/// What the top of a note says under each name, in lower case: the value when it is plainly a date
+/// and the name is there once, else nothing. The index keeps this, so that the note list decides a
+/// date from the same things as the line under the title.
+pub fn keys(text: &str) -> BTreeMap<String, String> {
+    match top(text) {
+        Top::Properties(found) => keys_of(text, &found),
+        _ => BTreeMap::new(),
+    }
+}
+
+fn keys_of(text: &str, found: &Properties) -> BTreeMap<String, String> {
+    let mut keys = BTreeMap::new();
+    for key in &found.keys {
+        let value = &text[key.value.clone()];
+        let date = form(value).map_or("", |_| value).to_owned();
+        keys.entry(key.name.clone())
+            // Twice the same name is broken.
+            .and_modify(|seen: &mut String| seen.clear())
+            .or_insert(date);
+    }
+    keys
+}
+
 /// The note's date under the first of `names` it has, when that is plainly a date.
-fn kept(text: &str, found: &Properties, names: &[String]) -> Option<Kept> {
-    let name = first_of(found, names)?;
-    let mut same = found.keys.iter().filter(|key| key.name == *name);
-    let (Some(key), None) = (same.next(), same.next()) else {
-        return None;
-    };
-    let value = &text[key.value.clone()];
+fn kept(keys: &BTreeMap<String, String>, names: &[String]) -> Option<Kept> {
+    let value = names.iter().find_map(|name| keys.get(name))?;
     match form(value)? {
         DAY => NaiveDate::parse_from_str(value, DAY).ok().map(Kept::Day),
         form => NaiveDateTime::parse_from_str(value, form)
@@ -379,13 +398,18 @@ pub fn shown(
     modified: Option<NaiveDateTime>,
     names: &Names,
 ) -> NoteDates {
-    let (created, updated) = match top(text) {
-        Top::Properties(found) => (
-            kept(text, &found, &names.known_created),
-            kept(text, &found, &names.known_updated),
-        ),
-        _ => (None, None),
-    };
+    shown_from(&keys(text), made, modified, names)
+}
+
+/// `shown` for a note of which only its `keys` are at hand.
+pub fn shown_from(
+    keys: &BTreeMap<String, String>,
+    made: Option<NaiveDateTime>,
+    modified: Option<NaiveDateTime>,
+    names: &Names,
+) -> NoteDates {
+    let created = kept(keys, &names.known_created);
+    let updated = kept(keys, &names.known_updated);
     let edited = match (updated, modified) {
         (Some(kept), Some(time)) if kept.is_before(time) => {
             Some((Kept::Time(time), Some(About::Changed)))

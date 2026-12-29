@@ -1068,6 +1068,22 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/old_dates.rs`](../../src-tauri/src/old_dates.rs), `add_one`: the line is written first, the note after it.
 
+## Step 3, note list by date: what did I write yesterday?
+
+**What was built:** at the top of the note list there is now "Sort". Choose "Last edited" or "Created" and the newest notes come first, under headings such as "Today", "Yesterday" and "November".
+
+**Files:**
+
+- [`src-tauri/src/dates.rs`](../../src-tauri/src/dates.rs): the rule for a note's dates, now also used for the list.
+- [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs): remembers the little that rule needs from each note.
+- [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): gives the app every note's date.
+- [`src/noteOrder.ts`](../../src/noteOrder.ts): sorts the notes and picks the headings.
+- [`src/App.tsx`](../../src/App.tsx): the "Sort" control and the list.
+
+**The one new idea:** *one rule, one place.* The line under the title and the list must never disagree about a date. So the rule was not copied for the list. Both call the same function, and a test makes a few hundred odd notes and checks that the two answers match.
+
+**Look at this file:** [`src-tauri/src/dates.rs`](../../src-tauri/src/dates.rs), `shown` and `shown_from`.
+
 ## Next
 
 Back to the [course start](README.md).

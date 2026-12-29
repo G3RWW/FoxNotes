@@ -40,12 +40,19 @@ export function timeText(event: CalendarEvent, day: string) {
 /** The short name of a month. Some languages, such as Lithuanian, have only a number for it; next
  * to a day that says nothing, so then it is the English name. */
 export function shortMonth(when: Date, locale?: string) {
-  const name = (locale?: string) =>
-    new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" })
-      .formatToParts(when)
-      .find((p) => p.type === "month")?.value ?? "";
-  const own = name(locale);
-  return /\p{L}/u.test(own) ? own : name("en-GB");
+  const own = shortName(when, locale);
+  return /\p{L}/u.test(own) ? own : shortName(when, "en-GB");
+}
+
+const shortName = (when: Date, locale?: string) =>
+  new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" })
+    .formatToParts(when)
+    .find((p) => p.type === "month")?.value ?? "";
+
+/** The full name of a month, in English where `shortMonth` is. */
+export function longMonth(when: Date, locale?: string) {
+  const own = /\p{L}/u.test(shortName(when, locale));
+  return new Intl.DateTimeFormat(own ? locale : "en-GB", { month: "long" }).format(when);
 }
 
 /** What a screen reader says for a day: "Wed 16 Dec, journal entry, 2 events". */

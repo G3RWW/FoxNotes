@@ -1,4 +1,4 @@
-import { createSignal, For, flush, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, For, flush, onCleanup, Show } from "solid-js";
 import type { Calendar } from "./calendar/Calendar";
 import type { Capture } from "./capture/Capture";
 import type { Drawing } from "./drawing/Drawing";
@@ -11,6 +11,14 @@ import type { Graph } from "./graph/Graph";
 import { dayName, shiftDay } from "./journal/entries";
 import type { Journal } from "./journal/Journal";
 import type { Moodboard } from "./moodboard/Moodboard";
+import {
+  groupNotes,
+  type NoteGroup,
+  type NoteOrder,
+  sameGroups,
+  savedOrder,
+  saveOrder,
+} from "./noteOrder";
 import type { Settings } from "./settings/Settings";
 import type { Search } from "./switcher/Search";
 import type { Switcher } from "./switcher/Switcher";
@@ -37,6 +45,7 @@ import {
   listTags,
   meetingNote,
   type NoteEntry,
+  noteDateOrder,
   noteDates,
   noteProperties,
   onClipped,
@@ -180,6 +189,58 @@ export function App() {
 
   const onWindowFocus = () => setNow(new Date());
   window.addEventListener("focus", onWindowFocus);
+
+  const [noteOrder, setNoteOrder] = createSignal<NoteOrder>(savedOrder());
+  // Each note's date for the chosen order; null when sorted by name, or when asking failed.
+  const [dated, setDated] = createSignal<Map<string, string | null> | null>(null);
+  // The list under its date headings; null shows it by name.
+  const [groups, setGroups] = createSignal<NoteGroup[] | null>(null);
+  let arranged: NoteGroup[] | null = null;
+  let orderAsked = 0;
+  let sidebar!: HTMLElement;
+
+  // Asked again whenever the list is read again, which a save also leads to. A late answer is
+  // dropped.
+  createEffect(
+    () => [notes(), noteOrder()] as const,
+    ([list, order]) => {
+      const asked = ++orderAsked;
+      if (!list || order === "name") {
+        setDated(null);
+        return;
+      }
+      noteDateOrder(order).then(
+        (found) => asked === orderAsked && setDated(new Map(found)),
+        () => asked === orderAsked && setDated(null),
+      );
+    },
+  );
+
+  // Worked out again for another day too. An unchanged list is left alone; a changed one keeps the
+  // focus on the same note and stays where it was scrolled to.
+  createEffect(
+    () => {
+      const found = dated();
+      now();
+      return found && groupNotes(shownNotes(), found, new Date());
+    },
+    (next) => {
+      if (sameGroups(arranged, next)) return;
+      const focused = document.activeElement as HTMLElement | null;
+      const path = focused && sidebar.contains(focused) ? focused.dataset.path : undefined;
+      const top = arranged && next ? sidebar.querySelector(".note-list:not([hidden])") : null;
+      const scrolled = top?.scrollTop ?? 0;
+      arranged = next;
+      setGroups(next);
+      // After the list is redrawn.
+      queueMicrotask(() => {
+        if (top) top.scrollTop = scrolled;
+        if (path === undefined || focused === document.activeElement) return;
+        const same = [...sidebar.querySelectorAll<HTMLElement>("[data-path]")];
+        same.find((button) => button.dataset.path === path)?.focus({ preventScroll: true });
+      });
+    },
+  );
 
   // The quick switcher component, loaded on first Ctrl P; null while closed.
   const [switcher, setSwitcher] = createSignal<typeof Switcher | null>(null);
@@ -797,6 +858,19 @@ export function App() {
     </svg>
   );
 
+  const noteButton = (path: string, name: string) => (
+    <button
+      type="button"
+      class="note-link"
+      title={path}
+      data-path={path}
+      aria-current={current() === path ? "page" : undefined}
+      onClick={() => openNote(path)}
+    >
+      {name}
+    </button>
+  );
+
   return (
     <div class="app">
       <aside class="sidebar">
@@ -815,6 +889,7 @@ export function App() {
           </Show>
         </div>
         <nav
+          ref={sidebar}
           aria-label="Notes"
           style={{ flex: 1, "min-height": 0, display: "flex", "flex-direction": "column" }}
         >
@@ -941,23 +1016,56 @@ export function App() {
               </ul>
             )}
           </Show>
-          <ul class="note-list" hidden={!!tagList()}>
-            <For each={shownNotes()}>
-              {(note) => (
-                <li>
-                  <button
-                    type="button"
-                    class="note-link"
-                    title={note.path}
-                    aria-current={current() === note.path ? "page" : undefined}
-                    onClick={() => openNote(note.path)}
-                  >
-                    {note.name}
-                  </button>
-                </li>
-              )}
-            </For>
-          </ul>
+          <Show when={notes() && !tagList()}>
+            <label class="meta note-sort">
+              Sort
+              <select
+                value={noteOrder()}
+                onChange={(e) => {
+                  const order = e.currentTarget.value as NoteOrder;
+                  saveOrder(order);
+                  setNoteOrder(order);
+                }}
+              >
+                <option value="name">Name</option>
+                <option value="edited">Last edited</option>
+                <option value="created">Created</option>
+              </select>
+            </label>
+          </Show>
+          <Show
+            when={groups()}
+            fallback={
+              <ul class="note-list" hidden={!!tagList()}>
+                <For each={shownNotes()}>
+                  {(note) => <li>{noteButton(note.path, note.name)}</li>}
+                </For>
+              </ul>
+            }
+          >
+            {(all) => (
+              <div class="note-list" hidden={!!tagList()}>
+                {/* By id and path, so that a button stays while its note stays under a heading. */}
+                <For each={all().map((group) => group.id)}>
+                  {(id) => {
+                    const group = () => all().find((g) => g.id === id);
+                    return (
+                      <>
+                        <h2 class="meta note-group" id={`notes-${id}`}>
+                          {group()?.label}
+                        </h2>
+                        <ul class="note-group-list" aria-labelledby={`notes-${id}`}>
+                          <For each={group()?.paths ?? []}>
+                            {(path) => <li>{noteButton(path, noteName(path))}</li>}
+                          </For>
+                        </ul>
+                      </>
+                    );
+                  }}
+                </For>
+              </div>
+            )}
+          </Show>
         </nav>
         <div class="sidebar-foot">
           <Show when={notes()}>

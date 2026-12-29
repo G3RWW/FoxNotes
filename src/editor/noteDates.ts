@@ -7,7 +7,8 @@ import { shortMonth } from "../calendar/days";
 export type NoteDate = { at: string; about: "file" | "changed" | null };
 export type NoteDates = { created: NoteDate | null; edited: NoteDate | null };
 
-function parse(at: string) {
+/** The local time of a date in one of the two forms of `NoteDate.at`. */
+export function parseDate(at: string) {
   const [year, month, day, hour = 0, minute = 0, second = 0] = at.split(/[-T:]/).map(Number);
   return new Date(year, month - 1, day, hour, minute, second);
 }
@@ -23,7 +24,7 @@ function date(when: Date, year: boolean, locale?: string) {
 /** "just now", "5 min ago", "2h ago", "yesterday", "16 Dec" or "16 Dec 2025". A time more than a
  * minute ahead is its plain date. */
 export function ago(at: string, now: Date, locale?: string) {
-  const when = parse(at);
+  const when = parseDate(at);
   const timed = at.includes("T");
   const seconds = (now.getTime() - when.getTime()) / 1000;
   const plain = () => date(when, when.getFullYear() !== now.getFullYear(), locale);
@@ -37,7 +38,7 @@ export function ago(at: string, now: Date, locale?: string) {
 
 /** The full date and time, "about" first when it is only that. */
 export function fullDate({ at, about }: NoteDate, locale?: string) {
-  const when = parse(at);
+  const when = parseDate(at);
   const time = at.includes("T")
     ? `, ${new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(when)}`
     : "";
