@@ -4,6 +4,7 @@
 
 use crate::vault::{self, NoteEntry};
 use std::path::PathBuf;
+use std::time::SystemTime;
 
 /// What the note index compares to decide whether a note changed, before reading it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -11,6 +12,12 @@ pub struct NoteStat {
     pub size: u64,
     /// Last modified time in milliseconds since 1970.
     pub modified_ms: u64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct FileTimes {
+    pub made: Option<SystemTime>,
+    pub modified: Option<SystemTime>,
 }
 
 pub trait VaultStorage: Send + Sync {
@@ -30,6 +37,8 @@ pub trait VaultStorage: Send + Sync {
     /// A vault-root folder in any letter case, created when missing; returns its real name.
     fn ensure_folder(&self, name: &str) -> Result<String, String>;
     fn stat(&self, path: &str) -> Result<NoteStat, String>;
+    /// When a note's file was made and last changed, as far as the system tells.
+    fn file_times(&self, path: &str) -> Result<FileTimes, String>;
     /// Whether renaming `from` to `to` would replace another file.
     fn is_taken(&self, from: &str, to: &str) -> bool;
     fn rename_note(&self, from: &str, to: &str) -> Result<(), String>;
@@ -99,6 +108,15 @@ impl VaultStorage for FsVault {
 
     fn delete_note(&self, path: &str) -> Result<String, String> {
         vault::delete_note(&self.root, path)
+    }
+
+    fn file_times(&self, path: &str) -> Result<FileTimes, String> {
+        let meta =
+            std::fs::metadata(vault::resolve(&self.root, path)?).map_err(|e| e.to_string())?;
+        Ok(FileTimes {
+            made: meta.created().ok(),
+            modified: meta.modified().ok(),
+        })
     }
 
     fn stat(&self, path: &str) -> Result<NoteStat, String> {

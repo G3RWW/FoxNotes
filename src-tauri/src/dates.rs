@@ -2,7 +2,7 @@
 //! way Obsidian writes a date and time. This is the only place that decides what is written. When
 //! it isn't sure what the top of a note is, it leaves the note exactly as it is.
 
-use chrono::{NaiveDate, NaiveDateTime};
+use chrono::{NaiveDate, NaiveDateTime, NaiveTime, TimeDelta};
 use std::ops::Range;
 
 /// What happened to the note. Only a new one gets `created`: for an old one it would be a guess.
@@ -100,6 +100,108 @@ pub fn date_lines(text: &str) -> Vec<usize> {
     };
     let dates = found.keys.iter().filter(is_date);
     dates.map(|key| key.line).collect()
+}
+
+/// A date as it is shown: `YYYY-MM-DDTHH:MM:SS` in local time, or `YYYY-MM-DD` when only the day
+/// is known.
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+pub struct Shown {
+    pub at: String,
+    /// Why it is only about right; `None` when it is the note's own date.
+    pub about: Option<About>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum About {
+    /// The note has no date of its own, so this is the file's.
+    File,
+    /// The file changed after the note's own date, so this is the file's.
+    Changed,
+}
+
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+pub struct NoteDates {
+    pub created: Option<Shown>,
+    pub edited: Option<Shown>,
+}
+
+/// A date the note keeps.
+#[derive(Clone, Copy)]
+enum Kept {
+    Time(NaiveDateTime),
+    Day(NaiveDate),
+}
+
+impl Kept {
+    /// Whether `time` is after this date, by more than a minute or, for a day, on a later day.
+    fn is_before(self, time: NaiveDateTime) -> bool {
+        match self {
+            Kept::Time(kept) => time - kept > TimeDelta::minutes(1),
+            Kept::Day(day) => time.date() > day,
+        }
+    }
+
+    fn shown(self, about: Option<About>) -> Shown {
+        let at = match self {
+            Kept::Time(time) => time.format(FULL),
+            Kept::Day(day) => day.and_time(NaiveTime::MIN).format(DAY),
+        };
+        Shown {
+            at: at.to_string(),
+            about,
+        }
+    }
+}
+
+/// The note's date under the first of `names` it has, when that is plainly a date.
+fn kept(text: &str, found: &Properties, names: &[&str]) -> Option<Kept> {
+    let name = names
+        .iter()
+        .find(|name| found.keys.iter().any(|key| key.name == **name))?;
+    let mut same = found.keys.iter().filter(|key| key.name == *name);
+    let (Some(key), None) = (same.next(), same.next()) else {
+        return None;
+    };
+    let value = &text[key.value.clone()];
+    match form(value)? {
+        DAY => NaiveDate::parse_from_str(value, DAY).ok().map(Kept::Day),
+        form => NaiveDateTime::parse_from_str(value, form)
+            .ok()
+            .map(Kept::Time),
+    }
+}
+
+/// The dates to show for a note with this `text`, whose file the system says was made at `made`
+/// and last changed at `modified`. The note's own dates come first.
+pub fn shown(
+    text: &str,
+    made: Option<NaiveDateTime>,
+    modified: Option<NaiveDateTime>,
+) -> NoteDates {
+    let (created, updated) = match top(text) {
+        Top::Properties(found) => (kept(text, &found, &CREATED), kept(text, &found, &UPDATED)),
+        _ => (None, None),
+    };
+    let edited = match (updated, modified) {
+        (Some(kept), Some(time)) if kept.is_before(time) => {
+            Some((Kept::Time(time), Some(About::Changed)))
+        }
+        (Some(kept), _) => Some((kept, None)),
+        (None, time) => time.map(|time| (Kept::Time(time), Some(About::File))),
+    };
+    // Copies and sync give a file a new creation time, later than its last edit.
+    let believable = |made: &NaiveDateTime| edited.is_none_or(|(kept, _)| !kept.is_before(*made));
+    let created = match created {
+        Some(kept) => Some(kept.shown(None)),
+        None => made
+            .filter(believable)
+            .map(|time| Kept::Time(time).shown(Some(About::File))),
+    };
+    NoteDates {
+        created,
+        edited: edited.map(|(kept, about)| kept.shown(about)),
+    }
 }
 
 /// `now` in the form that `value` has, when that is plainly a date.
@@ -400,6 +502,83 @@ mod tests {
         let text = "---\na: 2020-01-01\nCreated: 2020-01-01\nupdated: soon\nedited: 2020-01-01 10:00\n---\ncreated: 2020-01-01";
         assert_eq!(date_lines(text), [2, 4]);
         assert!(date_lines("created: 2020-01-01").is_empty());
+    }
+
+    fn dates(
+        text: &str,
+        made: Option<&str>,
+        modified: &str,
+    ) -> [Option<(String, Option<About>)>; 2] {
+        let found = shown(text, made.map(at), Some(at(modified)));
+        [found.created, found.edited].map(|date| date.map(|d| (d.at, d.about)))
+    }
+
+    fn own(at: &str) -> Option<(String, Option<About>)> {
+        Some((at.into(), None))
+    }
+
+    fn file(at: &str, about: About) -> Option<(String, Option<About>)> {
+        Some((at.into(), Some(about)))
+    }
+
+    #[test]
+    fn shows_the_notes_own_dates() {
+        let note = "---\ncreated: 2026-12-16T14:03:00\nupdated: 2026-12-16 18:41\n---\n";
+        let both = [own("2026-12-16T14:03:00"), own("2026-12-16T18:41:00")];
+        let found = dates(note, Some("2026-12-20T00:00:00"), "2026-12-16T18:42:00");
+        assert_eq!(found, both);
+        let other = "---\nDate Created: 2025-01-02\nModified: 2026-12-16\n---\n";
+        assert_eq!(
+            dates(other, None, "2026-12-16T23:59:59"),
+            [own("2025-01-02"), own("2026-12-16")]
+        );
+        // A date in the future is given as it is; the editor words it.
+        let later = "---\nupdated: 2030-01-01T10:00:00\n---\n";
+        let found = dates(later, None, "2026-12-16T10:00:00");
+        assert_eq!(found[1], own("2030-01-01T10:00:00"));
+    }
+
+    #[test]
+    fn falls_back_to_the_files_times() {
+        let made = Some("2026-12-01T08:00:00");
+        let modified = "2026-12-16T10:00:00";
+        let both = [
+            file("2026-12-01T08:00:00", About::File),
+            file(modified, About::File),
+        ];
+        for text in [
+            "text",
+            "---\ncreated: soon\nupdated: 2026-12-16T10:00:00Z\n---\n",
+            "---\nupdated: 2020-01-01\nupdated: 2020-01-01\n---\n",
+        ] {
+            assert_eq!(dates(text, made, modified), both, "{text}");
+        }
+        assert_eq!(dates("text", None, modified)[0], None);
+        assert_eq!(
+            dates("text", Some("2026-12-17T00:00:00"), modified)[0],
+            None
+        );
+    }
+
+    #[test]
+    fn a_file_changed_after_its_own_date_shows_the_files_time() {
+        let note = |updated: &str| format!("---\nupdated: {updated}\n---\n");
+        let modified = "2026-12-17T00:00:30";
+        for updated in ["2026-12-16T23:59:29", "2026-12-16"] {
+            let found = dates(&note(updated), None, modified);
+            assert_eq!(found[1], file(modified, About::Changed), "{updated}");
+        }
+        for updated in ["2026-12-16T23:59:30", "2026-12-17"] {
+            assert_eq!(dates(&note(updated), None, modified)[1], own(updated));
+        }
+        // Creation is judged against the date that is shown.
+        let made = Some("2026-12-17T00:00:00");
+        let found = dates(&note("2026-12-16"), made, modified);
+        assert_eq!(found[0], file("2026-12-17T00:00:00", About::File));
+        assert_eq!(
+            dates(&note("2026-12-16"), made, "2026-12-16T12:00:00")[0],
+            None
+        );
     }
 
     /// Many made-up notes: without the lines of the dates, the text is what it was.
