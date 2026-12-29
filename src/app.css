@@ -1437,6 +1437,8 @@ button.export-card {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  box-sizing: border-box;
+  max-width: 784px;
   height: 100%;
 }
 
@@ -1445,6 +1447,11 @@ button.export-card {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+
+.drawing-tools[hidden],
+.drawing-body[hidden] {
+  display: none;
 }
 
 .drawing-body {
@@ -1482,6 +1489,44 @@ button.export-card {
   background: var(--surface);
   touch-action: none;
   cursor: crosshair;
+}
+
+/* The room for a drawing; the page in it keeps the drawing's shape and never grows past it. */
+.drawing-view {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 400px;
+  container-type: size;
+}
+
+.drawing-page {
+  position: relative;
+  border-radius: 8px;
+  outline: 1px solid var(--border);
+  background: var(--surface);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Layers blend with each other, not with the page's colour, as in the saved picture. */
+.drawing-stack {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+/* The list scrolls inside the screen, so Back stays in sight. */
+.drawing:has(.drawing-list) {
+  min-height: 0;
+}
+
+.drawing-list {
+  flex: 1;
+  width: 720px;
+  max-width: 100%;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .drawing-inks {

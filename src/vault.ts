@@ -120,6 +120,31 @@ export async function saveDrawing(name: string, kind: string, bytes: ArrayBuffer
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<string>("save_drawing", bytes, { headers: { "x-name": name, "x-kind": kind } });
 }
+/** Every `.psd` in the vault, the last changed first. */
+export const listDrawings = () => call<NoteEntry[]>("list_drawings");
+/** A `.psd` as raw bytes; refused over 200 MB. */
+export const readDrawing = (path: string) => call<ArrayBuffer>("read_drawing", { path });
+/** What a PSD was when it was opened or saved, to notice changes by other programs. */
+export type DrawingStat = { size: number; modifiedMs: number };
+export const drawingStat = (path: string) => call<DrawingStat>("drawing_stat", { path });
+/** Save FoxNotes' own drawing over itself: the PSD at `path`, or the PNG beside it. Refused when
+ * the PSD is no longer as `opened`; returns what it is now. */
+export async function replaceDrawing(
+  path: string,
+  kind: "psd" | "png",
+  bytes: ArrayBuffer,
+  opened: DrawingStat,
+) {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<DrawingStat>("replace_drawing", bytes, {
+    headers: {
+      "x-path": encodeURIComponent(path),
+      "x-kind": kind,
+      "x-size": String(opened.size),
+      "x-modified": String(opened.modifiedMs),
+    },
+  });
+}
 /** Links between existing notes as [from, to] path pairs, for the graph view. */
 export const linkGraph = () => call<[string, string][]>("link_graph");
 /** Every `.canvas` moodboard; read and write them with `readNote` / `writeNote`. */
