@@ -7,7 +7,8 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 /// What the note index compares to decide whether a note changed, before reading it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct NoteStat {
     pub size: u64,
     /// Last modified time in milliseconds since 1970.
@@ -31,6 +32,20 @@ pub trait VaultStorage: Send + Sync {
     fn read_image(&self, path: &str) -> Result<Vec<u8>, String>;
     /// Save a new drawing `.png` or `.psd`; never overwrites.
     fn create_drawing(&self, path: &str, bytes: &[u8]) -> Result<(), String>;
+    /// Every `.psd` drawing.
+    fn list_drawings(&self) -> Result<Vec<NoteEntry>, String>;
+    /// A `.psd` drawing's bytes, up to 200 MB.
+    fn read_drawing(&self, path: &str) -> Result<Vec<u8>, String>;
+    fn drawing_stat(&self, path: &str) -> Result<NoteStat, String>;
+    /// Save a drawing's PSD, or the PNG beside it, over the one there, if FoxNotes made it and its
+    /// PSD is still as `opened` says. Returns what the PSD is now.
+    fn replace_drawing(
+        &self,
+        path: &str,
+        kind: &str,
+        bytes: &[u8],
+        opened: NoteStat,
+    ) -> Result<NoteStat, String>;
     fn write_note(&self, path: &str, content: &str) -> Result<(), String>;
     /// Save a note and give its file these times, where the system can.
     fn write_note_at(&self, path: &str, content: &str, times: &FileTimes) -> Result<(), String>;
@@ -88,6 +103,28 @@ impl VaultStorage for FsVault {
 
     fn create_drawing(&self, path: &str, bytes: &[u8]) -> Result<(), String> {
         vault::create_drawing(&self.root, path, bytes)
+    }
+
+    fn list_drawings(&self) -> Result<Vec<NoteEntry>, String> {
+        vault::list_drawings(&self.root)
+    }
+
+    fn read_drawing(&self, path: &str) -> Result<Vec<u8>, String> {
+        vault::read_drawing(&self.root, path)
+    }
+
+    fn drawing_stat(&self, path: &str) -> Result<NoteStat, String> {
+        vault::drawing_stat(&self.root, path)
+    }
+
+    fn replace_drawing(
+        &self,
+        path: &str,
+        kind: &str,
+        bytes: &[u8],
+        opened: NoteStat,
+    ) -> Result<NoteStat, String> {
+        vault::replace_drawing(&self.root, path, kind, bytes, opened)
     }
 
     fn write_note(&self, path: &str, content: &str) -> Result<(), String> {

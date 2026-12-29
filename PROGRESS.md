@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-29 (build step 3, note list by date)
+- Last updated: 2026-12-29 (build step 8, reopen drawings)
 
 ## Where things stand
 
@@ -603,6 +603,19 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - For 5,000 notes the dates take about 40 ms (release build).
 - Checks: cargo test (184), clippy, fmt, Biome, Vitest (165) and `npm run build`. The list was tried in a browser with a stand-in for Rust. The real app window was not tried.
 
+## Done 2026-12-29, build step 8, reopen drawings
+
+- The Draw screen has "New" and "Open". Open lists the vault's `.psd` files, the last changed first, 24 at a time, with the PNG beside each as its picture. Escape or "Back" returns to the drawing.
+- Each top-level layer of the PSD becomes a layer: name, visibility, opacity, blend mode, and its pixels under the new strokes. Clear also clears those pixels, and Undo brings them back. A file without such layers opens as one picture.
+- A drawing keeps its shape and pixels when the window changes, and the pen draws where it points (`toDrawing`). Before, a resized window put the ink in the wrong place.
+- Save replaces the same two files, the PSD first. It does so only for a drawing with FoxNotes' own name, with nothing in it that FoxNotes can't write (`src/drawing/psd.ts`, an allow-list over what `ag-psd` reads and over the file's own parts), and unchanged since it was opened. Rust checks the name, the file and its size and time again (`replace_drawing`). Otherwise Save makes a new drawing, and the screen says so when the file opens.
+- When another program changed the file, nothing is written and "Save a copy" appears. When only the PNG fails, Save can be tried again.
+- New, or opening another drawing, asks about unsaved changes first.
+- Refused: a PSD over 200 MB, over 8192 pixels on a side, or needing over 1 GB for its layers.
+- The Draw and Graph screens fit the window; they were 80 px too tall.
+- Known: leaving the Draw screen still drops unsaved strokes without asking. Most files from other programs are saved as a copy, because those programs add their own data.
+- Checks: cargo test (186), clippy, fmt, Biome, Vitest (176) and `npm run build`. The screen was tried in a browser with a stand-in for Rust. The real app window, a real pen and files from Photoshop or Clip Studio were not tried.
+
 ## Next launch: build plan, in order
 
 
@@ -665,7 +678,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
-   - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Chunk 8 (PSD export) is done. Later: open a saved drawing again, lock / reorder / opacity / blend.
+   - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Chunk 8 (PSD export) is done. Opening a saved drawing again, and saving it back, is done. Later: lock and reorder layers, controls for opacity and blend mode.
    - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Chunk 12 (colour swatches from pictures) is done. Chunk 13 (link cards to notes) is done. Chunk 14 (making, moving and naming groups) is done. Chunk 15 (renaming a note updates its board cards) is done. Chunk 16 (deleting cards, with Undo) is done. Chunk 17 (renames and backlinks ignore case in every alphabet) is done.
    - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
    - map (`maplibre-gl` + `pmtiles` installed): build it reading a local PMTiles file; the tile source question is in "Waiting on owner".
