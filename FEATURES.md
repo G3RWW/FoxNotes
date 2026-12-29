@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-29 (reopen drawings)
+- Last updated: 2026-12-29 (layer controls)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -119,9 +119,9 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | Pen input with pressure and tilt (Windows Ink, Android stylus) | Pressure Built (Windows: Draw screen, every coalesced pen point); tilt Designed; not yet tried with a real pen |
 | Tools: pen, highlighter, eraser, lasso, text box, insert picture | Designed (Windows, Android tablet, Android phone) |
 | Colours, pen width, pressure on/off | Built (Windows: theme ink plus 7 fixed colours, width, pressure on/off); custom colour picker not yet |
-| Layers: show/hide, lock, reorder, blend mode, opacity, add | Add, show/hide, pick active Built (Windows); blend mode and opacity of an opened PSD are shown and kept; lock, reorder, and controls for blend mode and opacity Designed |
+| Layers: show/hide, lock, reorder, blend mode, opacity, add | Built (Windows: all of them, for the active layer; a locked layer refuses strokes, Clear and Undo; the lock is the PSD's own "Lock all") |
 | Per-layer effects: drop shadow, blur, colour adjust | Designed |
-| Save as PSD + PNG copy for Obsidian, and open it again | Built (Windows: Save writes the layered PSD beside the flattened PNG; New and Open, with a list of the drawings; later saves replace the same two files) |
+| Save as PSD + PNG copy for Obsidian, and open it again | Built (Windows: Save writes the layered PSD beside the flattened PNG; New and Open, with a list of the drawings; later saves replace the same two files; an unsaved drawing stays while other screens are open, and closing the window asks about it) |
 | Drawing embedded in a note as PNG, "Edit layers" opens the PSD | Designed (Windows) |
 | Palm rejection: ignore touch while the pen is down | Built (Windows) |
 | Speed-based pressure when the pen reports none | Planned |

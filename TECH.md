@@ -163,7 +163,7 @@ Solid 2 is four weeks old, so pin exact versions.
   - Nodes: text, file, link and group. Edges: from and to sides, ends, colour and label.
   - There is no rotation field, so picture rotation is a FoxNotes-only extra key *(verify Obsidian keeps unknown keys)*.
 - **Drawings:**
-  - PSD written by `ag-psd`, 8-bit RGB, top-level layers only, with the PNG flattened beside it.
+  - PSD written by `ag-psd`, 8-bit RGB, top-level layers only, with the PNG flattened beside it. A locked layer is written as "Lock all" (`lspf`); a file with a lock on only a part of a layer is saved as a copy.
   - Read by `ag-psd` too, with `useImageData` so no pixel changes on the way. It drops what it doesn't know without an error, so `src/drawing/psd.ts` decides whether a file can be saved in place. Check that list again when `ag-psd` is updated.
   - Limits for opening: 200 MB, 8192 pixels on a side, 1 GB for all layers.
   - Safe blend modes: normal, multiply, screen, overlay, darken, lighten, soft light, hard light, difference.

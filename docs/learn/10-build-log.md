@@ -1100,6 +1100,21 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/drawing/psd.ts`](../../src/drawing/psd.ts), `PLAIN_LAYER` and `isPlain`.
 
+## Step 8, layer controls: a drawing that waits for you
+
+**What was built:** each layer can be moved up or down, locked, made see-through and blended with the layers under it. And a drawing you haven't saved is still there after you looked at a note. A dot on "Draw" reminds you, and closing the window asks first.
+
+**Files:**
+
+- [`src/drawing/layers.ts`](../../src/drawing/layers.ts): moves a layer, and refuses changes to a locked one.
+- [`src/drawing/Drawing.tsx`](../../src/drawing/Drawing.tsx): the controls, and what happens when the screen is left.
+- [`src/drawing/psd.ts`](../../src/drawing/psd.ts): writes the lock into the PSD and reads it again.
+- [`src/App.tsx`](../../src/App.tsx): keeps the drawing, shows the dot and asks before closing.
+
+**The one new idea:** *hidden is not the same as gone.* Normally FoxNotes throws a screen away when you leave it, which frees memory. A drawing with unsaved strokes exists only in that screen, so throwing it away would lose them. Now the screen stays but is not shown, only for as long as something in it is unsaved. The rule is written once, where the Draw screen is placed on the page, so a new screen added later can't forget it.
+
+**Look at this file:** [`src/App.tsx`](../../src/App.tsx), `keptDrawing`.
+
 ## Next
 
 Back to the [course start](README.md).

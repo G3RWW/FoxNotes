@@ -1,7 +1,7 @@
 import { createEffect, createSignal, For, flush, onCleanup, Show } from "solid-js";
 import type { Calendar } from "./calendar/Calendar";
 import type { Capture } from "./capture/Capture";
-import type { Drawing } from "./drawing/Drawing";
+import type { Drawing, DrawingControls } from "./drawing/Drawing";
 import type { Autosave } from "./editor/autosave";
 import type { Dating } from "./editor/disk";
 import { NoteDatesLine } from "./editor/NoteInfo";
@@ -90,6 +90,12 @@ export function App() {
   const [settingsView, setSettingsView] = createSignal<typeof Settings | null>(null);
   const [tableView, setTableView] = createSignal<typeof Table | null>(null);
   const [drawingView, setDrawingView] = createSignal<typeof Drawing | null>(null);
+  // A drawing with unsaved changes stays mounted, hidden, while another screen is open.
+  const [keptDrawing, setKeptDrawing] = createSignal<typeof Drawing | null>(null);
+  const hiddenDrawing = () => !drawingView() && !!keptDrawing();
+  let drawing: DrawingControls | undefined;
+  // The vault that files are written to; it changes before Rust is asked to open another one.
+  let drawingVault = "";
   const [graphView, setGraphView] = createSignal<typeof Graph | null>(null);
   const [moodboardView, setMoodboardView] = createSignal<typeof Moodboard | null>(null);
   // The last rename, for Undo; cleared when another note opens.
@@ -406,6 +412,9 @@ export function App() {
   });
 
   async function open(folder: string) {
+    // A save that runs still belongs to the vault it began in.
+    await drawing?.settled();
+    drawingVault = folder;
     setNotes(await openVault(folder));
     setNoteBefore(null);
     setVaultName(folder.split(/[\\/]/).filter(Boolean).pop() ?? folder);
@@ -548,9 +557,24 @@ export function App() {
     // fails the window stays open with the error showing, so nothing typed is lost.
     import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
       getCurrentWindow().onCloseRequested(async (event) => {
-        if (autosave && !(await autosave.flush())) event.preventDefault();
+        if (autosave && !(await autosave.flush())) return event.preventDefault();
+        if (!keptDrawing()) return;
+        event.preventDefault();
+        await askAboutDrawing(async () => {
+          if (!autosave || (await autosave.flush())) await getCurrentWindow().destroy();
+        });
       }),
     );
+  }
+
+  // Before the window closes: the drawing screen, with its question about unsaved changes.
+  async function askAboutDrawing(close: () => void) {
+    cancelRename();
+    setSwitcher(null);
+    setSearch(null);
+    if (!drawingView()) await showDrawing();
+    flush();
+    if (drawingView()) drawing?.close(close);
   }
 
   const noteName = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
@@ -765,6 +789,8 @@ export function App() {
       setTasksView(null);
       setSettingsView(null);
       setTableView(null);
+      setGraphView(null);
+      setMoodboardView(null);
       setDrawingView(() => Drawing);
     } catch (e) {
       setError(String(e));
@@ -967,9 +993,14 @@ export function App() {
                 type="button"
                 class="bar-button"
                 aria-pressed={drawingView() ? "true" : "false"}
+                aria-label={hiddenDrawing() ? "Draw, unsaved drawing" : undefined}
+                title={hiddenDrawing() ? "Unsaved drawing" : undefined}
                 onClick={showDrawing}
               >
                 Draw
+                <Show when={hiddenDrawing()}>
+                  <span class="unsaved-dot" />
+                </Show>
               </button>
               <button
                 type="button"
@@ -1230,11 +1261,17 @@ export function App() {
               );
             }}
           </Show>
-          <Show when={drawingView()}>
+          <Show when={drawingView() ?? keptDrawing()}>
             {(View) => {
               const Component = View();
               return (
                 <Component
+                  shown={!!drawingView()}
+                  onKeep={(keep) => setKeptDrawing(() => (keep ? Component : null))}
+                  controls={(controls) => {
+                    drawing = controls;
+                  }}
+                  vault={() => drawingVault}
                   save={saveDrawing}
                   list={listDrawings}
                   read={readDrawing}
