@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-29 (build step 8, layer controls)
+- Last updated: 2026-12-29 (first Android build)
 
 ## Where things stand
 
@@ -627,6 +627,13 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Fixed: opening Draw from Graph or Boards showed both screens. Strokes drawn while a save ran were lost when New or another drawing waited for that save; now the question comes again.
 - Checks: Biome, Vitest (180) and `npm run build`. The screen was tried in a browser with a stand-in for Rust. The real app window, a real pen and the lock in Photoshop or Clip Studio were not tried.
 
+## Done 2026-12-29, build step 1, first Android build
+
+- The Android toolchain works on the PC Umbra: the three variables, the four Rust targets and Developer Mode are set. Its Java 25 works with the project's Gradle 9.9.
+- The Android project is in `src-tauri/gen/android` (made by `tauri android init`), with FoxNotes' placeholder icon instead of Tauri's.
+- `npx tauri android build --debug --apk --target aarch64` made an APK of about 150 MB; most of that is debug information.
+- Not tried: starting it on a phone. It can't open a vault yet, because the Android storage (SAF) isn't written.
+
 ## Next launch: build plan, in order
 
 
@@ -670,7 +677,7 @@ The build runs as `/loop /build-loop` on one PC at a time.
 
 Each milestone ends with the app running on the Windows PC and an Android phone, inside the performance budget. Move features to **Built** in FEATURES.md as they land.
 
-1. **Fresh project on the current stack.** Chunks 1–3 (front end, Tauri shell, ported vault code) are done. Left for step 1: the Android toolchain and running on the phone, which waits on the owner. The build moves on to step 2 meanwhile.
+1. **Fresh project on the current stack.** Chunks 1–3 (front end, Tauri shell, ported vault code) are done. The Android toolchain and a first Android build are done. Left for step 1: running on the phone, which waits on the owner. The build moves on to step 2 meanwhile.
    - Re-create the scaffold on Tauri 2.13, Solid 2, Vite 8, TypeScript 7 and Biome.
    - Set up separate desktop and mobile capability files, `removeUnusedCommands`, a hidden-until-painted window, and the release profile.
    - Bring over the hardened vault code (path rules, atomic save, tests) and `markdown-lite.ts` from the old local scaffold.
@@ -719,7 +726,6 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 - Moodboard rotation: open a board with a rotated card in Obsidian, move a card there, and check that `foxnotes-rotation` is still in the file.
 - Map view (step 8): where map tiles come from: a PMTiles file you download into the vault (works offline; the default the build will use), or an online tile service (and its terms)?
 - Reminders (step 5): decide how a task carries its due date and reminder time (FEATURES.md open question). Then they need the Windows scheduled-toast API (fires while FoxNotes is closed) and an installed build to test; Android uses inexact alarms.
-- Android: `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` are not set on this PC. The SDK folder exists under `%LOCALAPPDATA%\Android\Sdk`. Needed for the Android build and its licences.
 - Connect the Android phone (USB debugging), and decide the Android signing key (owner-only).
 - Confirm the app identifier `app.foxnotes.notes` (in `src-tauri/tauri.conf.json`) before the first Android release; it becomes the Android package name and cannot change afterwards.
 

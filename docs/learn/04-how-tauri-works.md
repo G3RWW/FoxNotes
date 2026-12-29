@@ -209,7 +209,7 @@ Tauri 2 builds for desktop (Windows) and mobile (Android) from the same code.
 - Some plugins exist only on desktop (window-state, global-shortcut). TECH.md has a Windows and Android column.
 - Android has its own file rules (chapter 6, VaultStorage).
 
-Building for Android needs extra tools (chapter 7) and is planned for the end of build step 1.
+Building for Android needs extra tools (chapter 7). The first Android build was made on 2026-12-29.
 
 ## Try it
 
