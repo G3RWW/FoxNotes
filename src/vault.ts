@@ -139,9 +139,37 @@ export const writeNote = (path: string, content: string) =>
 /** Save typed text, with the note's dates unless `date` is null; returns the text as written. */
 export const saveNote = (path: string, text: string, date: "new" | "edited" | null) =>
   call<string>("save_note", { path, text, date });
-/** Whether FoxNotes writes `created` and `updated` in notes. */
+/** Whether FoxNotes writes when a note was created and last edited in its properties. */
 export const recordDates = () => call<boolean>("record_dates");
 export const setRecordDates = (on: boolean) => call<void>("set_record_dates", { on });
+/** The names of the two date properties FoxNotes adds, and every name a note can have for the
+ * first, in lower case and in the order they count. */
+export type DateNames = { created: string; updated: string; knownCreated: string[] };
+export const dateNames = () => call<DateNames>("date_names");
+/** Change one name; empty is the usual one. The error says why it can't be used. */
+export const setDateName = (which: "created" | "updated", name: string) =>
+  call<DateNames>("set_date_name", { which, name });
+/** Notes that were left alone, with the paths of the first few. */
+export type LeftNotes = { count: number; paths: string[] };
+/** How many notes get which dates; `have` counts those that need none. */
+export type OldDatesPreview = {
+  both: number;
+  edited: number;
+  created: number;
+  have: number;
+  /** Notes in a templates folder, which get none. */
+  templates: number;
+  left: LeftNotes;
+};
+export type OldDatesAdded = { added: number; failed: LeftNotes };
+export type OldDatesRemoved = { removed: number; changed: number; failed: LeftNotes };
+// `vault` is the folder of the open vault; Rust refuses when another one is open by then.
+export const previewOldDates = (vault: string) =>
+  call<OldDatesPreview>("preview_old_dates", { vault });
+export const addOldDates = (vault: string) => call<OldDatesAdded>("add_old_dates", { vault });
+export const undoOldDates = (vault: string) => call<OldDatesRemoved>("undo_old_dates", { vault });
+/** How many notes `undoOldDates` can take the dates out of again; null when there is no undo. */
+export const oldDatesAdded = (vault: string) => call<number | null>("old_dates_added", { vault });
 
 /** Desktop: run `onChange` when notes change outside FoxNotes. Returns a function that stops listening. */
 export async function onNotesChanged(onChange: (paths: string[]) => void): Promise<() => void> {

@@ -19,6 +19,7 @@ pub mod links;
 pub mod meeting;
 #[cfg(desktop)]
 pub mod notion;
+pub mod old_dates;
 #[cfg(windows)]
 pub mod pdf;
 pub mod picture;
@@ -135,7 +136,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::new().build())
         .manage(commands::OpenVault::default())
-        .manage(commands::CaptureShortcut::default());
+        .manage(commands::CaptureShortcut::default())
+        .manage(commands::OldDates::default());
     #[cfg(desktop)]
     let builder = builder
         .manage(commands::Watching::default())
@@ -181,6 +183,12 @@ pub fn run() {
             commands::save_note,
             commands::record_dates,
             commands::set_record_dates,
+            commands::date_names,
+            commands::set_date_name,
+            commands::preview_old_dates,
+            commands::add_old_dates,
+            commands::undo_old_dates,
+            commands::old_dates_added,
             commands::daily_note,
             commands::append_daily,
             commands::capture_note,

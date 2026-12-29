@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-29 (dates under the title)
+- Last updated: 2026-12-29 (date settings)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -30,7 +30,7 @@ Status key: **Built** = code exists (platforms named) · **Designed** = on the d
 | A moodboard card's angle is saved as the extra key `foxnotes-rotation` in the `.canvas` file | JSON Canvas 1.0 has no rotation; Obsidian shows the card upright |
 | A colour swatch on a board is a text card holding its hex code, with the standard `color` field | Obsidian can open it |
 | Copy Obsidian's ideas, never its code or look | Obsidian is proprietary |
-| Every note records `created` and `updated` in its frontmatter, written in the same save as the text; old notes are never bulk-edited without a preview and undo. A missing `created` is not guessed when an old note is edited, and a note that already has another common name for these dates (such as `modified` or `date created`) keeps it | Obsidian has no reliable created/edited dates; file times are reset by sync tools |
+| Every note records `created` and `updated` in its frontmatter, written in the same save as the text; old notes are never bulk-edited without a preview and undo. A missing `created` is not guessed when an old note is edited, and a note that already has another common name for these dates (such as `modified` or `date created`) keeps it. Dates for old notes come from the file's times, and the file's modified time is put back after writing | Obsidian has no reliable created/edited dates; file times are reset by sync tools. Without putting the time back, every old note would look edited today |
 | The first-launch tutorial practises on an in-memory sample note that is never saved unless the owner taps "Keep this note" | Learning must not touch the vault |
 | Device calendar events are read-only and never copied into the vault; only a "Meeting note" the owner creates is saved | Keep the vault plain notes; no calendar sync to manage |
 | Calendar events come from `.ics` files the owner picks. The list of files stays on the PC, not in the vault, and the files are only read | Windows does hand its calendar to an ordinary program, but it is empty: the Mail and Calendar app that filled it was retired, and the new Outlook doesn't seem to |
@@ -182,7 +182,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | Checklists collected across notes into a Today view, with due dates | Built (Windows: Tasks view grouped Overdue / Today / Upcoming / No date; tick to mark done in the note; `📅 YYYY-MM-DD` read as due; setting a due date not yet) |
 | Reminders and notifications for tasks and daily notes | Designed (Windows, Android phone); build waits on the task due-date question |
 | Natural-language dates in text ("next Monday" becomes a date property) | Designed (Windows, Android phone) |
-| Created and edited dates recorded automatically in every note (`created`, `updated`), shown under the title, Settings › Dates | Built (Windows: written in the same save as the text, with the switch "Record dates in notes"; the properties at the top of a note are folded to one row in the editor; the line of dates under the title opens Note info); choosing the names and dates for old notes Designed (Windows, Android phone) |
+| Created and edited dates recorded automatically in every note (`created`, `updated`), shown under the title, Settings › Dates | Built (Windows: written in the same save as the text, with the switch "Record dates in notes"; the properties at the top of a note are folded to one row in the editor; the line of dates under the title opens Note info; the names of the two properties can be chosen; "Add dates to old notes" shows a count first and can be undone). Android phone Designed |
 | Journal: diary feed of daily notes, week strip, quick-add timestamped line, On this day, yesterday/tomorrow, optional mood | Feed, Yesterday / Tomorrow, quick-add and On this day Built (Windows: newest 30 with date and preview, Write today; day buttons on any daily note; quick-add appends `- HH:MM text` to today; On this day links to the same date in past months and years); week strip and mood Designed (Windows, Android phone, web) |
 | Device calendar events on calendar days (read-only) with "Meeting note" | Calendar screen with events from `.ics` files Built (Windows: month grid with journal dots and events, day panel, repeating events, time zones). "Meeting note", and the notes created or last edited on the day, Built (Windows). Android phone Designed |
 

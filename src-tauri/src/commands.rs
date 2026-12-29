@@ -1,16 +1,15 @@
 //! The commands the front end calls. Thin wrappers over `OpenVault`, which holds the open
 //! vault and its cached index, so the logic is testable without a running app.
 
-use crate::dates::{self, Change, NoteDates, dated};
+use crate::dates::{self, Change, Dating, Names, NoteDates, dated};
 use crate::index::NoteIndex;
+use crate::old_dates;
 use crate::picture;
 use crate::storage::{FsVault, VaultStorage};
 use crate::vault::NoteEntry;
-use chrono::{DateTime, Local, NaiveDateTime};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::SystemTime;
 use tauri::image::Image;
 use tauri::{Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -21,6 +20,7 @@ const SETTINGS: &str = "settings.json";
 const LAST_VAULT: &str = "lastVault";
 /// "Record dates in notes". On until it is switched off.
 const RECORD_DATES: &str = "recordDates";
+const DATE_NAMES: &str = "dateNames";
 #[cfg(desktop)]
 const CALENDAR_FILES: &str = "calendarFiles";
 
@@ -93,7 +93,7 @@ fn endings_of(file: &str, text: String) -> String {
     }
 }
 
-/// Where a `now` is asked for, it is the time for the note's dates, and `None` when they are off.
+/// Where a `dating` is asked for, it is what the note's dates get, and `None` when they are off.
 impl OpenVault {
     /// Open the folder at `root` as the vault, using the index cached under `cache_dir`.
     pub fn open(&self, root: &Path, cache_dir: &Path) -> Result<Vec<NoteEntry>, String> {
@@ -133,15 +133,15 @@ impl OpenVault {
     }
 
     /// The dates to show for a note; only reads.
-    pub fn note_dates(&self, path: &str) -> Result<NoteDates, String> {
+    pub fn note_dates(&self, path: &str, names: &Names) -> Result<NoteDates, String> {
         self.with(|s| {
             let text = s.store.read_note(path)?;
             let times = s.store.file_times(path)?;
-            let local = |time: SystemTime| DateTime::<Local>::from(time).naive_local();
             Ok(dates::shown(
                 &text,
-                times.made.map(local),
-                times.modified.map(local),
+                times.made.map(dates::local),
+                times.modified.map(dates::local),
+                names,
             ))
         })
     }
@@ -158,7 +158,7 @@ impl OpenVault {
         path: &str,
         text: String,
         change: Option<Change>,
-        now: Option<NaiveDateTime>,
+        dating: Option<&Dating>,
     ) -> Result<String, String> {
         self.with(|s| {
             // A note that can't be read is left to `write_note`, which says what is wrong.
@@ -172,7 +172,7 @@ impl OpenVault {
             }
             let is_note = path.to_lowercase().ends_with(".md");
             let text = match change.filter(|_| is_note) {
-                Some(change) => dated(text, now, change),
+                Some(change) => dated(text, dating, change),
                 None => text,
             };
             let text = match file {
@@ -321,7 +321,7 @@ impl OpenVault {
         path: &str,
         line: usize,
         text: &str,
-        now: Option<NaiveDateTime>,
+        dating: Option<&Dating>,
     ) -> Result<(), String> {
         self.with(|s| {
             let note = s.store.read_note(path)?;
@@ -341,7 +341,8 @@ impl OpenVault {
                     out.push_str(l);
                 }
             }
-            s.store.write_note(path, &dated(out, now, Change::Edited))
+            s.store
+                .write_note(path, &dated(out, dating, Change::Edited))
         })
     }
 
@@ -354,7 +355,7 @@ impl OpenVault {
         key: &str,
         from: &str,
         to: &str,
-        now: Option<NaiveDateTime>,
+        dating: Option<&Dating>,
     ) -> Result<(), String> {
         self.with(|s| {
             let note = s.store.read_note(path)?;
@@ -370,9 +371,9 @@ impl OpenVault {
             if changed == note {
                 return Ok(());
             }
-            let now = now.filter(|_| !dates::is_updated(key));
+            let dating = dating.filter(|dating| !dating.names.is_updated(key));
             s.store
-                .write_note(path, &dated(changed, now, Change::Edited))
+                .write_note(path, &dated(changed, dating, Change::Edited))
         })
     }
 
@@ -387,10 +388,16 @@ impl OpenVault {
     }
 
     /// Search note contents; see `search::search`. Uses the notes as of the last listing.
-    pub fn search(&self, query: &str) -> Result<Vec<crate::search::Hit>, String> {
+    pub fn search(&self, query: &str, names: &Names) -> Result<Vec<crate::search::Hit>, String> {
         self.with(|s| {
             let paths: Vec<String> = s.index.notes.keys().cloned().collect();
-            Ok(crate::search::search(s.store.as_ref(), &paths, query, 200))
+            Ok(crate::search::search(
+                s.store.as_ref(),
+                &paths,
+                query,
+                200,
+                names,
+            ))
         })
     }
 
@@ -409,7 +416,7 @@ impl OpenVault {
 
     /// Create an empty note, but for its dates, at the vault root as `Untitled.md`, `Untitled 1.md`, ... (like
     /// Obsidian) and return its path. Never overwrites: the first name not in use wins.
-    pub fn create(&self, now: Option<NaiveDateTime>) -> Result<String, String> {
+    pub fn create(&self, dating: Option<&Dating>) -> Result<String, String> {
         self.with(|s| {
             let path = (0..)
                 .map(|i| {
@@ -422,7 +429,7 @@ impl OpenVault {
                 .find(|p| s.store.stat(p).is_err())
                 .ok_or("no free name")?;
             s.store
-                .write_note(&path, &dated(String::new(), now, Change::New))?;
+                .write_note(&path, &dated(String::new(), dating, Change::New))?;
             Ok(path)
         })
     }
@@ -433,10 +440,10 @@ impl OpenVault {
     pub fn meeting_note(
         &self,
         meeting: &crate::meeting::Meeting,
-        now: Option<NaiveDateTime>,
+        dating: Option<&Dating>,
     ) -> Result<String, String> {
         let note = meeting.note()?;
-        let text = dated(note.text, now, Change::New);
+        let text = dated(note.text, dating, Change::New);
         self.with(|s| {
             // A second request finds the note of the first here, because each holds the vault.
             s.index.refresh(s.store.as_ref())?;
@@ -563,7 +570,7 @@ impl OpenVault {
         &self,
         date: &str,
         line: &str,
-        now: Option<NaiveDateTime>,
+        dating: Option<&Dating>,
     ) -> Result<String, String> {
         let path = self.daily(date)?;
         let line = line.replace(['\r', '\n'], " ");
@@ -579,7 +586,7 @@ impl OpenVault {
             }
             text.push_str(line.trim_end());
             text.push('\n');
-            s.store.write_note(&path, &dated(text, now, change))?;
+            s.store.write_note(&path, &dated(text, dating, change))?;
             Ok(path.clone())
         })
     }
@@ -591,7 +598,7 @@ impl OpenVault {
         &self,
         date: &str,
         text: &str,
-        now: Option<NaiveDateTime>,
+        dating: Option<&Dating>,
     ) -> Result<String, String> {
         self.daily(date)?; // Only for its date check.
         let added = text.trim_end().replace("\r\n", "\n");
@@ -615,7 +622,7 @@ impl OpenVault {
             }
             note.push_str(&added.replace('\n', eol));
             note.push_str(eol);
-            s.store.write_note(&path, &dated(note, now, change))?;
+            s.store.write_note(&path, &dated(note, dating, change))?;
             Ok(path)
         })
     }
@@ -625,17 +632,41 @@ impl OpenVault {
         self.with(|s| Ok(s.root.clone()))
     }
 
+    /// Run `work` while nothing else in FoxNotes reads or writes notes: typing is saved before or
+    /// after it, never in between.
+    pub fn hold<T>(&self, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+        let _vault = self.0.lock().map_err(|e| e.to_string())?;
+        work()
+    }
+
+    /// Read the notes that changed, so that the next listing has little left to do.
+    pub fn catch_up(&self) {
+        let _ = self.with(|s| s.index.refresh(s.store.as_ref()));
+    }
+
     fn with<T>(&self, f: impl FnOnce(&mut Session) -> Result<T, String>) -> Result<T, String> {
         let mut guard = self.0.lock().map_err(|e| e.to_string())?;
         f(guard.as_mut().ok_or("no vault is open")?)
     }
 }
 
-/// The time for a note's dates, or nothing when they are off or that can't be read.
-fn date_now(app: &tauri::AppHandle) -> Option<NaiveDateTime> {
+/// What a note's dates get, or nothing when they are off or that can't be read.
+fn dating(app: &tauri::AppHandle) -> Option<Dating> {
     record_dates(app.clone())
         .is_ok_and(|on| on)
-        .then(dates::now)
+        .then(|| Dating {
+            now: dates::now(),
+            names: names(app),
+        })
+}
+
+/// The chosen names of the two dates. The usual ones when none are, or when the settings file was
+/// changed into something that can't be used.
+fn names(app: &tauri::AppHandle) -> Names {
+    let saved = app.store(SETTINGS).ok().and_then(|s| s.get(DATE_NAMES));
+    let name = |which: &str| Some(saved.as_ref()?.get(which)?.as_str()?.to_owned());
+    let [created, updated] = ["created", "updated"].map(|which| name(which).unwrap_or_default());
+    Names::new(&created, &updated).unwrap_or_default()
 }
 
 /// Whether FoxNotes writes `created` and `updated` in notes ("Record dates in notes").
@@ -650,6 +681,112 @@ pub fn set_record_dates(app: tauri::AppHandle, on: bool) -> Result<(), String> {
     let store = app.store(SETTINGS).map_err(|e| e.to_string())?;
     store.set(RECORD_DATES, on);
     store.save().map_err(|e| e.to_string())
+}
+
+/// The names of the two dates, as FoxNotes adds and knows them.
+#[tauri::command]
+pub fn date_names(app: tauri::AppHandle) -> Names {
+    names(&app)
+}
+
+/// Change the name of one date; an empty one is the usual one. Refused, with the reason, when it
+/// can't be used, and then the old name stays.
+#[tauri::command]
+pub fn set_date_name(app: tauri::AppHandle, which: Which, name: String) -> Result<Names, String> {
+    let old = names(&app);
+    let names = match which {
+        Which::Created => Names::new(&name, old.updated()),
+        Which::Updated => Names::new(old.created(), &name),
+    }?;
+    let store = app.store(SETTINGS).map_err(|e| e.to_string())?;
+    let value = serde_json::json!({ "created": names.created(), "updated": names.updated() });
+    store.set(DATE_NAMES, value);
+    store.save().map_err(|e| e.to_string())?;
+    Ok(names)
+}
+
+/// Held while old notes are read or changed for their dates, so that happens one at a time.
+#[derive(Default)]
+pub struct OldDates(Mutex<()>);
+
+/// Run `work` with the folder of the open vault, which must still be the one at `vault`, and the
+/// folder for the record. It reads or writes every note, so never on the main thread.
+async fn with_old_dates<T: Send + 'static>(
+    app: tauri::AppHandle,
+    vault: String,
+    work: impl FnOnce(&tauri::AppHandle, &Path, &Path) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let old_dates = app.state::<OldDates>();
+        let _running = old_dates
+            .0
+            .try_lock()
+            .map_err(|_| "FoxNotes is still busy with the dates.")?;
+        let root = app.state::<OpenVault>().root()?;
+        if root != Path::new(&vault) {
+            return Err("Another vault is open now.".into());
+        }
+        let data = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+        work(&app, &root, &data)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Count what "Add dates to old notes" would do. Changes nothing.
+#[tauri::command]
+pub async fn preview_old_dates(
+    app: tauri::AppHandle,
+    vault: String,
+) -> Result<old_dates::Preview, String> {
+    with_old_dates(app, vault, |app, root, _| {
+        old_dates::preview(root, &names(app))
+    })
+    .await
+}
+
+/// Give old notes their missing dates from their files.
+#[tauri::command]
+pub async fn add_old_dates(
+    app: tauri::AppHandle,
+    vault: String,
+) -> Result<old_dates::Added, String> {
+    with_old_dates(app, vault, |app, root, data| {
+        old_dates::add(&app.state::<OpenVault>(), root, &names(app), data)
+    })
+    .await
+}
+
+/// Take the added dates out of the notes that didn't change since.
+#[tauri::command]
+pub async fn undo_old_dates(
+    app: tauri::AppHandle,
+    vault: String,
+) -> Result<old_dates::Removed, String> {
+    with_old_dates(app, vault, |app, root, data| {
+        old_dates::undo(&app.state::<OpenVault>(), root, data)
+    })
+    .await
+}
+
+/// How many notes of the vault `undo_old_dates` can take the added dates out of, if any.
+#[tauri::command]
+pub async fn old_dates_added(
+    app: tauri::AppHandle,
+    vault: String,
+) -> Result<Option<usize>, String> {
+    let data = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || old_dates::added(Path::new(&vault), &data))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// One of the two dates of a note.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Which {
+    Created,
+    Updated,
 }
 
 /// A note's frontmatter properties as display text.
@@ -702,8 +839,12 @@ pub fn read_note(state: State<OpenVault>, path: String) -> Result<String, String
 }
 
 #[tauri::command]
-pub fn note_dates(state: State<OpenVault>, path: String) -> Result<NoteDates, String> {
-    state.note_dates(&path)
+pub fn note_dates(
+    app: tauri::AppHandle,
+    state: State<OpenVault>,
+    path: String,
+) -> Result<NoteDates, String> {
+    state.note_dates(&path, &names(&app))
 }
 
 #[tauri::command]
@@ -735,7 +876,7 @@ pub fn set_property(
     from: String,
     to: String,
 ) -> Result<(), String> {
-    state.set_property(&path, &key, &from, &to, date_now(&app))
+    state.set_property(&path, &key, &from, &to, dating(&app).as_ref())
 }
 
 #[tauri::command]
@@ -746,7 +887,7 @@ pub fn complete_task(
     line: usize,
     text: String,
 ) -> Result<(), String> {
-    state.complete_task(&path, line, &text, date_now(&app))
+    state.complete_task(&path, line, &text, dating(&app).as_ref())
 }
 
 #[tauri::command]
@@ -784,10 +925,11 @@ pub fn rename_note(state: State<OpenVault>, path: String, name: String) -> Resul
 
 #[tauri::command]
 pub fn search_notes(
+    app: tauri::AppHandle,
     state: State<OpenVault>,
     query: String,
 ) -> Result<Vec<crate::search::Hit>, String> {
-    state.search(&query)
+    state.search(&query, &names(&app))
 }
 
 #[tauri::command]
@@ -797,7 +939,7 @@ pub fn backlinks(state: State<OpenVault>, path: String) -> Result<Vec<String>, S
 
 #[tauri::command]
 pub fn create_note(app: tauri::AppHandle, state: State<OpenVault>) -> Result<String, String> {
-    state.create(date_now(&app))
+    state.create(dating(&app).as_ref())
 }
 
 /// Raw bytes, not JSON, so images cross IPC cheaply (TECH.md).
@@ -856,7 +998,7 @@ pub fn append_daily(
     date: String,
     line: String,
 ) -> Result<String, String> {
-    state.append_daily(&date, &line, date_now(&app))
+    state.append_daily(&date, &line, dating(&app).as_ref())
 }
 
 #[tauri::command]
@@ -866,7 +1008,7 @@ pub fn capture_note(
     date: String,
     text: String,
 ) -> Result<String, String> {
-    state.capture_note(&date, &text, date_now(&app))
+    state.capture_note(&date, &text, dating(&app).as_ref())
 }
 
 #[tauri::command]
@@ -1124,7 +1266,7 @@ pub async fn import_texts(
             .into_iter()
             .map(|file| file.into_path().map_err(|e| e.to_string()))
             .collect::<Result<Vec<_>, _>>()?;
-        crate::import::import_texts(vault, &files, date_now(&settings)).map(Some)
+        crate::import::import_texts(vault, &files, dating(&settings).as_ref()).map(Some)
     })
     .await
 }
@@ -1287,7 +1429,7 @@ pub fn meeting_note(
     state: State<OpenVault>,
     event: crate::meeting::Meeting,
 ) -> Result<String, String> {
-    state.meeting_note(&event, date_now(&app))
+    state.meeting_note(&event, dating(&app).as_ref())
 }
 
 /// Write a file exactly as it is given: a deleted note brought back, or a moodboard. Typed text
@@ -1307,7 +1449,7 @@ pub fn save_note(
     text: String,
     date: Option<Change>,
 ) -> Result<String, String> {
-    state.save(&path, text, date, date_now(&app))
+    state.save(&path, text, date, dating(&app).as_ref())
 }
 
 #[cfg(test)]
@@ -1438,21 +1580,24 @@ mod tests {
     fn note_dates_reads_a_note_of_the_vault() {
         let note = "---\ncreated: 2020-01-02T03:04:05\n---\ntext";
         let (open, base) = vault_with("note-dates", &[("a.md", note)]);
-        let found = open.note_dates("a.md").unwrap();
+        let found = open.note_dates("a.md", &Names::default()).unwrap();
         assert_eq!(found.created.unwrap().at, "2020-01-02T03:04:05");
         assert!(found.edited.unwrap().about.is_some());
         fs::create_dir_all(base.join("vault/.obsidian")).unwrap();
         fs::write(base.join("vault/.obsidian/a.md"), "x").unwrap();
         fs::write(base.join("out.md"), "x").unwrap();
         for bad in ["Missing.md", "../out.md", ".obsidian/a.md"] {
-            assert!(open.note_dates(bad).is_err(), "{bad}");
+            assert!(open.note_dates(bad, &Names::default()).is_err(), "{bad}");
         }
         assert_eq!(fs::read_to_string(base.join("vault/a.md")).unwrap(), note);
         let _ = fs::remove_dir_all(&base);
     }
 
-    fn a_time() -> Option<NaiveDateTime> {
-        chrono::NaiveDate::from_ymd_opt(2026, 12, 28)?.and_hms_opt(14, 3, 0)
+    fn a_time() -> Option<Dating> {
+        Some(Dating {
+            now: chrono::NaiveDate::from_ymd_opt(2026, 12, 28)?.and_hms_opt(14, 3, 0)?,
+            names: Names::default(),
+        })
     }
 
     const NEW: &str = "created: 2026-12-28T14:03:00\nupdated: 2026-12-28T14:03:00\n";
@@ -1460,7 +1605,8 @@ mod tests {
 
     #[test]
     fn every_way_to_make_or_change_a_note_dates_it() {
-        let now = a_time();
+        let dating = a_time();
+        let now = dating.as_ref();
         let (open, base) = vault_with(
             "dated",
             &[
@@ -1559,7 +1705,9 @@ mod tests {
         ] {
             let expect = |text: String| if windows { crlf(&text) } else { text };
             let save = |text: &str, change| {
-                let written = open.save(path, text.to_owned(), change, a_time()).unwrap();
+                let written = open
+                    .save(path, text.to_owned(), change, a_time().as_ref())
+                    .unwrap();
                 assert_eq!(written, open.read(path).unwrap(), "{path}");
                 written
             };
@@ -1576,7 +1724,8 @@ mod tests {
 
     #[test]
     fn typed_text_is_dated_only_when_asked_and_only_when_it_changed() {
-        let now = a_time();
+        let dating = a_time();
+        let now = dating.as_ref();
         let (open, base) = vault_with("save", &[("a.md", "one\r\ntwo"), ("b.md", "x")]);
         let vault = base.join("vault");
         let read = |path: &str| open.read(path).unwrap();

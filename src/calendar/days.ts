@@ -98,7 +98,20 @@ export const meetingNoteOf = (notes: Map<string, string>, event: CalendarEvent) 
 const CREATED =
   /^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 
-/** The day in a `created` property: a date, or a date and time. */
+/** The note's creation date: its value under the first of `names` it has, read as dates.rs does.
+ * Twice the same name is broken, and no one can say which of them counts. */
+function createdValue(properties: Record<string, string> | undefined, names: string[]) {
+  if (!properties) return undefined;
+  const plain = (key: string) => key.replace(/^(["'])(.*)\1$/, "$2").toLowerCase();
+  const all = Object.entries(properties).map(([key, value]) => [plain(key), value]);
+  for (const name of names) {
+    const same = all.filter(([key]) => key === name);
+    if (same.length) return same.length === 1 ? same[0][1] : undefined;
+  }
+  return undefined;
+}
+
+/** The day in such a property: a date, or a date and time. */
 function createdDay(value: string | undefined) {
   const match = CREATED.exec(value ?? "");
   if (!match) return null;
@@ -110,11 +123,13 @@ function createdDay(value: string | undefined) {
 export type DayNotes = { created: NoteEntry[]; edited: NoteEntry[] };
 
 /** For each day the notes created on it and, last change first, the others last edited on it.
- * `journal` has each day's journal entry, which is left out of that day. */
+ * `journal` has each day's journal entry, which is left out of that day. `createdNames` are the
+ * names of the creation date, in lower case. */
 export function notesByDay(
   notes: NoteEntry[],
   all: AllProperties,
   journal: Map<string, string>,
+  createdNames: string[],
 ): Map<string, DayNotes> {
   const byDay = new Map<string, DayNotes>();
   const add = (day: string, list: keyof DayNotes, note: NoteEntry) => {
@@ -128,7 +143,7 @@ export function notesByDay(
   };
   const properties = new Map(all);
   for (const note of notes) {
-    const created = createdDay(properties.get(note.path)?.created);
+    const created = createdDay(createdValue(properties.get(note.path), createdNames));
     if (created) add(created, "created", note);
     // 0 means that the system couldn't say.
     const edited = note.modifiedMs ? dayName(new Date(note.modifiedMs)) : null;

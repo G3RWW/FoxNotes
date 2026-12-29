@@ -32,11 +32,15 @@ pub trait VaultStorage: Send + Sync {
     /// Save a new drawing `.png` or `.psd`; never overwrites.
     fn create_drawing(&self, path: &str, bytes: &[u8]) -> Result<(), String>;
     fn write_note(&self, path: &str, content: &str) -> Result<(), String>;
+    /// Save a note and give its file these times, where the system can.
+    fn write_note_at(&self, path: &str, content: &str, times: &FileTimes) -> Result<(), String>;
     /// Save a new note; false when something already has that name, which is left alone.
     fn create_note(&self, path: &str, content: &str) -> Result<bool, String>;
     /// A vault-root folder in any letter case, created when missing; returns its real name.
     fn ensure_folder(&self, name: &str) -> Result<String, String>;
     fn stat(&self, path: &str) -> Result<NoteStat, String>;
+    /// Whether a note's file is marked read-only.
+    fn is_read_only(&self, path: &str) -> Result<bool, String>;
     /// When a note's file was made and last changed, as far as the system tells.
     fn file_times(&self, path: &str) -> Result<FileTimes, String>;
     /// Whether renaming `from` to `to` would replace another file.
@@ -90,6 +94,10 @@ impl VaultStorage for FsVault {
         vault::write_note(&self.root, path, content)
     }
 
+    fn write_note_at(&self, path: &str, content: &str, times: &FileTimes) -> Result<(), String> {
+        vault::write_note_at(&self.root, path, content, times)
+    }
+
     fn create_note(&self, path: &str, content: &str) -> Result<bool, String> {
         vault::create_note(&self.root, path, content)
     }
@@ -108,6 +116,12 @@ impl VaultStorage for FsVault {
 
     fn delete_note(&self, path: &str) -> Result<String, String> {
         vault::delete_note(&self.root, path)
+    }
+
+    fn is_read_only(&self, path: &str) -> Result<bool, String> {
+        let meta =
+            std::fs::metadata(vault::resolve(&self.root, path)?).map_err(|e| e.to_string())?;
+        Ok(meta.permissions().readonly())
     }
 
     fn file_times(&self, path: &str) -> Result<FileTimes, String> {

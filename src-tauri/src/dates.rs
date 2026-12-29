@@ -1,9 +1,11 @@
-//! The dates a note keeps about itself: the properties `created` and `updated`, in local time, the
-//! way Obsidian writes a date and time. This is the only place that decides what is written. When
-//! it isn't sure what the top of a note is, it leaves the note exactly as it is.
+//! The dates a note keeps about itself: the properties `created` and `updated`, or the names
+//! chosen for them, in local time, the way Obsidian writes a date and time. This is the only place
+//! that decides what is written. When it isn't sure what the top of a note is, it leaves the note
+//! exactly as it is.
 
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime, TimeDelta};
 use std::ops::Range;
+use std::time::SystemTime;
 
 /// What happened to the note. Only a new one gets `created`: for an old one it would be a guess.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
@@ -13,7 +15,8 @@ pub enum Change {
     Edited,
 }
 
-/// The names a note can already have for the two dates, in lower case. The first is ours.
+/// The names a note can already have for the two dates, in lower case. The first is ours, unless
+/// another one is chosen.
 const CREATED: [&str; 3] = ["created", "date created", "creation date"];
 const UPDATED: [&str; 6] = [
     "updated",
@@ -23,6 +26,125 @@ const UPDATED: [&str; 6] = [
     "date updated",
     "edited",
 ];
+
+/// What Obsidian, or FoxNotes itself, uses for something else.
+const TAKEN: [&str; 18] = [
+    "tags",
+    "tag",
+    "aliases",
+    "alias",
+    "cssclasses",
+    "cssclass",
+    "publish",
+    "permalink",
+    "description",
+    "image",
+    "cover",
+    "event",
+    "calendar",
+    "start",
+    "end",
+    "title",
+    "due",
+    "date",
+];
+
+/// The names of the two dates: the ones FoxNotes adds, and every one it knows.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Names {
+    /// As they are added.
+    created: String,
+    updated: String,
+    /// In lower case, the added one first.
+    known_created: Vec<String>,
+    #[serde(skip)]
+    known_updated: Vec<String>,
+}
+
+impl Default for Names {
+    fn default() -> Self {
+        Self::of(CREATED[0].into(), UPDATED[0].into())
+    }
+}
+
+impl Names {
+    /// The names to add from now on; an empty one is the usual one. Refused, with the reason, when
+    /// a note could not keep its date under it.
+    pub fn new(created: &str, updated: &str) -> Result<Self, String> {
+        let created = usable(created, CREATED[0], &UPDATED, "the last edit")?;
+        let updated = usable(updated, UPDATED[0], &CREATED, "the creation date")?;
+        if created.to_lowercase() == updated.to_lowercase() {
+            return Err("The two dates need different names.".into());
+        }
+        Ok(Self::of(created, updated))
+    }
+
+    fn of(created: String, updated: String) -> Self {
+        let known = |chosen: &str, others: &[&str]| {
+            let chosen = chosen.to_lowercase();
+            let others = others.iter().filter(|name| **name != chosen);
+            let others: Vec<String> = others.map(|name| (*name).to_owned()).collect();
+            [vec![chosen], others].concat()
+        };
+        Self {
+            known_created: known(&created, &CREATED),
+            known_updated: known(&updated, &UPDATED),
+            created,
+            updated,
+        }
+    }
+
+    pub fn created(&self) -> &str {
+        &self.created
+    }
+
+    pub fn updated(&self) -> &str {
+        &self.updated
+    }
+
+    /// Whether `key` is a name for the date of the last edit.
+    pub fn is_updated(&self, key: &str) -> bool {
+        self.known_updated.contains(&key.trim().to_lowercase())
+    }
+}
+
+/// `name` as it can be added to a note, or why it can't. `others` are the names of the other date.
+fn usable(name: &str, usual: &str, others: &[&str], other: &str) -> Result<String, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Ok(usual.into());
+    }
+    if name.chars().count() > 40 {
+        return Err("Use a name of at most 40 characters.".into());
+    }
+    // Read back by this file, by props.rs (which stops at the first colon) and by Obsidian.
+    let line = format!("{name}: 2026-12-29");
+    let plain = key(&line) == Some((name, name.len()))
+        && !name.contains(|c: char| c == ':' || c.is_control())
+        && name.contains(char::is_alphabetic)
+        && crate::safe::scalar(name).as_deref() == Some(name);
+    if !plain {
+        return Err(format!(
+            "\"{name}\" can't be the name of a property. Use letters, digits and spaces."
+        ));
+    }
+    let lower = name.to_lowercase();
+    if others.contains(&lower.as_str()) {
+        return Err(format!("\"{name}\" is already a name for {other}."));
+    }
+    if TAKEN.contains(&lower.as_str()) {
+        return Err(format!("\"{name}\" is already used for something else."));
+    }
+    Ok(name.into())
+}
+
+/// The time to write in a note, and the names to write it under.
+#[derive(Debug, Clone)]
+pub struct Dating {
+    pub now: NaiveDateTime,
+    pub names: Names,
+}
 
 const FULL: &str = "%Y-%m-%dT%H:%M:%S";
 /// The other forms of a date that are refreshed, each in its own form.
@@ -39,63 +161,142 @@ pub fn now() -> NaiveDateTime {
     chrono::Local::now().naive_local()
 }
 
-/// `text` with its dates brought up to `now`, or as it is when `now` is `None` (dates are off).
-pub fn dated(text: String, now: Option<NaiveDateTime>, change: Change) -> String {
-    match now {
-        Some(now) => stamp(&text, now, change),
+/// A file's time as local time.
+pub fn local(time: SystemTime) -> NaiveDateTime {
+    chrono::DateTime::<chrono::Local>::from(time).naive_local()
+}
+
+/// `text` with its dates brought up to now, or as it is when `dating` is `None` (dates are off).
+pub fn dated(text: String, dating: Option<&Dating>, change: Change) -> String {
+    match dating {
+        Some(dating) => stamp(&text, dating.now, change, &dating.names),
         None => text,
     }
 }
 
 /// `text` with its dates brought up to `now`. Changes only the date's own line, or adds lines.
-pub fn stamp(text: &str, now: NaiveDateTime, change: Change) -> String {
-    let line = |name: &str, nl: &str| format!("{name}: {}{nl}", now.format(FULL));
-    let mut out = text.to_owned();
-    match top(text) {
-        Top::Unsure => {}
-        Top::Text { from, nl } => {
-            let created = match change {
-                Change::New => line(CREATED[0], nl),
-                Change::Edited => String::new(),
-            };
-            let updated = line(UPDATED[0], nl);
-            out.insert_str(from, &format!("---{nl}{created}{updated}---{nl}"));
-        }
-        Top::Properties(found) => {
-            let has = |name: &&str| found.keys.iter().any(|key| key.name == **name);
-            // Last to first, so the places found stay right.
-            if !UPDATED.iter().any(&has) {
-                out.insert_str(found.close, &line(UPDATED[0], found.nl));
-            }
-            if change == Change::New && !CREATED.iter().any(&has) {
-                out.insert_str(found.close, &line(CREATED[0], found.nl));
-            }
-            if let Some(name) = UPDATED.iter().find(|name| has(name)) {
-                let mut same = found.keys.iter().filter(|key| key.name == *name);
-                // Twice the same name is broken, and no one can say which of them counts.
-                if let (Some(key), None) = (same.next(), same.next())
-                    && let Some(fresh) = refreshed(&text[key.value.clone()], now)
-                {
-                    out.replace_range(key.value.clone(), &fresh);
-                }
-            }
+pub fn stamp(text: &str, now: NaiveDateTime, change: Change, names: &Names) -> String {
+    let top = top(text);
+    let created = (change == Change::New).then_some(now);
+    // The lines come after every date that is there, so the places found stay right.
+    let mut out = match insert(&top, created, Some(now), names) {
+        Some(insert) => insert.into_text(text),
+        None => text.to_owned(),
+    };
+    if let Top::Properties(found) = top
+        && let Some(name) = first_of(&found, &names.known_updated)
+    {
+        let mut same = found.keys.iter().filter(|key| key.name == *name);
+        // Twice the same name is broken, and no one can say which of them counts.
+        if let (Some(key), None) = (same.next(), same.next())
+            && let Some(fresh) = refreshed(&text[key.value.clone()], now)
+        {
+            out.replace_range(key.value.clone(), &fresh);
         }
     }
     out
 }
 
-/// Whether `key` is a name for the date of the last edit.
-pub fn is_updated(key: &str) -> bool {
-    UPDATED.contains(&key.trim().to_lowercase().as_str())
+/// The lines that give a note its missing dates.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Insert {
+    /// Where they go in the text, in bytes.
+    pub at: usize,
+    pub lines: String,
+    pub created: bool,
+    pub updated: bool,
+}
+
+impl Insert {
+    pub fn into_text(&self, text: &str) -> String {
+        [&text[..self.at], &self.lines, &text[self.at..]].concat()
+    }
+}
+
+/// The lines for the dates that are given and that the note has under no known name, or nothing.
+fn insert(
+    top: &Top,
+    created: Option<NaiveDateTime>,
+    updated: Option<NaiveDateTime>,
+    names: &Names,
+) -> Option<Insert> {
+    let (at, nl, block) = match top {
+        Top::Unsure => return None,
+        Top::Text { from, nl } => (*from, nl, true),
+        Top::Properties(found) => (found.close, &found.nl, false),
+    };
+    let missing = |known: &[String]| match top {
+        Top::Properties(found) => first_of(found, known).is_none(),
+        _ => true,
+    };
+    let created = created.filter(|_| missing(&names.known_created));
+    let updated = updated.filter(|_| missing(&names.known_updated));
+    let line = |name: &str, time: Option<NaiveDateTime>| {
+        time.map(|time| format!("{name}: {}{nl}", time.format(FULL)))
+            .unwrap_or_default()
+    };
+    let mut lines = line(&names.created, created) + &line(&names.updated, updated);
+    if lines.is_empty() {
+        return None;
+    }
+    if block {
+        lines = format!("---{nl}{lines}---{nl}");
+    }
+    Some(Insert {
+        at,
+        lines,
+        created: created.is_some(),
+        updated: updated.is_some(),
+    })
+}
+
+/// What a note without all its dates can get from its file.
+#[derive(Debug, PartialEq, Eq)]
+pub enum FromFile {
+    /// Nothing is missing, or what is missing isn't known.
+    Nothing,
+    /// The top of the note is unclear.
+    Unsure,
+    Add(Insert),
+}
+
+/// The missing dates of a note with this `text`, whose file was made at `made` and last changed at
+/// `modified`. The creation time only counts when it isn't later than that (see `shown`), nor than
+/// the note's own date of the last edit: copies and sync give a file a new one.
+pub fn from_file(
+    text: &str,
+    made: Option<NaiveDateTime>,
+    modified: NaiveDateTime,
+    names: &Names,
+) -> FromFile {
+    let top = top(text);
+    if matches!(top, Top::Unsure) {
+        return FromFile::Unsure;
+    }
+    let own = match &top {
+        Top::Properties(found) => kept(text, found, &names.known_updated),
+        _ => None,
+    };
+    let made = made.filter(|made| *made <= modified && own.is_none_or(|own| !own.is_before(*made)));
+    match insert(&top, made, Some(modified), names) {
+        Some(insert) => FromFile::Add(insert),
+        None => FromFile::Nothing,
+    }
+}
+
+/// The first of `names` that the note has.
+fn first_of<'a>(found: &Properties, names: &'a [String]) -> Option<&'a String> {
+    let has = |name: &&String| found.keys.iter().any(|key| key.name == **name);
+    names.iter().find(has)
 }
 
 /// Which lines at the top of a note hold only one of its two dates, as line numbers from 0.
-pub fn date_lines(text: &str) -> Vec<usize> {
+pub fn date_lines(text: &str, names: &Names) -> Vec<usize> {
     let Top::Properties(found) = top(text) else {
         return Vec::new();
     };
     let is_date = |key: &&Key| {
-        (CREATED.contains(&key.name.as_str()) || UPDATED.contains(&key.name.as_str()))
+        (names.known_created.contains(&key.name) || names.known_updated.contains(&key.name))
             && form(&text[key.value.clone()]).is_some()
     };
     let dates = found.keys.iter().filter(is_date);
@@ -155,10 +356,8 @@ impl Kept {
 }
 
 /// The note's date under the first of `names` it has, when that is plainly a date.
-fn kept(text: &str, found: &Properties, names: &[&str]) -> Option<Kept> {
-    let name = names
-        .iter()
-        .find(|name| found.keys.iter().any(|key| key.name == **name))?;
+fn kept(text: &str, found: &Properties, names: &[String]) -> Option<Kept> {
+    let name = first_of(found, names)?;
     let mut same = found.keys.iter().filter(|key| key.name == *name);
     let (Some(key), None) = (same.next(), same.next()) else {
         return None;
@@ -178,9 +377,13 @@ pub fn shown(
     text: &str,
     made: Option<NaiveDateTime>,
     modified: Option<NaiveDateTime>,
+    names: &Names,
 ) -> NoteDates {
     let (created, updated) = match top(text) {
-        Top::Properties(found) => (kept(text, &found, &CREATED), kept(text, &found, &UPDATED)),
+        Top::Properties(found) => (
+            kept(text, &found, &names.known_created),
+            kept(text, &found, &names.known_updated),
+        ),
         _ => (None, None),
     };
     let edited = match (updated, modified) {
@@ -347,11 +550,11 @@ mod tests {
     }
 
     fn new(text: &str) -> String {
-        stamp(text, at(NOW), New)
+        stamp(text, at(NOW), New, &Names::default())
     }
 
     fn edited(text: &str) -> String {
-        stamp(text, at(NOW), Edited)
+        stamp(text, at(NOW), Edited, &Names::default())
     }
 
     #[test]
@@ -374,7 +577,11 @@ mod tests {
             "---\ncreated: 2020-01-01\nupdated: 2026-12-28T14:03:07\n---\ntext"
         );
         assert_eq!(dated("text".into(), None, New), "text");
-        assert_eq!(dated("text".into(), Some(at(NOW)), New), new("text"));
+        let dating = Dating {
+            now: at(NOW),
+            names: Names::default(),
+        };
+        assert_eq!(dated("text".into(), Some(&dating), New), new("text"));
     }
 
     #[test]
@@ -462,7 +669,147 @@ mod tests {
             edited("---\na:\n  updated: 2020-01-01\n---\nupdated: 2020-01-01\n"),
             "---\na:\n  updated: 2020-01-01\nupdated: 2026-12-28T14:03:07\n---\nupdated: 2020-01-01\n"
         );
-        assert!(is_updated("Date Modified") && !is_updated("created"));
+        let names = Names::default();
+        assert!(names.is_updated("Date Modified") && !names.is_updated("created"));
+    }
+
+    #[test]
+    fn only_names_that_can_be_read_back_are_accepted() {
+        let names = Names::new("  Made on ", "").unwrap();
+        assert_eq!((names.created(), names.updated()), ("Made on", "updated"));
+        assert_eq!(Names::new("", " "), Ok(Names::default()));
+        let forty = "ą".repeat(40);
+        for good in [
+            "modified",
+            "Last Modified",
+            "laiks 🦊",
+            "a_b-c",
+            "v1.2",
+            &forty,
+        ] {
+            let names = Names::new("made", good).unwrap();
+            let note = stamp("---\na: 1\n---\n", at(NOW), New, &names);
+            assert_eq!(
+                note,
+                format!("---\na: 1\nmade: {NOW}\n{good}: {NOW}\n---\n")
+            );
+            assert_eq!(crate::props::properties(&note)[good], NOW);
+            assert_eq!(date_lines(&note, &names), [2, 3]);
+            assert!(names.is_updated(good));
+        }
+        let long = "a".repeat(41);
+        for bad in [
+            &long,
+            "a: b",
+            "a:b",
+            "a:",
+            "a\nb",
+            "a\rb",
+            "a\tb",
+            "a #b",
+            "#a",
+            "- a",
+            "-a",
+            "?",
+            "\"a\"",
+            "'a'",
+            "[a",
+            "{a",
+            "*a",
+            "&a",
+            "!a",
+            "|",
+            ">a",
+            "%a",
+            "@a",
+            "`a",
+            "---",
+            "<<",
+            "=",
+            "12",
+            "2020-01-01",
+            "yes",
+            "null",
+            "\u{feff}a",
+            "a\u{2028}b",
+            "tags",
+            "Aliases",
+            "date",
+            "Event",
+            "due",
+            "TITLE",
+            "cssclasses",
+        ] {
+            assert!(Names::new(bad, "").is_err(), "{bad:?}");
+            assert!(Names::new("", bad).is_err(), "{bad:?}");
+        }
+        for (created, updated) in [
+            ("same", "Same"),
+            ("Modified", ""),
+            ("updated", ""),
+            ("", "date created"),
+            ("", "Created"),
+            ("updated", "created"),
+        ] {
+            assert!(Names::new(created, updated).is_err(), "{created} {updated}");
+        }
+    }
+
+    #[test]
+    fn chosen_names_come_first_and_the_usual_ones_stay_known() {
+        let names = Names::new("Made", "Changed").unwrap();
+        let both = format!("Made: {NOW}\nChanged: {NOW}\n");
+        assert_eq!(
+            stamp("x", at(NOW), New, &names),
+            format!("---\n{both}---\nx")
+        );
+        // No second date next to one with another known name.
+        for note in [
+            "---\ncreated: 2020-01-01\nupdated: 2020-01-01\n---\n",
+            "---\nMADE: 2020-01-01\nDate Modified: 2020-01-01\n---\n",
+        ] {
+            let fresh = note.replacen("d: 2020-01-01\n---", "d: 2026-12-28\n---", 1);
+            assert_eq!(stamp(note, at(NOW), New, &names), fresh);
+            let later = at("2026-12-28T00:00:00");
+            assert_eq!(
+                from_file(note, Some(later), later, &names),
+                FromFile::Nothing
+            );
+        }
+        let note = "---\nupdated: 2020-01-01\nchanged: 2020-01-02\ncreated: 2020-01-03\nmade: 2020-01-04\n---\n";
+        let found = shown(note, None, None, &names);
+        assert_eq!(found.created.unwrap().at, "2020-01-04");
+        assert_eq!(found.edited.unwrap().at, "2020-01-02");
+        assert_eq!(
+            stamp(note, at(NOW), Edited, &names),
+            note.replace("2020-01-02", "2026-12-28")
+        );
+        assert_eq!(date_lines(note, &names), [1, 2, 3, 4]);
+        assert!(names.is_updated("CHANGED") && names.is_updated("updated"));
+        assert!(!names.is_updated("made"));
+        let json = serde_json::to_value(&names).unwrap();
+        assert_eq!(
+            json["knownCreated"],
+            serde_json::json!(["made", "created", "date created", "creation date"])
+        );
+    }
+
+    #[test]
+    fn a_creation_time_after_an_edit_is_not_added() {
+        let day = "2026-12-16T10:00:00";
+        let created = |text: &str, made: &str| {
+            let found = from_file(text, Some(at(made)), at(day), &Names::default());
+            matches!(found, FromFile::Add(insert) if insert.created)
+        };
+        assert!(created("x", day) && created("", "2026-12-01T00:00:00"));
+        assert!(!created("x", "2026-12-16T10:00:01"));
+        let own = "---\nupdated: 2026-12-10\n---\n";
+        assert!(created(own, "2026-12-10T12:00:00"));
+        assert!(!created(own, "2026-12-11T00:00:00"));
+        assert_eq!(
+            from_file("---\nx", None, at(day), &Names::default()),
+            FromFile::Unsure
+        );
     }
 
     #[derive(serde::Deserialize)]
@@ -500,8 +847,8 @@ mod tests {
     #[test]
     fn finds_the_lines_that_only_hold_a_date() {
         let text = "---\na: 2020-01-01\nCreated: 2020-01-01\nupdated: soon\nedited: 2020-01-01 10:00\n---\ncreated: 2020-01-01";
-        assert_eq!(date_lines(text), [2, 4]);
-        assert!(date_lines("created: 2020-01-01").is_empty());
+        assert_eq!(date_lines(text, &Names::default()), [2, 4]);
+        assert!(date_lines("created: 2020-01-01", &Names::default()).is_empty());
     }
 
     fn dates(
@@ -509,7 +856,7 @@ mod tests {
         made: Option<&str>,
         modified: &str,
     ) -> [Option<(String, Option<About>)>; 2] {
-        let found = shown(text, made.map(at), Some(at(modified)));
+        let found = shown(text, made.map(at), Some(at(modified)), &Names::default());
         [found.created, found.edited].map(|date| date.map(|d| (d.at, d.about)))
     }
 
@@ -631,7 +978,7 @@ mod tests {
                 text.push_str(["\n", "\n", "\r\n", ""][random(4)]);
             }
             for change in [New, Edited] {
-                let out = stamp(&text, at(NOW), change);
+                let out = stamp(&text, at(NOW), change, &Names::default());
                 if out == text {
                     same += 1;
                     continue;
@@ -655,7 +1002,7 @@ mod tests {
                     on_top += 1;
                 }
                 // A later edit changes only the time.
-                let later = stamp(&out, at("2027-01-02T03:04:05"), Edited);
+                let later = stamp(&out, at("2027-01-02T03:04:05"), Edited, &Names::default());
                 let old = format!("updated: {NOW}");
                 assert_eq!(later, out.replacen(&old, "updated: 2027-01-02T03:04:05", 1));
             }
