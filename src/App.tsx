@@ -26,6 +26,7 @@ import {
   completeTask,
   createNote,
   dailyNote,
+  dateNames,
   deleteNote,
   isWindowsApp,
   lastVault,
@@ -120,6 +121,7 @@ export function App() {
   }
   const [deleted, setDeleted] = createSignal<{ path: string; text: string } | null>(null);
   const [vaultName, setVaultName] = createSignal("");
+  const [vaultFolder, setVaultFolder] = createSignal<string>();
   const [saveState, setSaveState] = createSignal<"saved" | "edited" | "saving">("saved");
   let stopWatching: (() => void) | undefined;
   let editorHost!: HTMLDivElement;
@@ -224,8 +226,21 @@ export function App() {
     if (path) setLinkedFrom(await backlinks(path).catch(() => []));
   }
 
-  // The zip is made from the files on disk, so typing must be saved first.
-  async function saveBeforeExport() {
+  // While many notes change at once, the list is read again only after the last one.
+  let changingNotes = false;
+  async function changeNotes<T>(work: () => Promise<T>) {
+    await saveOpenNote();
+    changingNotes = true;
+    try {
+      return await work();
+    } finally {
+      changingNotes = false;
+      await refreshNotes().catch((e) => setError(String(e)));
+    }
+  }
+
+  // Export and dates for old notes work with the files on disk, so typing must be saved first.
+  async function saveOpenNote() {
     if (autosave && !(await autosave.flush())) throw new Error(`${current()} couldn't be saved`);
   }
 
@@ -331,8 +346,9 @@ export function App() {
     setVaultName(folder.split(/[\\/]/).filter(Boolean).pop() ?? folder);
     // A clip that came before the vault was open, or that started the app.
     if (isWindowsApp) receiveClip();
+    setVaultFolder(folder);
     stopWatching ??= await onNotesChanged(async (paths) => {
-      await refreshNotes();
+      if (!changingNotes) await refreshNotes();
       const path = current();
       if (path && paths.includes(path)) await reloadOpenNote(path);
     });
@@ -786,14 +802,6 @@ export function App() {
       <aside class="sidebar">
         <div class="sidebar-head">
           <span class="logo">foxnotes</span>
-          <button
-            type="button"
-            class="bar-button meta"
-            aria-pressed={settingsView() ? "true" : "false"}
-            onClick={showSettings}
-          >
-            Settings
-          </button>
           <Show when={notes()}>
             <button
               type="button"
@@ -951,18 +959,28 @@ export function App() {
             </For>
           </ul>
         </nav>
-        <Show when={notes()}>
-          {(list) => (
-            <button
-              type="button"
-              class="meta vault-button"
-              title="Open another vault"
-              onClick={chooseVault}
-            >
-              {vaultName()} · {list().length} notes
-            </button>
-          )}
-        </Show>
+        <div class="sidebar-foot">
+          <Show when={notes()}>
+            {(list) => (
+              <button
+                type="button"
+                class="meta vault-button"
+                title="Open another vault"
+                onClick={chooseVault}
+              >
+                {vaultName()} · {list().length} notes
+              </button>
+            )}
+          </Show>
+          <button
+            type="button"
+            class="meta vault-button settings-button"
+            aria-pressed={settingsView() ? "true" : "false"}
+            onClick={showSettings}
+          >
+            Settings
+          </button>
+        </div>
       </aside>
       <main class="editor-pane">
         <div class="meta editor-bar">
@@ -1038,6 +1056,7 @@ export function App() {
                 <Component
                   notes={notes() ?? []}
                   properties={noteProperties}
+                  createdNames={async () => (await dateNames()).knownCreated}
                   onOpen={(path) => openNote(path)}
                   onWrite={openDay}
                   files={
@@ -1124,7 +1143,13 @@ export function App() {
           <Show when={settingsView()}>
             {(View) => {
               const Component = View();
-              return <Component onExport={notes() ? showExport : undefined} />;
+              return (
+                <Component
+                  onExport={notes() ? showExport : undefined}
+                  vault={vaultFolder()}
+                  changeNotes={changeNotes}
+                />
+              );
             }}
           </Show>
           <article
@@ -1267,7 +1292,7 @@ export function App() {
           return (
             <Component
               note={exportNote()}
-              prepare={saveBeforeExport}
+              prepare={saveOpenNote}
               // The watcher doesn't report a folder that is renamed into place.
               onImported={async () => {
                 await refreshNotes().catch((e) => setError(String(e)));

@@ -1029,7 +1029,7 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 - [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs): uses that rule wherever a note is made or changed.
 - [`src/editor/disk.ts`](../../src/editor/disk.ts): saves the text, then shows the new date in the open note.
 - [`src/editor/properties.ts`](../../src/editor/properties.ts): the folded row.
-- [`src/settings/Settings.tsx`](../../src/settings/Settings.tsx): the switch.
+- [`src/settings/Dates.tsx`](../../src/settings/Dates.tsx): the switch.
 
 **The one new idea:** *test a promise with thousands of made-up examples.* The promise is: "take the dates out again, and you have exactly the text you wrote". A few examples picked by hand would miss the strange cases. So a test builds 50,000 odd little notes from random pieces, adds the dates, takes them out and compares. This is called a "property-based test"; here "property" means a promise that is always true, not the properties of a note.
 
@@ -1052,6 +1052,21 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 **The one new idea:** *give the clock to the function.* "2h ago" depends on what time it is now, which makes it hard to test. So the function doesn't read the clock itself: it is told what "now" is. A test can then say "it is five past midnight on New Year's Day" and check the answer, on any day of the year.
 
 **Look at this file:** [`src/editor/noteDates.ts`](../../src/editor/noteDates.ts), `ago`.
+
+## Step 3, date settings: dates for your old notes
+
+**What was built:** in Settings you can choose what the two date properties are called. A new button, "Add dates to old notes", gives notes from before FoxNotes their dates too. It first tells you how many notes would change, and afterwards there is an Undo.
+
+**Files:**
+
+- [`src-tauri/src/old_dates.rs`](../../src-tauri/src/old_dates.rs): counts, adds the dates and takes them out again.
+- [`src-tauri/src/dates.rs`](../../src-tauri/src/dates.rs): the rule for the names, and which dates a note misses.
+- [`src/settings/Dates.tsx`](../../src/settings/Dates.tsx): the fields and buttons.
+- [`src/settings/oldDates.ts`](../../src/settings/oldDates.ts): the sentences with the counts.
+
+**The one new idea:** *write down what you are going to do before you do it.* Changing a thousand notes takes a while, and the computer can lose power in the middle. So before each note is changed, one line goes into a small file: which note, what is added and where. After a crash that file still knows about every changed note, so Undo works. It is called a "journal", and databases work the same way.
+
+**Look at this file:** [`src-tauri/src/old_dates.rs`](../../src-tauri/src/old_dates.rs), `add_one`: the line is written first, the note after it.
 
 ## Next
 

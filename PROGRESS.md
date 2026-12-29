@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-29 (build step 3, dates under the title)
+- Last updated: 2026-12-29 (build step 3, date settings)
 
 ## Where things stand
 
@@ -580,8 +580,19 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - The note's own properties come first (`note_dates`, rule in `src-tauri/src/dates.rs`). Without them, or when the file changed later, the file's times are shown with "about". Nothing is written.
 - No timer: the dates are read when a note opens, after a save and after a change on disk; "ago" also moves when the window gets focus.
 - Fixes: opening a second note while the first was still opening could leave the first one's title above the second one's text. Months get their English short name where the system's language has only a number (Lithuanian).
-- Seen, not fixed: in a narrow window (about 750 px) the round "+" button covers the file name at the top.
 - Checks: cargo test (168), clippy, fmt, Biome, Vitest (153) and `npm run build`. Tried in a browser with a stand-in for Rust. The real app window was not tried.
+
+## Done 2026-12-29, build step 3, date settings
+
+- Settings › Dates has two fields, "Created" and "Last edited", for the names of the properties FoxNotes adds. The usual ones are `created` and `updated`. A name that can't be used is refused with the reason, and the old one stays (`Names` in `src-tauri/src/dates.rs`).
+- A chosen name counts first when reading, refreshing, searching and in the Calendar's "Created this day". The other common names stay known, so no note gets a second date. The Calendar now knows them too.
+- "Add dates to old notes" (`src-tauri/src/old_dates.rs`) counts first: both dates, only one of them, already there, or left alone, with some names. Then it adds the missing dates from the files' times. The files' modified times stay as they were. Notes in a `templates` folder get none, because new notes would copy them.
+- Each note is read again right before it is written. A note that is unclear, read-only, not UTF-8 or locked is left alone, and the rest go on.
+- Undo works after a restart and after a crash halfway. The record is in the app's local data folder, without note text, and each line is on the disk before its note changes. A note that changed since is left as it is. A damaged record is never used.
+- It runs in the background: typing can be saved in between, and the note list is read again once at the end.
+- Fix: the round "+" button no longer covers the file name in a narrow window, and is round again. "Settings" moved from the top of the sidebar to its bottom row, beside the vault name, because the top had no room for it.
+- Known: after a custom name is changed to another one, notes that used the first custom name can get a second date. A second "Add dates" replaces the record for Undo.
+- Checks: cargo test (182), clippy, fmt, Biome, Vitest (159) and `npm run build`. Settings was tried in a browser with a stand-in for Rust. The real app window was not tried.
 
 ## Next launch: build plan, in order
 
@@ -637,7 +648,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
 3. **Editor loop.** Done on Windows: open and reopen a vault, edit with autosave, new note, reload on outside change, rename, and the designed main screen. Next: step 4, find and navigate.
    - Note list, open, edit and autosave, and conflict detection before every save.
-   - `created` / `updated` dates written automatically: done on Windows, with the switch in Settings. Next: the names of the date properties, and dates for old notes with a preview and undo, in Settings.
+   - `created` / `updated` dates written automatically: done on Windows, with the switch, the names and dates for old notes in Settings. Next: sort and group note lists by them.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
@@ -653,7 +664,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - widgets: only for Android, so they wait for the Android setup ("Waiting on owner").
    - locked and encrypted notes: wait for the owner's decision on the key ("Waiting on owner").
    - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages), 24 (import a Markdown folder and text files), 25 (unreadable notes), 26 (import a Notion export) and 27 (the open note as a PDF) are done.
-   - device calendar. Chunks 28 (Calendar screen with events from `.ics` files) and 29 ("Meeting note" and the notes of the day) are done on Windows. The phone's own calendar waits for the Android setup ("Waiting on owner"). Next: the names of the date properties, and dates for old notes with a preview and undo, in Settings (step 3).
+   - device calendar. Chunks 28 (Calendar screen with events from `.ics` files) and 29 ("Meeting note" and the notes of the day) are done on Windows. The phone's own calendar waits for the Android setup ("Waiting on owner"). Next: sort and group note lists by their dates (step 3).
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 
 Still open before step 2: how notes sync between devices, and where the encryption key lives (FEATURES.md open questions). Neither blocks steps 1–4.
@@ -662,6 +673,7 @@ Still open before step 2: how notes sync between devices, and where the encrypti
 
 - Locked notes (step 8): decide where the encryption key is kept and what happens when it is lost, and whether locked notes should be encrypted or only hidden behind Windows Hello.
 - Note dates: try them on a copy of a real vault first. Edit some old notes, make a new one and a daily note, tick a task, then look at the properties in Obsidian. Switch "Record dates in notes" off in Settings and check that nothing is written.
+- Dates for old notes: on a copy of a real vault, go to Settings, press "Add dates to old notes" and look at the counts. Add them, check some notes in Obsidian, change one note, then press "Undo". Only the changed note should keep its dates.
 - Export: export a vault from Settings and open the zip. Then export it as HTML, unzip it and open `index.html`.
 - PDF: open a note with a picture, a table and some code, go to Settings, press "Export and import", then Export with "This note" chosen. Open the PDF and check how it looks.
 - Import: in Settings, press "Export and import". Import a folder with some notes, then a `.txt` file, and look for them in the note list.

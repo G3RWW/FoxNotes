@@ -2,10 +2,9 @@
 //! the vault is ever replaced, and an import that fails leaves nothing visible behind: files are
 //! written under a hidden name and get their real one at the end.
 
-use crate::dates::{Change, dated};
+use crate::dates::{Change, Dating, dated};
 use crate::export::{self, Found};
 use crate::vault;
-use chrono::NaiveDateTime;
 use std::collections::HashSet;
 use std::fs;
 use std::io::{self, Read, Write};
@@ -83,14 +82,14 @@ fn import_folder_with<R: Read>(
 }
 
 /// Save each `.txt` file as a new note in the vault's inbox folder, with its dates when there is a
-/// `now`.
+/// `dating`.
 pub fn import_texts(
     vault: &Path,
     files: &[PathBuf],
-    now: Option<NaiveDateTime>,
+    dating: Option<&Dating>,
 ) -> Result<Imported, String> {
     import_texts_with(vault, files, |file, text| {
-        file.write_all(dated(text.to_owned(), now, Change::New).as_bytes())
+        file.write_all(dated(text.to_owned(), dating, Change::New).as_bytes())
     })
 }
 
@@ -681,7 +680,12 @@ mod tests {
         let paths: Vec<_> = open.list().unwrap().into_iter().map(|n| n.path).collect();
         let deep = "Recipes/Sriubos/Šaltibarščiai 🦊.md";
         assert_eq!(paths, [deep, "Recipes/soup.md", "a.md", "inbox/todo.md"]);
-        assert_eq!(open.search("burokėliai").unwrap()[0].path, deep);
+        assert_eq!(
+            open.search("burokėliai", &crate::dates::Names::default())
+                .unwrap()[0]
+                .path,
+            deep
+        );
         assert_eq!(open.backlinks(deep).unwrap(), ["Recipes/soup.md"]);
         assert_eq!(
             open.backlinks("Recipes/soup.md").unwrap(),
@@ -720,7 +724,11 @@ mod tests {
         // With dates on, the notes get them; the files they come from stay as they are.
         let now =
             chrono::NaiveDate::from_ymd_opt(2026, 12, 28).and_then(|day| day.and_hms_opt(9, 5, 0));
-        import_texts(&vault, &files[..1], now).unwrap();
+        let dating = now.map(|now| Dating {
+            now,
+            names: crate::dates::Names::default(),
+        });
+        import_texts(&vault, &files[..1], dating.as_ref()).unwrap();
         assert_eq!(
             read("lapė 🦊 3.md"),
             "---\r\ncreated: 2026-12-28T09:05:00\r\nupdated: 2026-12-28T09:05:00\r\n---\r\none\r\ntwo\nthree"

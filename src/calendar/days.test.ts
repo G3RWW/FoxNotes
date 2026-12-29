@@ -75,9 +75,14 @@ describe("notes of a day", () => {
     size: 1,
     modifiedMs: modified ? +modified : 0,
   });
-  const shown = (notes: NoteEntry[], all: AllProperties = [], journal: [string, string][] = []) =>
+  const shown = (
+    notes: NoteEntry[],
+    all: AllProperties = [],
+    journal: [string, string][] = [],
+    names = ["created", "date created", "creation date"],
+  ) =>
     Object.fromEntries(
-      [...notesByDay(notes, all, new Map(journal))].map(([day, { created, edited }]) => [
+      [...notesByDay(notes, all, new Map(journal), names)].map(([day, { created, edited }]) => [
         day,
         [created.map((n) => n.name), edited.map((n) => n.name)],
       ]),
@@ -96,6 +101,29 @@ describe("notes of a day", () => {
       "2026-12-16": [[], ["last", "first"]],
       "2026-12-17": [[], ["after"]],
     });
+  });
+  it("reads the creation date under every known name, the chosen one first", () => {
+    const all: AllProperties = [
+      ["a.md", { "Date Created": "2026-12-01" }],
+      ["b.md", { '"creation date"': "2026-12-02" }],
+      ["c.md", { created: "2026-12-03", Made: "2026-12-04" }],
+      ["d.md", { created: "2026-12-05", Created: "2026-12-06" }],
+      ["e.md", { created: "2026-12-07", made: "soon" }],
+      ["f.md", { updated: "2026-12-08" }],
+    ];
+    const notes = all.map(([path]) => note(path));
+    const names = ["made", "created", "date created", "creation date"];
+    expect(shown(notes, all, [], names)).toEqual({
+      "2026-12-01": [["a"], []],
+      "2026-12-02": [["b"], []],
+      "2026-12-04": [["c"], []],
+    });
+    expect(Object.keys(shown(notes, all))).toEqual([
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-07",
+    ]);
   });
   it("reads the created property only when it is a date", () => {
     const evening = new Date(2026, 11, 16, 23, 30);

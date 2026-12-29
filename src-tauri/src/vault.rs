@@ -2,6 +2,7 @@
 //! Ported from the first scaffold.
 //! Step 2 puts these behind the `VaultStorage` trait (std::fs on Windows, SAF on Android).
 
+use crate::storage::FileTimes;
 use std::ffi::OsStr;
 use std::fs;
 use std::io::Write;
@@ -262,11 +263,40 @@ pub fn find_or_make_folder(vault: &Path, name: &str) -> Result<(String, bool), S
 /// flush it to disk, then rename it over the note. A file that isn't UTF-8 is never replaced:
 /// another program can have saved it that way while the note was open here.
 pub fn write_note(vault: &Path, path: &str, content: &str) -> Result<(), String> {
+    replace_note(vault, path, content, None)
+}
+
+/// `write_note`, giving the file these times, as if nothing was written now. The times are set
+/// before the file takes the note's place, so the note never has others.
+pub fn write_note_at(
+    vault: &Path,
+    path: &str,
+    content: &str,
+    times: &FileTimes,
+) -> Result<(), String> {
+    let mut set = fs::FileTimes::new();
+    if let Some(modified) = times.modified {
+        set = set.set_modified(modified);
+    }
+    #[cfg(windows)]
+    if let Some(made) = times.made {
+        use std::os::windows::fs::FileTimesExt;
+        set = set.set_created(made);
+    }
+    replace_note(vault, path, content, Some(set))
+}
+
+fn replace_note(
+    vault: &Path,
+    path: &str,
+    content: &str,
+    times: Option<fs::FileTimes>,
+) -> Result<(), String> {
     let full = resolve(vault, path)?;
     if fs::read_to_string(&full).is_err_and(|e| e.kind() == std::io::ErrorKind::InvalidData) {
         return Err(not_utf8(path));
     }
-    write_file(full, content.as_bytes())
+    write_file(full, content.as_bytes(), times)
 }
 
 /// Save a new note. Returns false, and changes nothing, when something already has that name, also
@@ -297,16 +327,22 @@ pub fn create_drawing(vault: &Path, path: &str, bytes: &[u8]) -> Result<(), Stri
     if full.exists() {
         return Err(format!("{path} already exists"));
     }
-    write_file(full, bytes)
+    write_file(full, bytes, None)
 }
 
 /// Write through a hidden temp file, flushed, then renamed into place.
-fn write_file(full: PathBuf, content: &[u8]) -> Result<(), String> {
+fn write_file(full: PathBuf, content: &[u8], times: Option<fs::FileTimes>) -> Result<(), String> {
     let dir = full.parent().ok_or("invalid path")?;
     let file_name = full.file_name().ok_or("invalid path")?.to_string_lossy();
     let tmp = dir.join(format!(".{file_name}.foxnotes.tmp"));
     let written = fs::File::create(&tmp)
-        .and_then(|mut f| f.write_all(content).and_then(|()| f.sync_all()))
+        .and_then(|mut f| {
+            f.write_all(content)?;
+            if let Some(times) = times {
+                f.set_times(times)?;
+            }
+            f.sync_all()
+        })
         .and_then(|()| fs::rename(&tmp, &full));
     if let Err(e) = written {
         let _ = fs::remove_file(&tmp);
