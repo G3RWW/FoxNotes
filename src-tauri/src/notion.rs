@@ -2142,7 +2142,12 @@ mod tests {
         import_notion(&vault, &zip).unwrap();
         let one = "Notion import/Šuo/One.md";
         assert_eq!(open.list().unwrap().len(), 4);
-        assert_eq!(open.search("burokėliai").unwrap()[0].path, one);
+        assert_eq!(
+            open.search("burokėliai", &crate::dates::Names::default())
+                .unwrap()[0]
+                .path,
+            one
+        );
         assert_eq!(
             open.backlinks(one).unwrap(),
             ["Notion import/Šuo.md", "Notion import/Šuo/Db/Row.md"]

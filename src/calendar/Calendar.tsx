@@ -38,6 +38,8 @@ type Loaded = {
 export function Calendar(props: {
   notes: NoteEntry[];
   properties: () => Promise<AllProperties>;
+  /** The names a note can have for its creation date, in lower case; the first it has counts. */
+  createdNames: () => Promise<string[]>;
   onOpen: (path: string) => void;
   /** Open the daily note for a day that has none yet; typing creates it. */
   onWrite: (day: string) => void;
@@ -75,9 +77,10 @@ export function Calendar(props: {
   );
   // Worked out once each time the notes change; a day only looks up its own.
   const [properties, setProperties] = createSignal<AllProperties | null>(null);
+  const [createdNames, setCreatedNames] = createSignal<string[]>([]);
   const byDay = createMemo(() => {
     const all = properties();
-    return all && notesByDay(props.notes, all, journal());
+    return all && notesByDay(props.notes, all, journal(), createdNames());
   });
   const meetings = createMemo(() => meetingNotes(properties() ?? []));
   let latestNotes = 0;
@@ -86,10 +89,11 @@ export function Calendar(props: {
     () => {
       latestNotes++;
       const request = latestNotes;
-      props
-        .properties()
-        .then((all) => {
-          if (request === latestNotes) setProperties(all);
+      Promise.all([props.properties(), props.createdNames()])
+        .then(([all, names]) => {
+          if (request !== latestNotes) return;
+          setCreatedNames(names);
+          setProperties(all);
         })
         .catch((e) => {
           if (request !== latestNotes) return;

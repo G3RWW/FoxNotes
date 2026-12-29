@@ -2,6 +2,7 @@
 //! shortcut: reads each note per search (fine for a few thousand notes); add a cached word
 //! index if the 2,000-note search budget in TECH.md is missed.
 
+use crate::dates::Names;
 use crate::storage::VaultStorage;
 use serde::Serialize;
 
@@ -18,7 +19,13 @@ pub struct Hit {
 /// Up to `limit` matching lines across `paths`, in path order. The dates every note has about
 /// itself come last, so "created" or a year doesn't fill the list with them. An empty query finds
 /// nothing.
-pub fn search(store: &dyn VaultStorage, paths: &[String], query: &str, limit: usize) -> Vec<Hit> {
+pub fn search(
+    store: &dyn VaultStorage,
+    paths: &[String],
+    query: &str,
+    limit: usize,
+    names: &Names,
+) -> Vec<Hit> {
     let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
     if words.is_empty() {
         return Vec::new();
@@ -29,7 +36,7 @@ pub fn search(store: &dyn VaultStorage, paths: &[String], query: &str, limit: us
         let Ok(text) = store.read_note(path) else {
             continue;
         };
-        let date_lines = crate::dates::date_lines(&text);
+        let date_lines = crate::dates::date_lines(&text, names);
         for (i, line) in text.lines().enumerate() {
             let lower = line.to_lowercase();
             if words.iter().all(|w| lower.contains(w.as_str())) {
@@ -73,21 +80,21 @@ mod tests {
             .unwrap();
         store.write_note("b.md", "nothing here").unwrap();
         let paths = ["a.md".to_owned(), "b.md".to_owned(), "gone.md".to_owned()];
-        let hits = search(&store, &paths, "sync devices", 10);
+        let hits = search(&store, &paths, "sync devices", 10, &Names::default());
         assert_eq!(hits.len(), 1);
         assert_eq!((hits[0].path.as_str(), hits[0].line), ("a.md", 2));
         assert_eq!(
-            search(&store, &paths, "sync", 1).len(),
+            search(&store, &paths, "sync", 1, &Names::default()).len(),
             1,
             "stops at the limit"
         );
-        assert!(search(&store, &paths, "  ", 10).is_empty());
+        assert!(search(&store, &paths, "  ", 10, &Names::default()).is_empty());
         store
             .write_note("a.md", "---\ncreated: 2026-12-28\ndue: 2026-12-28\n---\n")
             .unwrap();
         store.write_note("b.md", "Created on 2026-12-28.").unwrap();
         let found = |query, limit| -> Vec<_> {
-            let hits = search(&store, &paths, query, limit);
+            let hits = search(&store, &paths, query, limit, &Names::default());
             hits.into_iter().map(|hit| (hit.path, hit.line)).collect()
         };
         let (due, text, date) = (("a.md".into(), 3), ("b.md".into(), 1), ("a.md".into(), 2));

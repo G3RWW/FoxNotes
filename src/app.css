@@ -36,8 +36,8 @@ button {
 
 .sidebar {
   flex: 1 1 270px;
-  max-width: 290px;
   min-width: 240px;
+  max-width: 290px;
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--border);
@@ -50,6 +50,12 @@ button {
   padding: 24px 20px 16px;
 }
 
+.sidebar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
 .logo {
   flex: 1;
   font-family: var(--font-logo);
@@ -59,6 +65,7 @@ button {
 }
 
 .round-button {
+  flex: none;
   width: 40px;
   height: 40px;
   border-radius: 20px;
@@ -129,6 +136,20 @@ button {
 }
 
 .vault-button:hover {
+  color: var(--text);
+}
+
+.sidebar-foot .vault-button {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sidebar-foot .settings-button {
+  flex: none;
+}
+
+.settings-button[aria-pressed="true"] {
   color: var(--text);
 }
 
@@ -1047,6 +1068,70 @@ button.export-card {
 
 .settings-about {
   margin: 0;
+}
+
+.settings-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.settings-name {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.settings-name label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.settings-name .error {
+  margin: 8px 0 0;
+}
+
+.settings-field {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.settings-old {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.settings-old .error {
+  margin: 0;
+}
+
+.settings-status {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.settings-status p {
+  margin: 0 0 4px;
+}
+
+/* Focused only so that the focus isn't lost when a button goes away. */
+.settings-status:focus-visible {
+  outline: none;
+}
+
+.settings-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .clipper {
