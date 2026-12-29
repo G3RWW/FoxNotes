@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-29 (build step 8, reopen drawings)
+- Last updated: 2026-12-29 (build step 8, layer controls)
 
 ## Where things stand
 
@@ -613,8 +613,19 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - New, or opening another drawing, asks about unsaved changes first.
 - Refused: a PSD over 200 MB, over 8192 pixels on a side, or needing over 1 GB for its layers.
 - The Draw and Graph screens fit the window; they were 80 px too tall.
-- Known: leaving the Draw screen still drops unsaved strokes without asking. Most files from other programs are saved as a copy, because those programs add their own data.
+- Known: most files from other programs are saved as a copy, because those programs add their own data.
 - Checks: cargo test (186), clippy, fmt, Biome, Vitest (176) and `npm run build`. The screen was tried in a browser with a stand-in for Rust. The real app window, a real pen and files from Photoshop or Clip Studio were not tried.
+
+## Done 2026-12-29, build step 8, layer controls
+
+- An unsaved drawing survives leaving the Draw screen. It stays there, hidden, with its undo history, and the "Draw" button shows a dot ("Draw, unsaved drawing"). With nothing unsaved the screen is unloaded as before.
+- Closing the window with an unsaved drawing shows the Draw screen with "This drawing has unsaved changes." Save closes after a successful save, Discard closes, Cancel stays. The open note is saved first, as before. No new window permission was needed.
+- When another vault is opened, a kept drawing no longer belongs to its old file: Save makes a new drawing in the open vault.
+- Layer controls for the active layer: Up, Down, Lock, opacity and blend mode. They count as unsaved changes and are not part of Undo.
+- A locked layer refuses strokes and Clear. When the latest change is on a locked layer, Undo changes nothing and says why. The "Pressure" switch reaches a locked layer only once it is unlocked.
+- The lock is the PSD's own "Lock all". A file where only a part of a layer is locked (position, pixels or transparency) is saved as a copy.
+- Fixed: opening Draw from Graph or Boards showed both screens. Strokes drawn while a save ran were lost when New or another drawing waited for that save; now the question comes again.
+- Checks: Biome, Vitest (180) and `npm run build`. The screen was tried in a browser with a stand-in for Rust. The real app window, a real pen and the lock in Photoshop or Clip Studio were not tried.
 
 ## Next launch: build plan, in order
 
@@ -678,7 +689,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
 6. **First-launch tutorial**, onboarding, settings, launch animation and transitions. Chunks 1 (Settings with the theme switch), 2 (transitions) and 3 (welcome screen) are done. The tutorial waits for `@` and properties. Next: step 7.
 7. **Views**: `.base` table, then board (kanban), gallery and calendar. Chunks 1 (properties indexed), 2 (Table view), 3 (save as `.base`) and 4 (open `.base` views) are done. Chunks 1–9 are done on Windows: properties, table, `.base` save and open, board with moving cards, gallery, calendar, and layouts kept in `.base`. Left for later: filters, editing cells, dragging notes between calendar days. Next: step 8.
 8. **Heavier features**, each lazy-loaded:
-   - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Chunk 8 (PSD export) is done. Opening a saved drawing again, and saving it back, is done. Later: lock and reorder layers, controls for opacity and blend mode.
+   - drawing and PSD. Chunks 1 (Draw screen), 2 (Save PNG), 3 (ink colours) and 4 (layers) are done. Chunk 8 (PSD export) is done. Opening a saved drawing again, and saving it back, is done. Layer controls (lock, order, opacity, blend mode) and keeping an unsaved drawing are done. Later: more tools, effects per layer, and drawings inside notes.
    - moodboard. Chunk 7 (file layer: `.canvas` read/write/list, `canvas.ts`) is done. Chunk 9 (Moodboard screen: boards, new board, cards, drag / arrow keys, text cards) is done. Chunk 10 (pictures: drop or pick) is done. Chunk 11 (scale and rotate, ±15°, reset) is done. Chunk 12 (colour swatches from pictures) is done. Chunk 13 (link cards to notes) is done. Chunk 14 (making, moving and naming groups) is done. Chunk 15 (renaming a note updates its board cards) is done. Chunk 16 (deleting cards, with Undo) is done. Chunk 17 (renames and backlinks ignore case in every alphabet) is done.
    - graph. Chunks 5 (graph data) and 6 (Graph screen: whole vault, zoom, click to open) are done. Later: local depth around one note, filters, pan.
    - map (`maplibre-gl` + `pmtiles` installed): build it reading a local PMTiles file; the tile source question is in "Waiting on owner".

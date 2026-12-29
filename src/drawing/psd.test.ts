@@ -17,6 +17,7 @@ const layer = (id: number, more: Partial<Layer> = {}): Layer => ({
   visible: true,
   opacity: 1,
   blend: "normal",
+  locked: false,
   base: { ...pixels(WIDTH, HEIGHT, 90), left: 0, top: 0 },
   strokes: [],
   ...more,
@@ -60,7 +61,7 @@ describe("drawings as PSD", () => {
     const layers = [
       layer(1, { name: "Ąžuolas 日", visible: false, opacity: 128 / 255, blend: "soft light" }),
       layer(2, { base: { ...pixels(2, 1, 40), left: 3, top: 2 }, blend: "difference" }),
-      layer(3, { base: undefined, name: "An empty layer" }),
+      layer(3, { base: undefined, name: "An empty layer", locked: true }),
     ];
     let bytes = written(layers);
     for (let i = 0; i < 2; i++) {
@@ -68,6 +69,40 @@ describe("drawings as PSD", () => {
       expect(opened).toEqual({ width: WIDTH, height: HEIGHT, layers, plain: true });
       bytes = written(opened.layers);
     }
+  });
+
+  it("keeps every opacity, however often it is opened and saved", () => {
+    const steps = Array.from({ length: 256 }, (_, i) => i);
+    let layers = steps.map((i) => layer(i + 1, { base: undefined, opacity: i / 255 }));
+    for (let i = 0; i < 3; i++) layers = open(written(layers)).layers;
+    expect(layers.map((l) => l.opacity)).toEqual(steps.map((i) => i / 255));
+    // What the slider sets, in whole per cents, is also what it shows after opening.
+    const set = Array.from({ length: 101 }, (_, i) => i);
+    layers = set.map((i) => layer(i + 1, { base: undefined, opacity: i / 100 }));
+    expect(open(written(layers)).layers.map((l) => Math.round(l.opacity * 100))).toEqual(set);
+  });
+
+  it("keeps a lock of everything, and calls a lock of a part not plain", () => {
+    const locked = open(written([layer(1, { locked: true }), layer(2)]));
+    expect(locked.plain).toBe(true);
+    expect(locked.layers.map((l) => l.locked)).toEqual([true, false]);
+
+    const none = { transparency: false, composite: false, position: false };
+    expect(open(foreign({ protected: none })).plain).toBe(true);
+    for (const part of ["transparency", "composite", "position", "artboards"]) {
+      for (const all of [false, true]) {
+        const bytes = foreign({ protected: { ...none, [part]: true, all } });
+        const psd = readPsd(bytes, { useImageData: true, skipCompositeImageData: true });
+        expect(isPlain(psd), part).toBe(false);
+        expect(hasOnlyOurParts(new DataView(bytes)), part).toBe(false);
+        expect(open(bytes).layers[0]?.locked, part).toBe(all);
+      }
+    }
+    // A bit that ag-psd doesn't know.
+    const view = new DataView(foreign({ protected: none }));
+    const text = String.fromCharCode(...new Uint8Array(view.buffer));
+    view.setUint32(text.indexOf("lspf") + 8, 0x10);
+    expect(hasOnlyOurParts(view)).toBe(false);
   });
 
   it("calls it plain whatever the pictures' transparency, also from before drawings opened", () => {
@@ -94,7 +129,7 @@ describe("drawings as PSD", () => {
       clipping: [{ clipping: true }],
       fill: [{ fillOpacity: 0.5 }],
       transparencyLock: [{ transparencyProtected: true }],
-      lock: [{ protected: { all: true } }],
+      lock: [{ protected: { position: true } }],
       colour: [{ layerColor: "red" }],
       blend: [{ blendMode: "hue" }],
       link: [{ linkGroup: 1 }],

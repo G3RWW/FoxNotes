@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  add,
   BLEND_MODES,
+  blendLabel,
   canvasBlend,
   cssBlend,
   isBlend,
   type Layer,
+  moveLayer,
   newLayer,
   shown,
   undo,
@@ -24,10 +27,37 @@ describe("drawing layers", () => {
     const a: Layer = { ...newLayer([]), strokes: [stroke] };
     const b: Layer = { ...newLayer([a]), strokes: [stroke] };
     const history = [1, 2];
-    expect(undo([a, b], history)).toBe(2);
+    expect(undo([a, b], history)).toBe(b);
     expect([a.strokes.length, b.strokes.length]).toEqual([1, 0]);
-    expect(undo([a, b], history)).toBe(1);
+    expect(undo([a, b], history)).toBe(a);
     expect(undo([a, b], history)).toBeUndefined();
+  });
+
+  it("moves a layer one place and stops at the ends", () => {
+    const layers = [1, 2, 3].map((id) => ({ ...newLayer([]), id }));
+    const ids = (id: number, by: 1 | -1) => moveLayer(layers, id, by).map((l) => l.id);
+    expect(ids(1, 1)).toEqual([2, 1, 3]);
+    expect(ids(3, -1)).toEqual([1, 3, 2]);
+    expect(ids(3, 1)).toEqual([1, 2, 3]);
+    expect(ids(1, -1)).toEqual([1, 2, 3]);
+    expect(ids(9, 1)).toEqual([1, 2, 3]);
+    expect(moveLayer(layers, 1, 1)[1]).toBe(layers[0]);
+  });
+
+  it("leaves a locked layer alone: no stroke, no clear, no undo, also not of another layer", () => {
+    const a = newLayer([]);
+    const b = newLayer([a]);
+    const history: number[] = [];
+    expect(add(a, stroke, history)).toBe(true);
+    expect(add(b, stroke, history)).toBe(true);
+    b.locked = true;
+    expect(add(b, stroke, history)).toBe(false);
+    expect(add(b, "clear", history)).toBe(false);
+    expect(undo([a, b], history)).toBe(b);
+    expect([a.strokes.length, b.strokes.length, history]).toEqual([1, 1, [1, 2]]);
+    b.locked = false;
+    undo([a, b], history);
+    expect([a.strokes.length, b.strokes.length, history]).toEqual([1, 0, [1]]);
   });
 
   it("clears the opened pixels too, and undo brings them back but never goes further", () => {
@@ -59,6 +89,7 @@ describe("drawing layers", () => {
       "hard-light",
       "difference",
     ]);
+    expect(blendLabel("soft light")).toBe("Soft light");
     expect(canvasBlend("normal")).toBe("source-over");
     expect(canvasBlend("soft light")).toBe("soft-light");
     expect([isBlend("hue"), isBlend(undefined), isBlend("screen")]).toEqual([false, false, true]);

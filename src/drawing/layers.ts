@@ -16,6 +16,8 @@ export type Layer = {
   /** 0 to 1. */
   opacity: number;
   blend: Blend;
+  /** Its pixels stay as they are until it is unlocked. */
+  locked: boolean;
   base?: Base;
   /** What was done since the drawing was opened, in order. "clear" hides all before it. */
   strokes: (Stroke | "clear")[];
@@ -53,6 +55,9 @@ type CssBlend =
 /** A blend mode's name in CSS (`mix-blend-mode`). */
 export const cssBlend = (blend: Blend) => blend.replace(" ", "-") as CssBlend;
 
+/** The same for people: "Soft light". */
+export const blendLabel = (blend: Blend) => blend.charAt(0).toUpperCase() + blend.slice(1);
+
 /** The same for a 2D canvas (`globalCompositeOperation`). */
 export function canvasBlend(blend: Blend): GlobalCompositeOperation {
   const css = cssBlend(blend);
@@ -62,7 +67,32 @@ export function canvasBlend(blend: Blend): GlobalCompositeOperation {
 /** A new empty layer, numbered after the highest so far ("Layer 3"). */
 export function newLayer(layers: Layer[]): Layer {
   const id = Math.max(0, ...layers.map((l) => l.id)) + 1;
-  return { id, name: `Layer ${id}`, visible: true, opacity: 1, blend: "normal", strokes: [] };
+  return {
+    id,
+    name: `Layer ${id}`,
+    visible: true,
+    opacity: 1,
+    blend: "normal",
+    locked: false,
+    strokes: [],
+  };
+}
+
+/** The layers with one moved a place up (1) or down (-1); the last one is on top. */
+export function moveLayer(layers: Layer[], id: number, by: 1 | -1): Layer[] {
+  const from = layers.findIndex((l) => l.id === id);
+  const moved = layers[from];
+  const other = layers[from + by];
+  if (!moved || !other) return layers;
+  return layers.map((l) => (l === moved ? other : l === other ? moved : l));
+}
+
+/** Put a stroke or a clear on a layer; false, and nothing done, when it is locked. */
+export function add(layer: Layer, what: Stroke | "clear", history: number[]): boolean {
+  if (layer.locked) return false;
+  layer.strokes.push(what);
+  history.push(layer.id);
+  return true;
 }
 
 /** What is left to see of a layer: its pixels from the file, and the strokes over them. */
@@ -76,10 +106,13 @@ export function shown(layer: Layer): { base: Base | undefined; strokes: Stroke[]
 
 /**
  * Undo the latest stroke or clear across all layers: `history` lists the layer id of each. Returns
- * the layer it was on.
+ * the layer it was on. When that one is locked, nothing is undone.
  */
-export function undo(layers: Layer[], history: number[]): number | undefined {
-  const id = history.pop();
-  layers.find((l) => l.id === id)?.strokes.pop();
-  return id;
+export function undo(layers: Layer[], history: number[]): Layer | undefined {
+  const id = history[history.length - 1];
+  const layer = layers.find((l) => l.id === id);
+  if (layer?.locked) return layer;
+  history.pop();
+  layer?.strokes.pop();
+  return layer;
 }
