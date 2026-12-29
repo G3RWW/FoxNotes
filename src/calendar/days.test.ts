@@ -10,6 +10,7 @@ import {
   moveDay,
   moveMonth,
   notesByDay,
+  shortMonth,
   timeText,
 } from "./days";
 
@@ -170,4 +171,11 @@ describe("notes of events", () => {
     expect(found([["a.md", { event: "", start: "2026-12-16T09:30:00" }]], nameless)).toBe("a.md");
     expect(found([["a.md", { start: "2026-12-16T09:30:00" }]], nameless)).toBeUndefined();
   });
+});
+
+it("a month without a short name of its own gets the English one", () => {
+  const day = new Date(2026, 11, 16);
+  expect(shortMonth(day, "en-US")).toBe("Dec");
+  expect(shortMonth(day, "de")).toBe("Dez.");
+  expect(shortMonth(day, "lt")).toBe("Dec");
 });

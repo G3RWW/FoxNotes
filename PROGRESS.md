@@ -2,7 +2,7 @@
 
 What has been done, and what to do on the next launch. Read after [FEATURES.md](FEATURES.md); update at the end of each working session.
 
-- Last updated: 2026-12-28 (build step 3, line endings)
+- Last updated: 2026-12-29 (build step 3, dates under the title)
 
 ## Where things stand
 
@@ -574,6 +574,15 @@ The build runs as `/loop /build-loop` on one PC at a time.
 - Fix: "Couldn't save" goes away once the note is saved after all.
 - Follow-up: a note keeps its line endings when you type in it (`endings_of` in `commands.rs`). Before, Windows ones (CRLF) all became plain (LF), so sync tools saw the whole note as changed. A note with both kinds gets the kind most of its lines have; new notes get plain ones.
 
+## Done 2026-12-29, build step 3, dates under the title
+
+- Under a note's title: "Created 16 Dec · Edited 2h ago". It opens Note info: full dates, words, links, linked from and the file's path. Escape or a second press closes it.
+- The note's own properties come first (`note_dates`, rule in `src-tauri/src/dates.rs`). Without them, or when the file changed later, the file's times are shown with "about". Nothing is written.
+- No timer: the dates are read when a note opens, after a save and after a change on disk; "ago" also moves when the window gets focus.
+- Fixes: opening a second note while the first was still opening could leave the first one's title above the second one's text. Months get their English short name where the system's language has only a number (Lithuanian).
+- Seen, not fixed: in a narrow window (about 750 px) the round "+" button covers the file name at the top.
+- Checks: cargo test (168), clippy, fmt, Biome, Vitest (153) and `npm run build`. Tried in a browser with a stand-in for Rust. The real app window was not tried.
+
 ## Next launch: build plan, in order
 
 
@@ -628,7 +637,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - Then the cached note index, the file watcher on desktop, and re-check on resume on Android.
 3. **Editor loop.** Done on Windows: open and reopen a vault, edit with autosave, new note, reload on outside change, rename, and the designed main screen. Next: step 4, find and navigate.
    - Note list, open, edit and autosave, and conflict detection before every save.
-   - `created` / `updated` dates written automatically: done on Windows, with the switch in Settings. Next: show the dates under the title, then the names and dates for old notes in Settings.
+   - `created` / `updated` dates written automatically: done on Windows, with the switch in Settings. Next: the names of the date properties, and dates for old notes with a preview and undo, in Settings.
    - Follow wikilinks; links made by selecting words with Ctrl K.
    - Theme tokens from DESIGN.md (Nature Fox dark first).
 4. **Find and navigate.** Done: quick switcher, link index, follow links, backlinks count, search, delete with undo. Rename updates links (no sheet or Undo yet). Done: quick switcher, search, tags view, backlinks count, follow links, rename with link updates (sheet and Undo), delete with undo. Markdown links in rename wait for the link-format setting. Next: step 5. Quick switcher, search, tags, backlinks, rename with link updates, delete with undo.
@@ -644,7 +653,7 @@ Each milestone ends with the app running on the Windows PC and an Android phone,
    - widgets: only for Android, so they wait for the Android setup ("Waiting on owner").
    - locked and encrypted notes: wait for the owner's decision on the key ("Waiting on owner").
    - export and import. Chunks 22 (zip of the vault or a folder), 23 (HTML pages), 24 (import a Markdown folder and text files), 25 (unreadable notes), 26 (import a Notion export) and 27 (the open note as a PDF) are done.
-   - device calendar. Chunks 28 (Calendar screen with events from `.ics` files) and 29 ("Meeting note" and the notes of the day) are done on Windows. The phone's own calendar waits for the Android setup ("Waiting on owner"). Next: the note's dates shown under the title, then their names and dates for old notes in Settings (step 3).
+   - device calendar. Chunks 28 (Calendar screen with events from `.ics` files) and 29 ("Meeting note" and the notes of the day) are done on Windows. The phone's own calendar waits for the Android setup ("Waiting on owner"). Next: the names of the date properties, and dates for old notes with a preview and undo, in Settings (step 3).
 9. **Web build and release.** Signed NSIS installer, Play Store AAB, updater.
 
 Still open before step 2: how notes sync between devices, and where the encryption key lives (FEATURES.md open questions). Neither blocks steps 1–4.

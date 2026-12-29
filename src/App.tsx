@@ -4,6 +4,8 @@ import type { Capture } from "./capture/Capture";
 import type { Drawing } from "./drawing/Drawing";
 import type { Autosave } from "./editor/autosave";
 import type { Dating } from "./editor/disk";
+import { NoteDatesLine } from "./editor/NoteInfo";
+import type { NoteDates } from "./editor/noteDates";
 import type { Export } from "./export/Export";
 import type { Graph } from "./graph/Graph";
 import { dayName, shiftDay } from "./journal/entries";
@@ -34,6 +36,7 @@ import {
   listTags,
   meetingNote,
   type NoteEntry,
+  noteDates,
   noteProperties,
   onClipped,
   onNotesChanged,
@@ -125,6 +128,57 @@ export function App() {
   let edits = 0;
   // The open note as our last save wrote it, until something else changes the file.
   let ours: string | null = null;
+  // The dates under the title, with the note they belong to.
+  const [dates, setDates] = createSignal<(NoteDates & { path: string }) | null>(null);
+  // Moves only when dates are fetched and when the window gets focus: no timer.
+  const [now, setNow] = createSignal(new Date());
+  const [infoOpen, setInfoOpen] = createSignal(false);
+  const [counts, setCounts] = createSignal<{ words: number; links: number } | null>(null);
+  // The note the editor holds, which `current` names a moment later.
+  let shown = "";
+  let datesAsked = 0;
+  let opening = 0;
+
+  // A late answer, or one for a note that is no longer open, is dropped. No answer, no line.
+  async function loadDates(path: string) {
+    if (path !== shown) return;
+    const asked = ++datesAsked;
+    const found = await noteDates(path).catch(() => null);
+    if (asked !== datesAsked || path !== shown) return;
+    setNow(new Date());
+    setDates(found && { ...found, path });
+  }
+
+  // For Note info, from the editor's text without the properties.
+  async function count() {
+    const view = editor;
+    if (!view) return;
+    const [{ blockOf }, { countLinks, countWords }] = await Promise.all([
+      import("./editor/properties"),
+      import("./editor/noteCounts"),
+    ]);
+    if (editor !== view) return;
+    const { doc } = view.state;
+    const block = blockOf(doc);
+    const text = block ? doc.sliceString(block.body ?? doc.length) : doc.toString();
+    setCounts({ words: countWords(text), links: countLinks(text) });
+  }
+
+  function showInfo(open: boolean) {
+    setInfoOpen(open);
+    setCounts(null);
+    if (open) count();
+  }
+
+  // After a save or a change on disk.
+  function noteChanged(path: string) {
+    loadDates(path);
+    if (infoOpen() && path === shown) count();
+  }
+
+  const onWindowFocus = () => setNow(new Date());
+  window.addEventListener("focus", onWindowFocus);
+
   // The quick switcher component, loaded on first Ctrl P; null while closed.
   const [switcher, setSwitcher] = createSignal<typeof Switcher | null>(null);
 
@@ -263,6 +317,7 @@ export function App() {
 
   onCleanup(() => {
     disposed = true;
+    window.removeEventListener("focus", onWindowFocus);
     stopShortcut?.();
     stopClips?.();
     stopWatching?.();
@@ -303,6 +358,7 @@ export function App() {
       }
       ours = null;
       replaceText(view, text);
+      noteChanged(path);
     } catch {
       // Deleted or moved outside FoxNotes: keep what is on screen; autosave recreates it on typing.
     }
@@ -340,6 +396,8 @@ export function App() {
     setError("");
     setNotice("");
     setLastRename(null);
+    // The note asked for last wins; a slower one before it must not take over its title.
+    const asked = ++opening;
     try {
       // Typing that can't be saved stays on screen, with the error, instead of being dropped.
       if (autosave && !(await autosave.flush())) return;
@@ -348,6 +406,7 @@ export function App() {
         import("./editor/editor"),
         import("./editor/autosave"),
       ]);
+      if (asked !== opening) return;
       editor?.destroy();
       ours = null;
       const saver = createAutosave(
@@ -355,6 +414,7 @@ export function App() {
           const at = edits;
           setSaveState("saving");
           await save(t);
+          noteChanged(path);
           // It worked this time, so an earlier failure is no longer true.
           setError((e) => (e.startsWith(`Couldn't save ${path}: `) ? "" : e));
           // Typing during the save leaves the note edited, not saved.
@@ -381,17 +441,24 @@ export function App() {
         return written;
       };
       const save = createSaver(view, write, fresh);
-      setLinkedFrom(await backlinks(path).catch(() => []));
+      shown = path;
+      setDates(null);
+      showInfo(false);
+      // Both before the note is named, so its line doesn't push the text down a moment later.
+      const [linked] = await Promise.all([backlinks(path).catch(() => []), loadDates(path)]);
+      // Another note was opened, or this one was closed or deleted.
+      if (asked !== opening || editor !== view) return;
+      setLinkedFrom(linked);
       setSaveState("saved");
       setCurrent(path);
       if (atEnd) {
-        editor.dispatch({ selection: { anchor: editor.state.doc.length } });
+        view.dispatch({ selection: { anchor: view.state.doc.length } });
         // The editor is hidden until the note is shown.
         flush();
-        editor.focus();
+        view.focus();
       }
     } catch (e) {
-      setError(String(e));
+      if (asked === opening) setError(String(e));
     }
   }
 
@@ -1115,6 +1182,19 @@ export function App() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.currentTarget.blur();
                   }}
+                />
+              )}
+            </Show>
+            <Show when={dates()?.path === current() && dates()}>
+              {(found) => (
+                <NoteDatesLine
+                  dates={found()}
+                  now={now()}
+                  open={infoOpen()}
+                  counts={counts()}
+                  linkedFrom={linkedFrom().length}
+                  path={found().path}
+                  onOpen={showInfo}
                 />
               )}
             </Show>
