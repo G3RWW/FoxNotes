@@ -2,10 +2,11 @@
 //! Ported from the first scaffold.
 //! Step 2 puts these behind the `VaultStorage` trait (std::fs on Windows, SAF on Android).
 
-use crate::storage::FileTimes;
+use crate::picture::is_stamp;
+use crate::storage::{FileTimes, NoteStat};
 use std::ffi::OsStr;
 use std::fs;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -58,6 +59,11 @@ pub fn list_bases(vault: &Path) -> Result<Vec<NoteEntry>, String> {
 /// Every `.canvas` moodboard (JSON Canvas) in the vault, the same way as `list_notes`.
 pub fn list_canvases(vault: &Path) -> Result<Vec<NoteEntry>, String> {
     list_files(vault, "canvas")
+}
+
+/// Every `.psd` drawing in the vault, the same way as `list_notes`.
+pub fn list_drawings(vault: &Path) -> Result<Vec<NoteEntry>, String> {
+    list_files(vault, "psd")
 }
 
 fn list_files(vault: &Path, ext: &str) -> Result<Vec<NoteEntry>, String> {
@@ -337,6 +343,99 @@ pub fn create_drawing(vault: &Path, path: &str, bytes: &[u8]) -> Result<(), Stri
     write_file(full, bytes, None)
 }
 
+/// The largest PSD that is opened. It has to fit in memory a few times over.
+const MAX_DRAWING: u64 = 200 * 1024 * 1024;
+
+/// The full path of an existing `.psd`. Refused when it is a link, or when a linked folder on the
+/// way leads to a hidden one.
+fn drawing_file(vault: &Path, path: &str) -> Result<(PathBuf, fs::Metadata), String> {
+    let full = resolve_with(vault, path, &["psd"])?;
+    let meta = fs::symlink_metadata(&full).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => format!("{path} no longer exists"),
+        _ => e.to_string(),
+    })?;
+    if !meta.is_file() {
+        return Err(format!("{path} is not a file"));
+    }
+    let root = fs::canonicalize(vault).map_err(|e| e.to_string())?;
+    let real = fs::canonicalize(&full).map_err(|e| e.to_string())?;
+    let real = real.strip_prefix(&root).map_err(|e| e.to_string())?;
+    if real.iter().any(is_hidden) {
+        return Err("invalid path".into());
+    }
+    Ok((full, meta))
+}
+
+fn stat_of(meta: &fs::Metadata) -> NoteStat {
+    NoteStat {
+        size: meta.len(),
+        modified_ms: modified_ms(meta),
+    }
+}
+
+pub fn drawing_stat(vault: &Path, path: &str) -> Result<NoteStat, String> {
+    drawing_file(vault, path).map(|(_, meta)| stat_of(&meta))
+}
+
+pub fn read_drawing(vault: &Path, path: &str) -> Result<Vec<u8>, String> {
+    let (full, meta) = drawing_file(vault, path)?;
+    if meta.len() > MAX_DRAWING {
+        return Err("it is larger than 200 MB".into());
+    }
+    fs::read(full).map_err(|e| e.to_string())
+}
+
+/// Whether FoxNotes gave the file its name: `Drawing YYYY-MM-DD HHMMSS.psd`.
+fn is_drawing_name(name: &OsStr) -> bool {
+    name.to_str()
+        .and_then(|n| n.strip_prefix("Drawing "))
+        .and_then(|n| n.strip_suffix(".psd"))
+        .is_some_and(is_stamp)
+}
+
+/// Save a drawing over itself: the `psd` at `path`, or the `png` of the same name beside it, which
+/// is created when missing. Only a drawing with FoxNotes' own name, and only while its PSD is the
+/// one `opened` describes, so work from another program is never replaced. Returns what the PSD is
+/// now.
+pub fn replace_drawing(
+    vault: &Path,
+    path: &str,
+    kind: &str,
+    bytes: &[u8],
+    opened: NoteStat,
+) -> Result<NoteStat, String> {
+    let signature: &[u8] = match kind {
+        "psd" => b"8BPS",
+        "png" => b"\x89PNG\r\n\x1a\n",
+        _ => return Err("invalid drawing".into()),
+    };
+    if !bytes.starts_with(signature) {
+        return Err("invalid drawing".into());
+    }
+    let (psd, meta) = drawing_file(vault, path)?;
+    if !psd.file_name().is_some_and(is_drawing_name) {
+        return Err(format!("{path} was not made by FoxNotes"));
+    }
+    if stat_of(&meta) != opened {
+        return Err(format!("{path} was changed in another program"));
+    }
+    let target = psd.with_extension(kind);
+    match fs::symlink_metadata(&target) {
+        Ok(meta) if meta.is_file() && !meta.permissions().readonly() => {
+            let mut start = vec![0; signature.len()];
+            let read = fs::File::open(&target).and_then(|mut f| f.read_exact(&mut start));
+            if read.is_err() || start != signature {
+                return Err(format!("the {kind} file there is not a {kind} picture"));
+            }
+        }
+        Ok(_) => return Err(format!("the {kind} file there can't be replaced")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.to_string()),
+    }
+    write_file(target, bytes, None)?;
+    drawing_stat(vault, path)
+}
+
 /// Write through a hidden temp file, flushed, then renamed into place.
 fn write_file(full: PathBuf, content: &[u8], times: Option<fs::FileTimes>) -> Result<(), String> {
     let dir = full.parent().ok_or("invalid path")?;
@@ -444,6 +543,113 @@ mod tests {
         fs::create_dir_all(dir.join(".obsidian")).unwrap();
         fs::create_dir_all(dir.join("Projects")).unwrap();
         dir
+    }
+
+    #[test]
+    fn drawings_are_listed_and_read_within_limits() {
+        let v = temp_vault("drawings");
+        fs::write(v.join("Projects/Logo.PSD"), "8BPS1").unwrap();
+        fs::write(v.join("a.psd"), "8BPS").unwrap();
+        fs::write(v.join("a.png"), "x").unwrap();
+        fs::write(v.join(".obsidian/b.psd"), "8BPS").unwrap();
+        let paths: Vec<_> = list_drawings(&v).unwrap();
+        assert_eq!(
+            paths.iter().map(|d| &d.path).collect::<Vec<_>>(),
+            ["a.psd", "Projects/Logo.PSD"]
+        );
+        assert_eq!(read_drawing(&v, "Projects/Logo.PSD").unwrap(), b"8BPS1");
+        assert_eq!(drawing_stat(&v, "a.psd").unwrap().size, 4);
+        for bad in [
+            "a.png",
+            ".obsidian/b.psd",
+            "../a.psd",
+            "C:/a.psd",
+            "none.psd",
+        ] {
+            assert!(read_drawing(&v, bad).is_err(), "{bad}");
+            assert!(drawing_stat(&v, bad).is_err(), "{bad}");
+        }
+        // Sparse, so nothing this large is written.
+        let big = fs::File::create(v.join("big.psd")).unwrap();
+        big.set_len(MAX_DRAWING + 1).unwrap();
+        drop(big);
+        assert!(read_drawing(&v, "big.psd").unwrap_err().contains("200 MB"));
+        let _ = fs::remove_dir_all(&v);
+    }
+
+    #[test]
+    fn a_drawing_is_replaced_only_when_it_is_ours_and_unchanged() {
+        const PNG: &[u8] = b"\x89PNG\r\n\x1a\nnew";
+        let v = temp_vault("replace");
+        let path = "Projects/Drawing 2026-12-29 101500.psd";
+        let png = v.join("Projects/Drawing 2026-12-29 101500.png");
+        let on_disk = || fs::read(v.join(path)).unwrap();
+        fs::write(v.join(path), "8BPSold").unwrap();
+        let first = drawing_stat(&v, path).unwrap();
+
+        // In its own folder, and the missing picture is made beside it.
+        let saved = replace_drawing(&v, path, "psd", b"8BPSnewer", first).unwrap();
+        assert_eq!(saved.size, 9);
+        assert_eq!(on_disk(), b"8BPSnewer");
+        assert_eq!(
+            replace_drawing(&v, path, "png", PNG, saved).unwrap(),
+            saved,
+            "a picture does not change the PSD's version"
+        );
+        assert_eq!(fs::read(&png).unwrap(), PNG);
+        assert_eq!(fs::read_dir(v.join("Projects")).unwrap().count(), 2);
+
+        // Not from an older version, for neither file.
+        for (kind, bytes) in [("psd", &b"8BPSx"[..]), ("png", PNG)] {
+            let err = replace_drawing(&v, path, kind, bytes, first).unwrap_err();
+            assert!(err.contains("changed in another program"), "{err}");
+        }
+        // The same size at another time is a change too.
+        let file = fs::File::options().write(true).open(v.join(path)).unwrap();
+        file.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(9))
+            .unwrap();
+        drop(file);
+        assert!(replace_drawing(&v, path, "psd", b"8BPSx", saved).is_err());
+        let now = drawing_stat(&v, path).unwrap();
+
+        // Wrong bytes, and wrong bytes already there.
+        assert!(replace_drawing(&v, path, "psd", PNG, now).is_err());
+        assert!(replace_drawing(&v, path, "png", b"8BPSx", now).is_err());
+        assert!(replace_drawing(&v, path, "md", b"8BPSx", now).is_err());
+        fs::write(&png, "notes").unwrap();
+        assert!(replace_drawing(&v, path, "png", PNG, now).is_err());
+        assert_eq!(fs::read(&png).unwrap(), b"notes");
+        assert_eq!(on_disk(), b"8BPSnewer");
+        fs::write(v.join(path), "text").unwrap();
+        let now = drawing_stat(&v, path).unwrap();
+        assert!(replace_drawing(&v, path, "psd", b"8BPSx", now).is_err());
+        assert_eq!(on_disk(), b"text");
+
+        // Not a missing file, and not a name that FoxNotes doesn't give.
+        fs::remove_file(v.join(path)).unwrap();
+        let err = replace_drawing(&v, path, "psd", b"8BPSx", now).unwrap_err();
+        assert!(err.contains("no longer exists"), "{err}");
+        assert!(!v.join(path).exists());
+        for name in [
+            "Logo.psd",
+            "Drawing 1.psd",
+            "Drawing 2026-12-29 101500 2.psd",
+            "Drawing 2026-12-29 101500.PSD",
+            ".obsidian/Drawing 2026-12-29 101500.psd",
+        ] {
+            fs::write(v.join(name), "8BPSold").unwrap();
+            let now = fs::metadata(v.join(name)).unwrap();
+            assert!(
+                replace_drawing(&v, name, "psd", b"8BPSx", stat_of(&now)).is_err(),
+                "{name}"
+            );
+            assert_eq!(fs::read(v.join(name)).unwrap(), b"8BPSold", "{name}");
+            fs::remove_file(v.join(name)).unwrap();
+        }
+        assert!(
+            replace_drawing(&v, "../Drawing 2026-12-29 101500.psd", "psd", b"8BPSx", now).is_err()
+        );
+        let _ = fs::remove_dir_all(&v);
     }
 
     #[test]

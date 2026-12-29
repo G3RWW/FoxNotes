@@ -1,4 +1,5 @@
-//! Text from elsewhere (a Notion export, a calendar file) as a file name and as a YAML value.
+//! Text from elsewhere (a Notion export, a calendar file) as a file name and as a YAML value, and
+//! percent-encoded text.
 
 /// A title as a file name that Windows and links in Obsidian can hold: `nameless` when nothing is
 /// left of it, never hidden, and never a path.
@@ -37,6 +38,26 @@ pub fn file_name(title: &str, nameless: &str) -> String {
     } else {
         name.into()
     }
+}
+
+/// Undo percent-encoding; text that isn't encoded properly comes back as it is.
+pub fn decode(text: &str) -> String {
+    let hex = |byte: &u8| char::from(*byte).to_digit(16);
+    let mut out = Vec::with_capacity(text.len());
+    let mut bytes = text.as_bytes();
+    while let [first, rest @ ..] = bytes {
+        bytes = rest;
+        if *first == b'%'
+            && let [a, b, after @ ..] = rest
+            && let (Some(a), Some(b)) = (hex(a), hex(b))
+        {
+            out.push((a * 16 + b) as u8);
+            bytes = after;
+        } else {
+            out.push(*first);
+        }
+    }
+    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
 
 /// What starts something else than text in YAML.

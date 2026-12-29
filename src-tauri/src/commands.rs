@@ -5,7 +5,7 @@ use crate::dates::{self, Change, Dating, Names, NoteDates, dated};
 use crate::index::NoteIndex;
 use crate::old_dates;
 use crate::picture;
-use crate::storage::{FsVault, VaultStorage};
+use crate::storage::{FsVault, NoteStat, VaultStorage};
 use crate::vault::NoteEntry;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -531,6 +531,31 @@ impl OpenVault {
         Ok(path)
     }
 
+    /// Every `.psd` in the vault, the last changed first.
+    pub fn drawings(&self) -> Result<Vec<NoteEntry>, String> {
+        let mut found = self.with(|s| s.store.list_drawings())?;
+        found.sort_by_key(|d| std::cmp::Reverse(d.modified_ms));
+        Ok(found)
+    }
+
+    pub fn drawing(&self, path: &str) -> Result<Vec<u8>, String> {
+        self.with(|s| s.store.read_drawing(path))
+    }
+
+    pub fn drawing_stat(&self, path: &str) -> Result<NoteStat, String> {
+        self.with(|s| s.store.drawing_stat(path))
+    }
+
+    pub fn replace_drawing(
+        &self,
+        path: &str,
+        kind: &str,
+        bytes: &[u8],
+        opened: NoteStat,
+    ) -> Result<NoteStat, String> {
+        self.with(|s| s.store.replace_drawing(path, kind, bytes, opened))
+    }
+
     /// Save a clipboard picture as `{prefix} {stamp}.png`, adding " 2", " 3" and so on when that
     /// name is taken. `stamp` is the front end's local time, `YYYY-MM-DD HHMMSS`.
     pub fn save_picture(&self, prefix: &str, stamp: &str, png: &[u8]) -> Result<String, String> {
@@ -1014,6 +1039,50 @@ pub fn save_drawing(
         .and_then(|v| v.to_str().ok())
         .ok_or("missing kind")?;
     state.save_drawing(name, kind, bytes)
+}
+
+#[tauri::command]
+pub fn list_drawings(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
+    state.drawings()
+}
+
+/// Raw bytes, like `read_image`.
+#[tauri::command]
+pub fn read_drawing(state: State<OpenVault>, path: String) -> Result<tauri::ipc::Response, String> {
+    state.drawing(&path).map(tauri::ipc::Response::new)
+}
+
+/// A PSD's size and time, which `replace_drawing` wants back.
+#[tauri::command]
+pub fn drawing_stat(state: State<OpenVault>, path: String) -> Result<NoteStat, String> {
+    state.drawing_stat(&path)
+}
+
+/// The file as the raw request body. Headers: `x-path` (the PSD's path, percent-encoded because it
+/// can hold any letter), `x-kind` (`psd` or `png`), and `x-size` and `x-modified` from
+/// `drawing_stat` or the last `replace_drawing`.
+#[tauri::command]
+pub fn replace_drawing(
+    state: State<OpenVault>,
+    request: tauri::ipc::Request,
+) -> Result<NoteStat, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the image bytes".into());
+    };
+    let header = |name: &str| {
+        request
+            .headers()
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .ok_or(format!("missing {name}"))
+    };
+    let number = |name: &str| header(name)?.parse::<u64>().map_err(|e| e.to_string());
+    let opened = NoteStat {
+        size: number("x-size")?,
+        modified_ms: number("x-modified")?,
+    };
+    let path = crate::safe::decode(header("x-path")?);
+    state.replace_drawing(&path, header("x-kind")?, bytes, opened)
 }
 
 #[tauri::command]
@@ -1556,6 +1625,19 @@ mod tests {
                 .is_ok()
         );
         assert!(open.save_drawing("fake", "gif", png).is_err());
+        fs::write(vault.join("Old.psd"), "8BPS").unwrap();
+        fs::File::options()
+            .write(true)
+            .open(vault.join("Old.psd"))
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(9))
+            .unwrap();
+        let drawings = open.drawings().unwrap();
+        assert_eq!(
+            drawings.iter().map(|d| &d.path).collect::<Vec<_>>(),
+            ["Drawing 1.psd", "Old.psd"],
+            "the newest first"
+        );
         fs::write(vault.join("c.md"), "[[B]] [[b]] [[c]] [[missing]]").unwrap();
         assert_eq!(
             open.graph().unwrap(),

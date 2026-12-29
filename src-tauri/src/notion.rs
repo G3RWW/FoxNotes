@@ -2,9 +2,9 @@
 //! isn't clearly understood stays exactly as Notion wrote it. As in import.rs, everything is
 //! written under a hidden name first, so a failed import leaves nothing visible behind.
 
-use crate::html::{decode, folder_of, join, note_name, relative};
+use crate::html::{folder_of, join, note_name, relative};
 use crate::import::{Imported, cant_write, fresh, patiently, rename_new, vault_root};
-use crate::safe::{INDICATORS, file_name, is_number, scalar};
+use crate::safe::{INDICATORS, decode, file_name, is_number, scalar};
 use crate::vault;
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};

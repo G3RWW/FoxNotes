@@ -1084,6 +1084,22 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src-tauri/src/dates.rs`](../../src-tauri/src/dates.rs), `shown` and `shown_from`.
 
+## Step 8, reopen drawings: go on where you stopped
+
+**What was built:** the Draw screen has "New" and "Open". Pick a drawing from the list, draw more, and Save puts it back in the same files. If the file holds something FoxNotes can't keep, Save makes a new drawing and leaves the old one alone.
+
+**Files:**
+
+- [`src/drawing/psd.ts`](../../src/drawing/psd.ts): reads a PSD and decides whether it can be saved back.
+- [`src/drawing/Drawing.tsx`](../../src/drawing/Drawing.tsx): the list, the question about unsaved changes, and Save.
+- [`src/drawing/layers.ts`](../../src/drawing/layers.ts): a layer with the old pixels under the new strokes.
+- [`src/drawing/strokes.ts`](../../src/drawing/strokes.ts): finds where the pen is in the drawing.
+- [`src-tauri/src/vault.rs`](../../src-tauri/src/vault.rs): replaces a file only when that is safe.
+
+**The one new idea:** *an allow-list.* A PSD can hold hundreds of kinds of things. A list of the bad ones would always miss some, and a missed one would be lost at Save. So the list names the few things FoxNotes does know, and everything else counts as "can't keep". When the list is wrong, you get an extra copy and lose nothing.
+
+**Look at this file:** [`src/drawing/psd.ts`](../../src/drawing/psd.ts), `PLAIN_LAYER` and `isPlain`.
+
 ## Next
 
 Back to the [course start](README.md).

@@ -10,6 +10,21 @@ export function widthAt(p: number, size: number, pressure: boolean): number {
   return Math.max(0.5, size * Math.min(1, Math.max(0, p)) * 2);
 }
 
+/**
+ * Where a pointer is in the drawing, in the drawing's own pixels. `box` is the canvas as it is on
+ * screen, which can be smaller than the drawing.
+ */
+export function toDrawing(
+  pointer: { clientX: number; clientY: number },
+  box: { left: number; top: number; width: number; height: number },
+  size: { width: number; height: number },
+): { x: number; y: number } {
+  return {
+    x: ((pointer.clientX - box.left) / box.width) * size.width,
+    y: ((pointer.clientY - box.top) / box.height) * size.height,
+  };
+}
+
 /** Palm rejection: while a pen is touching, finger touches are ignored. */
 export function accepts(pointerType: string, penDown: boolean): boolean {
   return !(penDown && pointerType === "touch");
@@ -48,6 +63,10 @@ export function drawingName(d: Date): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `Drawing ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
 }
+
+/** Whether FoxNotes gave a PSD its name. Rust checks the same before it replaces one. */
+export const isOwnName = (path: string) =>
+  /^Drawing \d{4}-\d\d-\d\d \d{6}\.psd$/.test(path.slice(path.lastIndexOf("/") + 1));
 
 /**
  * Ink colours. These are drawing content saved into the PNG, not interface colours, so they are
