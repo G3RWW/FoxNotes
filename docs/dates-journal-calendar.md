@@ -21,12 +21,15 @@ updated: 2026-12-16T18:41:00
 - **Left as they are:** Undo of a delete or rename, links updated by a rename, imported folders and Notion exports. A note that starts with `---` but doesn't plainly have properties is never touched.
 - **While you edit the properties:** the date waits until the cursor is out of them. If you type over or delete a date (or a `---`) yourself, FoxNotes leaves that note's dates alone until you open it again.
 - **Notes changed outside FoxNotes**, for example in Obsidian: the date is shown from the file's modified time and nothing is written. The property is filled in next time the note is edited in FoxNotes.
-- **Old notes with no dates:** shown using the file's times, marked "about" because sync tools reset file times. Nothing is written in bulk unless the user runs **Settings → Dates → Add dates to old notes**. That shows a preview count first and can be undone.
+- **Old notes with no dates:** shown using the file's times, marked "about" because sync tools reset file times. Nothing is written in bulk unless the user runs **Settings → Dates → Add dates to old notes**. That shows a preview count first and can be undone (built on Windows):
+  - Only missing dates are added, from the file's times. The creation time is left out when it is later than the last edit, because then the file is a copy.
+  - The file's modified time stays as it was. A note is skipped when its top is unclear or it can't be read or written. Notes in a folder called `templates` or `template` are left alone, because new notes would copy their dates.
+  - Undo takes the dates out of every note that didn't change since, and puts the modified time back. It still works after a restart, until dates are added again. Its record is kept in the app's own data folder and holds no note text.
 
 **Property names**
 - If the note already uses another common name, FoxNotes keeps it: `date created` or `creation date`, and `modified`, `date modified`, `last modified`, `date updated` or `edited`, in any case.
 - Such a date is refreshed in the form it has (`YYYY-MM-DD`, with or without a time). Anything else, such as a quoted date or one with a time zone, stays as it is.
-- Not built yet: the names can be changed in Settings.
+- The names FoxNotes adds can be changed in **Settings → Dates** (built on Windows). A chosen name counts first; the common ones above stay known. A name that Obsidian or FoxNotes uses for something else, such as `tags` or `due`, is refused.
 - The format follows Obsidian's datetime property type, so dates show correctly in Obsidian.
 
 **Visibility**

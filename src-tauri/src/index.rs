@@ -351,7 +351,7 @@ mod tests {
         assert_eq!(index.tagged("tag"), ["a.md"]);
         assert_eq!(index.graph(), [("a.md".to_owned(), "b.md".to_owned())]);
         assert_eq!(index.open_tasks().len(), 1);
-        let hits = crate::search::search(&store, &paths, "word", 10);
+        let hits = crate::search::search(&store, &paths, "word", 10, &Default::default());
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].path, "b.md");
 
