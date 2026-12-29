@@ -1115,6 +1115,19 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **Look at this file:** [`src/App.tsx`](../../src/App.tsx), `keptDrawing`.
 
+## Step 1, first Android build: the same code in another box
+
+**What was built:** the first FoxNotes file for a phone, an `.apk`. It hasn't been started on a phone yet, and it can't open a vault yet.
+
+**Files:**
+
+- [`src-tauri/gen/android/`](../../src-tauri/gen/android): the Android project that Tauri made.
+- [`src-tauri/gen/android/app/src/main/AndroidManifest.xml`](../../src-tauri/gen/android/app/src/main/AndroidManifest.xml): what the app tells Android about itself, such as its name and permissions.
+
+**The one new idea:** *cross-compiling.* Your PC and your phone have different kinds of processors, and a program made for one can't run on the other. The Rust "targets" you installed let this PC make programs for the phone's processor. The screens needed no change: they are web pages, and Android can show those too.
+
+**Look at this file:** [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs), the line with `mobile_entry_point`: where the Android app starts the Rust code.
+
 ## Next
 
 Back to the [course start](README.md).

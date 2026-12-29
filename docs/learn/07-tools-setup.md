@@ -22,19 +22,20 @@ The versions below are from TECH.md, researched on 2026-12-17. Versions change. 
 
 TECH.md also notes: build with the environment variable `CARGO_TARGET_DIR=C:/fn-target`, because the repo's path is too long for the linker. An **environment variable** is a named setting that programs can read.
 
-## Later, for Android
+## For Android
 
-Not needed until the Android part of build step 1.
+Only needed on a PC that builds the Android app. The settings stay on that PC; they don't come with GitHub.
 
 | Tool | What it is for |
 | --- | --- |
 | **Android Studio** | Brings the Android SDK tools and a bundled Java (its "JBR"). |
-| **SDK Platform 36**, Build-Tools, Platform-Tools, Command-line Tools | The Android pieces the build uses. SDK means Software Development Kit. |
+| **SDK Platform 37**, Build-Tools, Platform-Tools, Command-line Tools | The Android pieces the build uses. SDK means Software Development Kit. |
 | **NDK** (latest stable) | Lets Rust code be compiled for Android. |
 | **Rust targets for Android** | Added with `rustup`: `aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`. |
 | Environment variables `ANDROID_HOME`, `NDK_HOME`, and `JAVA_HOME` | Tell the tools where those things are. |
+| **Developer Mode** in Windows settings | Lets the build make symbolic links: small files that point to another file. |
 
-PROGRESS.md lists "accepting Android licenses and connecting a phone" as owner-only jobs: Claude records them under "Waiting on owner" and carries on with other work.
+Connecting a phone is an owner-only job: Claude records such jobs under "Waiting on owner" and carries on with other work.
 
 ## Try it: check what you already have
 
