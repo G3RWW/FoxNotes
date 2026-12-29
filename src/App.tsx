@@ -36,11 +36,13 @@ import {
   dailyNote,
   dateNames,
   deleteNote,
+  drawingStat,
   isWindowsApp,
   lastVault,
   linkGraph,
   listBases,
   listCanvases,
+  listDrawings,
   listNotes,
   listTags,
   meetingNote,
@@ -55,11 +57,13 @@ import {
   openVault,
   pickVaultFolder,
   type Renamed,
+  readDrawing,
   readImage,
   readNote,
   removeCalendarFile,
   renameNote,
   renamePreview,
+  replaceDrawing,
   saveBase,
   saveDrawing,
   saveNote,
@@ -1229,7 +1233,16 @@ export function App() {
           <Show when={drawingView()}>
             {(View) => {
               const Component = View();
-              return <Component save={saveDrawing} />;
+              return (
+                <Component
+                  save={saveDrawing}
+                  list={listDrawings}
+                  read={readDrawing}
+                  stat={drawingStat}
+                  replace={replaceDrawing}
+                  readImage={readImage}
+                />
+              );
             }}
           </Show>
           <Show when={tableView()}>

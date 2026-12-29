@@ -71,7 +71,7 @@ Solid 2 is four weeks old, so pin exact versions.
 | Dates | Native `Temporal` (WebView2 and Android WebView 144+), with `temporal-polyfill` for older Android WebViews | `moment` (maintenance only) |
 | Daily-note file names | A small Moment-token formatter of our own (YYYY MM DD MMMM ddd [text]) | the `moment` package |
 | Reading view | Render from the lezer tree we already load | markdown-it (41 KB) |
-| PSD export | `ag-psd` 34.x (installed 34.2.8) in the webview; we supply the flattened composite ourselves | a Rust writer (none is maintained) |
+| PSD export and import | `ag-psd` 34.x (installed 34.2.8) in the webview; we supply the flattened composite ourselves | a Rust writer (none is maintained) |
 | Maps | `maplibre-gl` 6.x + `pmtiles` 4.x (installed 6.22.0, 4.5.0), loaded only when Map view opens | tile.openstreetmap.org for offline or bulk use (forbidden) |
 
 ### Rust crates
@@ -164,6 +164,8 @@ Solid 2 is four weeks old, so pin exact versions.
   - There is no rotation field, so picture rotation is a FoxNotes-only extra key *(verify Obsidian keeps unknown keys)*.
 - **Drawings:**
   - PSD written by `ag-psd`, 8-bit RGB, top-level layers only, with the PNG flattened beside it.
+  - Read by `ag-psd` too, with `useImageData` so no pixel changes on the way. It drops what it doesn't know without an error, so `src/drawing/psd.ts` decides whether a file can be saved in place. Check that list again when `ag-psd` is updated.
+  - Limits for opening: 200 MB, 8192 pixels on a side, 1 GB for all layers.
   - Safe blend modes: normal, multiply, screen, overlay, darken, lighten, soft light, hard light, difference.
 - **Encrypted notes:** age format, `*.md.age`, so they can be opened with the standard `age` or `rage` tools.
 

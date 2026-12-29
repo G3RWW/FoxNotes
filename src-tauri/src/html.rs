@@ -6,6 +6,7 @@
 //! comes from here too.
 
 use crate::props;
+use crate::safe::decode;
 use pulldown_cmark::{
     BlockQuoteKind, CowStr, Event, LinkType, Options, Parser, Tag, TagEnd, TextMergeStream, html,
 };
@@ -1140,26 +1141,6 @@ fn encode(text: &str) -> String {
         }
     }
     out
-}
-
-/// Undo percent-encoding; text that isn't encoded properly comes back as it is.
-pub fn decode(text: &str) -> String {
-    let hex = |byte: &u8| char::from(*byte).to_digit(16);
-    let mut out = Vec::with_capacity(text.len());
-    let mut bytes = text.as_bytes();
-    while let [first, rest @ ..] = bytes {
-        bytes = rest;
-        if *first == b'%'
-            && let [a, b, after @ ..] = rest
-            && let (Some(a), Some(b)) = (hex(a), hex(b))
-        {
-            out.push((a * 16 + b) as u8);
-            bytes = after;
-        } else {
-            out.push(*first);
-        }
-    }
-    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
 
 /// The encoded address of `to`, seen from the file `from`.
