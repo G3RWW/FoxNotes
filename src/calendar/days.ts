@@ -37,15 +37,22 @@ export function timeText(event: CalendarEvent, day: string) {
   return day === first ? `From ${from}` : `Until ${to === "00:00" ? "24:00" : to}`;
 }
 
+/** The short name of a month. Some languages, such as Lithuanian, have only a number for it; next
+ * to a day that says nothing, so then it is the English name. */
+export function shortMonth(when: Date, locale?: string) {
+  const name = (locale?: string) =>
+    new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" })
+      .formatToParts(when)
+      .find((p) => p.type === "month")?.value ?? "";
+  const own = name(locale);
+  return /\p{L}/u.test(own) ? own : name("en-GB");
+}
+
 /** What a screen reader says for a day: "Wed 16 Dec, journal entry, 2 events". */
 export function dayLabel(day: string, journal: boolean, events: number, locale?: string) {
-  const parts = new Intl.DateTimeFormat(locale, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).formatToParts(dayDate(day));
-  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  const label = [`${part("weekday")} ${part("day")} ${part("month")}`];
+  const date = dayDate(day);
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" }).format(date);
+  const label = [`${weekday} ${date.getDate()} ${shortMonth(date, locale)}`];
   if (journal) label.push("journal entry");
   if (events) label.push(events === 1 ? "1 event" : `${events} events`);
   return label.join(", ");

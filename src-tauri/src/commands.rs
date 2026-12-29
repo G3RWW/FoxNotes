@@ -1,15 +1,16 @@
 //! The commands the front end calls. Thin wrappers over `OpenVault`, which holds the open
 //! vault and its cached index, so the logic is testable without a running app.
 
-use crate::dates::{self, Change, dated};
+use crate::dates::{self, Change, NoteDates, dated};
 use crate::index::NoteIndex;
 use crate::picture;
 use crate::storage::{FsVault, VaultStorage};
 use crate::vault::NoteEntry;
-use chrono::NaiveDateTime;
+use chrono::{DateTime, Local, NaiveDateTime};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::SystemTime;
 use tauri::image::Image;
 use tauri::{Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -129,6 +130,20 @@ impl OpenVault {
 
     pub fn read(&self, path: &str) -> Result<String, String> {
         self.with(|s| s.store.read_note(path))
+    }
+
+    /// The dates to show for a note; only reads.
+    pub fn note_dates(&self, path: &str) -> Result<NoteDates, String> {
+        self.with(|s| {
+            let text = s.store.read_note(path)?;
+            let times = s.store.file_times(path)?;
+            let local = |time: SystemTime| DateTime::<Local>::from(time).naive_local();
+            Ok(dates::shown(
+                &text,
+                times.made.map(local),
+                times.modified.map(local),
+            ))
+        })
     }
 
     /// Write a file exactly as it is given.
@@ -684,6 +699,11 @@ pub fn list_notes(state: State<OpenVault>) -> Result<Vec<NoteEntry>, String> {
 #[tauri::command]
 pub fn read_note(state: State<OpenVault>, path: String) -> Result<String, String> {
     state.read(&path)
+}
+
+#[tauri::command]
+pub fn note_dates(state: State<OpenVault>, path: String) -> Result<NoteDates, String> {
+    state.note_dates(&path)
 }
 
 #[tauri::command]
@@ -1412,6 +1432,23 @@ mod tests {
         let open = OpenVault::default();
         open.open(&vault, &base.join("data")).unwrap();
         (open, base)
+    }
+
+    #[test]
+    fn note_dates_reads_a_note_of_the_vault() {
+        let note = "---\ncreated: 2020-01-02T03:04:05\n---\ntext";
+        let (open, base) = vault_with("note-dates", &[("a.md", note)]);
+        let found = open.note_dates("a.md").unwrap();
+        assert_eq!(found.created.unwrap().at, "2020-01-02T03:04:05");
+        assert!(found.edited.unwrap().about.is_some());
+        fs::create_dir_all(base.join("vault/.obsidian")).unwrap();
+        fs::write(base.join("vault/.obsidian/a.md"), "x").unwrap();
+        fs::write(base.join("out.md"), "x").unwrap();
+        for bad in ["Missing.md", "../out.md", ".obsidian/a.md"] {
+            assert!(open.note_dates(bad).is_err(), "{bad}");
+        }
+        assert_eq!(fs::read_to_string(base.join("vault/a.md")).unwrap(), note);
+        let _ = fs::remove_dir_all(&base);
     }
 
     fn a_time() -> Option<NaiveDateTime> {

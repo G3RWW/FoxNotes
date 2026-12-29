@@ -171,6 +171,57 @@ button {
   font: 600 40px / 1.1 var(--font-ui);
 }
 
+/* Under a note's title: the line of dates belongs to it, and the text keeps its distance. */
+.note-title:has(+ .note-dates) {
+  margin-bottom: 0;
+}
+
+.note-dates {
+  display: block;
+  min-height: 40px;
+  margin: 0 0 12px;
+  padding: 12px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  line-height: 16px;
+}
+
+.note-dates:hover {
+  color: var(--text);
+}
+
+.note-dates[aria-expanded="true"] {
+  margin-bottom: 0;
+}
+
+.note-info {
+  margin: 0 0 24px;
+  font-size: 14px;
+}
+
+.note-info dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.note-info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.note-path {
+  user-select: text;
+}
+
+.note-info p {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+}
+
 .empty {
   display: flex;
   flex-direction: column;

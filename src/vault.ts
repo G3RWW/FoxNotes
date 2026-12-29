@@ -1,5 +1,6 @@
 // The front end's only door to the vault: the Rust commands in src-tauri/src/commands.rs.
 // Tauri modules are imported on first use, so they stay out of the first load.
+import type { NoteDates } from "./editor/noteDates";
 
 export type NoteEntry = { path: string; name: string; size: number; modifiedMs: number };
 
@@ -19,6 +20,8 @@ export const lastVault = () => call<string | null>("last_vault");
 export const openVault = (path: string) => call<NoteEntry[]>("open_vault", { path });
 export const listNotes = () => call<NoteEntry[]>("list_notes");
 export const readNote = (path: string) => call<string>("read_note", { path });
+/** The note's created and edited dates, from its properties or else its file; only reads. */
+export const noteDates = (path: string) => call<NoteDates>("note_dates", { path });
 export type SearchHit = { path: string; line: number; text: string };
 export const searchNotes = (query: string) => call<SearchHit[]>("search_notes", { query });
 export const backlinks = (path: string) => call<string[]>("backlinks", { path });
