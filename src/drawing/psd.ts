@@ -64,6 +64,7 @@ export function layersOf(psd: Psd): Layer[] {
       visible: !l.hidden,
       opacity: l.opacity ?? 1,
       blend: isBlend(l.blendMode) ? l.blendMode : "normal",
+      locked: !!l.protected?.all,
       base: l.imageData && { ...to8bit(l.imageData), left: l.left ?? 0, top: l.top ?? 0 },
     });
   }
@@ -80,6 +81,7 @@ export const psdLayers = (
     hidden: !l.visible,
     opacity: l.opacity,
     blendMode: l.blend,
+    ...(l.locked && { protected: { all: true } }),
     ...(l.base && !l.strokes.length
       ? {
           left: l.base.left,
@@ -133,6 +135,12 @@ const PLAIN_LAYER: Record<string, Rule<PsdLayer>> = {
   transparencyProtected: (v) => v === false,
   linkGroup: (v) => v === 0,
   linkGroupEnabled: (v) => v === true,
+  // Nothing locked or everything; not only the position, the pixels or the transparency.
+  protected: (v) =>
+    Object.entries(v as object).every(
+      ([part, on]) =>
+        part === "all" || (["transparency", "composite", "position"].includes(part) && !on),
+    ),
 };
 
 /**
@@ -159,6 +167,9 @@ export function isPlain(psd: Psd): boolean {
 
 /** Image resources that `ag-psd` always writes: the layers' link groups, and whether they're on. */
 const OUR_RESOURCES = [1026, 1072];
+
+/** The lock of a layer as the file has it: nothing, or "Lock all". */
+const OUR_LOCKS = [0, 0x80000000];
 
 /**
  * The same question asked of the file's own structure, because `ag-psd` drops some parts without a
@@ -214,8 +225,13 @@ export function hasOnlyOurParts(view: DataView): boolean {
       if (u32() !== 0 || u32() !== 0) return false; // mask, blending ranges
       skip(4 * Math.ceil((view.getUint8(at) + 1) / 4)); // the short name
       while (at < layerEnd) {
-        if (tag() !== "8BIM" || tag() !== "luni") return false; // the name in Unicode
-        skip(even(u32()));
+        if (tag() !== "8BIM") return false;
+        const part = tag();
+        if (part === "lspf") {
+          if (u32() !== 4 || !OUR_LOCKS.includes(u32())) return false;
+        } else if (part === "luni") {
+          skip(even(u32())); // the name in Unicode
+        } else return false;
       }
       if (at !== layerEnd) return false;
     }

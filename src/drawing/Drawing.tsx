@@ -1,7 +1,28 @@
-import { createSignal, For, flush, onCleanup, onSettled, Show, untrack } from "solid-js";
+import {
+  createEffect,
+  createSignal,
+  For,
+  flush,
+  onCleanup,
+  onSettled,
+  Show,
+  untrack,
+} from "solid-js";
 import { Cover } from "../table/Cover";
 import type { DrawingStat, NoteEntry } from "../vault";
-import { canvasBlend, cssBlend, type Layer, newLayer, shown, undo } from "./layers";
+import {
+  add,
+  BLEND_MODES,
+  type Blend,
+  blendLabel,
+  canvasBlend,
+  cssBlend,
+  type Layer,
+  moveLayer,
+  newLayer,
+  shown,
+  undo,
+} from "./layers";
 import { openPsd, psdLayers } from "./psd";
 import { accepts, drawingName, INKS, isOwnName, paint, type Stroke, toDrawing } from "./strokes";
 
@@ -9,8 +30,8 @@ import { accepts, drawingName, INKS, isOwnName, paint, type Stroke, toDrawing } 
 type Doc = {
   width: number;
   height: number;
-  /** The PSD that Save replaces, and what it was when last read or written. */
-  file: { path: string; stat: DrawingStat } | null;
+  /** The PSD that Save replaces, the vault it is in, and what it was when last read or written. */
+  file: { path: string; vault: string; stat: DrawingStat } | null;
   /** Never saved and not opened from a file. */
   fresh: boolean;
 };
@@ -19,13 +40,28 @@ const PAGE = 24;
 /** The largest side a new drawing gets; larger ones can't be opened again. */
 const MAX_SIDE = 8192;
 
+/** What the app asks of a drawing that is on screen or kept. */
+export type DrawingControls = {
+  /** Resolves when no save is running. */
+  settled: () => Promise<unknown>;
+  /** Do `close`, after asking about unsaved changes. */
+  close: (close: () => void) => void;
+};
+
 const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // A drawing surface with layers (one canvas each, stacked): pen with pressure, eraser, undo, clear.
 // Save writes the visible layers, flattened, as a PNG for Obsidian, and every layer as a PSD
 // working file beside it (CLAUDE.md: PSD + PNG). Open reads such a PSD again. It is saved over
 // itself only when nothing in it would be lost (psd.ts); otherwise Save makes a new drawing.
+// While another screen is open, the app keeps a drawing with unsaved changes here, hidden.
 export function Drawing(props: {
+  shown: boolean;
+  /** Told whether the drawing must be kept: it has unsaved changes, or is being saved. */
+  onKeep: (keep: boolean) => void;
+  controls: (controls: DrawingControls) => void;
+  /** The folder of the open vault, asked for at the moment it matters. */
+  vault: () => string;
   save: (name: string, kind: "png" | "psd", bytes: ArrayBuffer) => Promise<string>;
   list: () => Promise<NoteEntry[]>;
   read: (path: string) => Promise<ArrayBuffer>;
@@ -38,6 +74,7 @@ export function Drawing(props: {
   ) => Promise<DrawingStat>;
   readImage: (path: string) => Promise<ArrayBuffer>;
 }) {
+  let screen!: HTMLElement;
   let view!: HTMLDivElement;
   let grid: HTMLDivElement | undefined;
   let penButton!: HTMLButtonElement;
@@ -45,6 +82,8 @@ export function Drawing(props: {
   let openButton!: HTMLButtonElement;
   let saveButton!: HTMLButtonElement;
   let backButton: HTMLButtonElement | undefined;
+  let upButton: HTMLButtonElement | undefined;
+  let downButton: HTMLButtonElement | undefined;
   let askSave: HTMLButtonElement | undefined;
   const canvases = new Map<number, HTMLCanvasElement>();
   const history: number[] = [];
@@ -55,6 +94,9 @@ export function Drawing(props: {
   let penDown = false;
   let withPressure = true;
   let saving = false;
+  let running: Promise<unknown> = Promise.resolve();
+  // The last message about a locked layer; it goes when it is no longer true.
+  let refusal = "";
   // The last drawing asked for wins; Back and leaving the screen ask for none.
   let asked = 0;
   // What waits for the answer to "This drawing has unsaved changes."
@@ -80,6 +122,28 @@ export function Drawing(props: {
   const [limit, setLimit] = createSignal(PAGE);
   const [listStatus, setListStatus] = createSignal("");
   const [ratio, setRatio] = createSignal(window.devicePixelRatio || 1);
+
+  createEffect(
+    () => unsaved() || busy(),
+    (keep) => {
+      props.onKeep(keep);
+    },
+  );
+  createEffect(
+    () => props.shown,
+    (visible) => {
+      if (visible) return;
+      // A question, a drawing that is being opened and a stroke end when the screen is left. A
+      // hidden canvas gets no pointer events, so the end of the stroke would not be heard.
+      asked++;
+      waiting = null;
+      setAsking(false);
+      setListStatus("");
+      penDown = false;
+      if (current) touch();
+      current = null;
+    },
+  );
 
   /** After every change, save and switch. A new drawing with nothing on it has nothing to lose. */
   const touch = (by = 1) => {
@@ -124,6 +188,12 @@ export function Drawing(props: {
     window.removeEventListener("resize", onResize);
   });
 
+  function refuse(l: Layer, to: string) {
+    refusal = `“${l.name}” is locked. Unlock it to ${to}.`;
+    setStatus(refusal);
+  }
+  const unrefuse = () => setStatus((s) => (s === refusal ? "" : s));
+
   function repaint(l: Layer) {
     const canvas = canvases.get(l.id);
     const c = canvas?.getContext("2d");
@@ -136,9 +206,16 @@ export function Drawing(props: {
   }
 
   /** Save; false when it failed or one is running. `copy`: as a new drawing, whatever is open. */
-  async function save(copy = false): Promise<boolean> {
+  function save(copy = false): Promise<boolean> {
+    if (saving) return Promise.resolve(false);
+    const saved = write(copy);
+    running = saved;
+    return saved;
+  }
+
+  async function write(copy: boolean): Promise<boolean> {
     const d = doc();
-    if (!d || saving) return false;
+    if (!d) return false;
     saving = true;
     setBusy(true);
     setStatus("");
@@ -175,7 +252,9 @@ export function Drawing(props: {
       const png = await blob.arrayBuffer();
 
       let saved: () => Promise<unknown>;
-      if (d.file && !copy) {
+      const vault = props.vault();
+      // The same path in another vault is another file.
+      if (d.file?.vault === vault && !copy) {
         const { file } = d;
         try {
           file.stat = await props.replace(file.path, "psd", psd, file.stat);
@@ -189,7 +268,7 @@ export function Drawing(props: {
       } else {
         const name = drawingName(new Date());
         const path = await props.save(name, "psd", psd);
-        d.file = { path, stat: await props.stat(path) };
+        d.file = { path, vault, stat: await props.stat(path) };
         d.fresh = false;
         setNote("");
         saved = () => props.save(name, "png", png);
@@ -214,7 +293,8 @@ export function Drawing(props: {
       setBusy(false);
       flush();
       // Save is off once everything is saved, and "Save a copy" is gone.
-      if (!listing() && [document.body, saveButton].includes(document.activeElement as HTMLElement))
+      const free = [document.body, saveButton].includes(document.activeElement as HTMLElement);
+      if (props.shown && !listing() && free)
         (saveButton.disabled ? openButton : saveButton).focus();
     }
   }
@@ -223,11 +303,24 @@ export function Drawing(props: {
   function leave(from: HTMLElement, go: () => void) {
     if (saving) return;
     if (!unsaved()) return go();
+    ask(from, go);
+  }
+
+  function ask(from: HTMLElement, go: () => void) {
     waiting = { go, from };
     setAsking(true);
     flush();
     askSave?.focus();
   }
+
+  props.controls({
+    settled: () => running,
+    close: async (close) => {
+      // It may leave nothing to ask about.
+      await running;
+      if (props.shown) leave(screen, close);
+    },
+  });
 
   async function answer(what: "save" | "discard" | "cancel") {
     const asker = waiting;
@@ -245,6 +338,8 @@ export function Drawing(props: {
           saveButton.focus();
           return;
         }
+        // Something was drawn during the save.
+        if (unsaved()) return ask(asker.from, asker.go);
       }
     }
     waiting = null;
@@ -293,6 +388,7 @@ export function Drawing(props: {
 
   async function open(path: string) {
     const mine = ++asked;
+    const vault = props.vault();
     setListStatus(`Opening ${path}…`);
     try {
       // Before reading: a change in between is then noticed at Save.
@@ -302,7 +398,7 @@ export function Drawing(props: {
       if (mine !== asked) return;
       const { width, height, layers: its, plain } = openPsd(readPsd, bytes);
       const own = isOwnName(path);
-      const file = plain && own ? { path, stat } : null;
+      const file = plain && own ? { path, vault, stat } : null;
       show({ width, height, file, fresh: false }, its);
       if (!plain) {
         setNote("FoxNotes can't keep everything in this file, so Save makes a copy.");
@@ -328,9 +424,25 @@ export function Drawing(props: {
     setActive(l.id);
     touch();
   };
-  const toggle = (id: number) => {
-    setLayers(layers().map((l) => (l.id === id ? { ...l, visible: !l.visible } : l)));
+  const change = (id: number, to: Partial<Layer>) => {
+    setLayers(layers().map((l) => (l.id === id ? { ...l, ...to } : l)));
     touch();
+  };
+  const lock = (l: Layer) => {
+    // A stroke that is being drawn ends here.
+    current = null;
+    unrefuse();
+    change(l.id, { locked: !l.locked });
+    // "Pressure" may have been switched while it was locked.
+    if (l.locked) repaint(l);
+  };
+  const move = (l: Layer, by: 1 | -1) => {
+    setLayers(moveLayer(layers(), l.id, by));
+    touch();
+    flush();
+    // At the end the button is off; the focus goes to the other one.
+    if (upButton?.disabled) downButton?.focus();
+    else if (downButton?.disabled) upButton?.focus();
   };
 
   const points = (events: PointerEvent[], page: HTMLElement, d: Doc) => {
@@ -340,6 +452,8 @@ export function Drawing(props: {
   const down = (e: PointerEvent & { currentTarget: HTMLElement }, d: Doc) => {
     const target = layer();
     if (!target?.visible || !accepts(e.pointerType, penDown)) return;
+    if (target.locked) return refuse(target, "draw on it");
+    unrefuse();
     if (e.pointerType === "pen") penDown = true;
     // Keep the stroke when the pen leaves the canvas; ignore pointers the browser cannot capture.
     try {
@@ -353,13 +467,12 @@ export function Drawing(props: {
       erase: erase(),
       points: points([e], e.currentTarget, d),
     };
-    target.strokes.push(current);
-    history.push(target.id);
+    add(target, current, history);
     const c = canvases.get(target.id)?.getContext("2d");
     if (c) paint(c, [current], withPressure);
     touch();
   };
-  const move = (e: PointerEvent & { currentTarget: HTMLElement }, d: Doc) => {
+  const drag = (e: PointerEvent & { currentTarget: HTMLElement }, d: Doc) => {
     if (!current || !accepts(e.pointerType, penDown)) return;
     // Pens report many points between frames; take them all for smooth lines. Some events carry
     // none, so fall back to the event itself.
@@ -379,7 +492,9 @@ export function Drawing(props: {
 
   return (
     <section
+      ref={screen}
       class="article drawing"
+      hidden={!props.shown}
       aria-label="Drawing"
       tabindex={-1}
       onKeyDown={(e) => {
@@ -477,7 +592,7 @@ export function Drawing(props: {
             onChange={(e) => {
               withPressure = e.currentTarget.checked;
               setPressure(withPressure);
-              for (const l of layers()) repaint(l);
+              for (const l of layers()) if (!l.locked) repaint(l);
               touch();
             }}
           />{" "}
@@ -488,10 +603,11 @@ export function Drawing(props: {
           class="bar-button"
           disabled={count() === 0}
           onClick={() => {
-            const id = undo(layers(), history);
-            const l = layers().find((one) => one.id === id);
-            if (l) repaint(l);
             current = null;
+            const l = undo(layers(), history);
+            if (l?.locked) return refuse(l, "undo its last change");
+            unrefuse();
+            if (l) repaint(l);
             touch();
           }}
         >
@@ -503,10 +619,10 @@ export function Drawing(props: {
           onClick={() => {
             const target = layer();
             if (!target) return;
+            if (target.locked) return refuse(target, "clear it");
             const { base, strokes } = shown(target);
             if (!base && !strokes.length) return;
-            target.strokes.push("clear");
-            history.push(target.id);
+            add(target, "clear", history);
             repaint(target);
             touch();
           }}
@@ -547,7 +663,7 @@ export function Drawing(props: {
                   "aspect-ratio": `${d.width} / ${d.height}`,
                 }}
                 onPointerDown={(e) => down(e, d)}
-                onPointerMove={(e) => move(e, d)}
+                onPointerMove={(e) => drag(e, d)}
                 onPointerUp={up}
                 onPointerCancel={up}
               >
@@ -574,28 +690,96 @@ export function Drawing(props: {
           </Show>
         </div>
         <section class="drawing-layers" aria-label="Layers">
-          <For each={[...layers()].reverse()}>
+          {/* By id, so that a button keeps the focus while its layer changes. */}
+          <For each={[...layers()].reverse()} keyed={(l) => l.id}>
             {(l) => (
               <div class="drawing-layer-row">
                 <button
                   type="button"
-                  class="bar-button"
-                  aria-pressed={l.id === active() ? "true" : "false"}
-                  onClick={() => setActive(l.id)}
+                  class="bar-button drawing-layer-name"
+                  title={l().name}
+                  aria-pressed={l().id === active() ? "true" : "false"}
+                  onClick={() => {
+                    unrefuse();
+                    setActive(l().id);
+                  }}
                 >
-                  {l.name}
+                  {l().name}
                 </button>
+                <Show when={l().locked}>
+                  <span class="meta">Locked</span>
+                </Show>
                 <button
                   type="button"
                   class="bar-button meta"
-                  aria-label={`${l.visible ? "Hide" : "Show"} ${l.name}`}
-                  onClick={() => toggle(l.id)}
+                  aria-label={`${l().visible ? "Hide" : "Show"} ${l().name}`}
+                  onClick={() => change(l().id, { visible: !l().visible })}
                 >
-                  {l.visible ? "Hide" : "Show"}
+                  {l().visible ? "Hide" : "Show"}
                 </button>
               </div>
             )}
           </For>
+          <Show when={layer()}>
+            {(l) => (
+              <fieldset class="drawing-layer-controls" aria-label={`Settings of ${l().name}`}>
+                <div class="drawing-layer-row">
+                  <button
+                    ref={upButton}
+                    type="button"
+                    class="bar-button"
+                    aria-label={`Move ${l().name} up`}
+                    disabled={layers()[layers().length - 1]?.id === l().id}
+                    onClick={() => move(l(), 1)}
+                  >
+                    Up
+                  </button>
+                  <button
+                    ref={downButton}
+                    type="button"
+                    class="bar-button"
+                    aria-label={`Move ${l().name} down`}
+                    disabled={layers()[0]?.id === l().id}
+                    onClick={() => move(l(), -1)}
+                  >
+                    Down
+                  </button>
+                  <button
+                    type="button"
+                    class="bar-button"
+                    aria-label={`${l().locked ? "Unlock" : "Lock"} ${l().name}`}
+                    onClick={() => lock(l())}
+                  >
+                    {l().locked ? "Unlock" : "Lock"}
+                  </button>
+                </div>
+                <label class="meta">
+                  Opacity {Math.round(l().opacity * 100)} %
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    aria-label={`Opacity of ${l().name}`}
+                    aria-valuetext={`${Math.round(l().opacity * 100)} %`}
+                    value={Math.round(l().opacity * 100)}
+                    onInput={(e) => change(l().id, { opacity: +e.currentTarget.value / 100 })}
+                  />
+                </label>
+                <label class="meta">
+                  Blend
+                  <select
+                    aria-label={`Blend mode of ${l().name}`}
+                    value={l().blend}
+                    onChange={(e) => change(l().id, { blend: e.currentTarget.value as Blend })}
+                  >
+                    {BLEND_MODES.map((mode) => (
+                      <option value={mode}>{blendLabel(mode)}</option>
+                    ))}
+                  </select>
+                </label>
+              </fieldset>
+            )}
+          </Show>
           <button type="button" class="bar-button" onClick={addLayer}>
             + Layer
           </button>
