@@ -39,7 +39,7 @@ How we meet them:
 | Node.js | 24 LTS | Vite 8, Solid 2 and Vitest 5 need ≥ 22.12. |
 | Tauri CLI | `@tauri-apps/cli` 2.13.x | Keep it on the same minor version as the `tauri` crate. |
 | Windows | WebView2 Evergreen (built into Windows 11), MSVC Build Tools | Build with `CARGO_TARGET_DIR=C:/fn-target`, because the repo path is too long for the linker. Rust finds the MSVC linker itself; `cl` does not need to be on PATH. |
-| Android | Android Studio (its bundled JBR as `JAVA_HOME`), SDK Platform 36, Build-Tools, Platform-Tools, Command-line Tools, NDK (latest stable), Gradle ≥ 8.13 | Set `ANDROID_HOME` and `NDK_HOME`. Install the rust targets `aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`. |
+| Android | Android Studio (its bundled JBR as `JAVA_HOME`), SDK Platform 37 (what the generated project compiles with), Build-Tools, Platform-Tools, Command-line Tools, NDK 30, Gradle 9.9 (comes with the project) | Set `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME`, and turn on Windows Developer Mode (the build makes symbolic links). Test build: `npx tauri android build --debug --apk --target aarch64`. Keep 15 GB free. Install the rust targets `aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`. |
 
 ### App
 
