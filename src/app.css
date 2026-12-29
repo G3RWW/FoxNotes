@@ -85,6 +85,42 @@ button {
   list-style: none;
 }
 
+.note-sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 20px 4px;
+}
+
+.note-sort select {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+.note-sort option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.note-group {
+  margin: 0;
+  padding: 16px 12px 4px 28px;
+  font-weight: 500;
+}
+
+.note-group-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .note-link {
   display: flex;
   align-items: center;

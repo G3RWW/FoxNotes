@@ -158,6 +158,7 @@ pub fn run() {
             commands::open_vault,
             commands::last_vault,
             commands::list_notes,
+            commands::note_order,
             commands::backlinks,
             commands::search_notes,
             commands::read_note,
