@@ -21,7 +21,7 @@ updated: 2026-12-16T18:41:00
 - **Left as they are:** Undo of a delete or rename, links updated by a rename, imported folders and Notion exports. A note that starts with `---` but doesn't plainly have properties is never touched.
 - **While you edit the properties:** the date waits until the cursor is out of them. If you type over or delete a date (or a `---`) yourself, FoxNotes leaves that note's dates alone until you open it again.
 - **Notes changed outside FoxNotes**, for example in Obsidian: the date is shown from the file's modified time and nothing is written. The property is filled in next time the note is edited in FoxNotes.
-- **Old notes with no dates:** shown using the file's times, marked "about" because sync tools reset file times (not built yet). Nothing is written in bulk unless the user runs **Settings → Dates → Add dates to old notes**. That shows a preview count first and can be undone.
+- **Old notes with no dates:** shown using the file's times, marked "about" because sync tools reset file times. Nothing is written in bulk unless the user runs **Settings → Dates → Add dates to old notes**. That shows a preview count first and can be undone.
 
 **Property names**
 - If the note already uses another common name, FoxNotes keeps it: `date created` or `creation date`, and `modified`, `date modified`, `last modified`, `date updated` or `edited`, in any case.
@@ -31,7 +31,7 @@ updated: 2026-12-16T18:41:00
 
 **Visibility**
 - In the editor the properties are folded to one row, "Properties · 3". Click it, press Enter on it, or move up into it with the arrow keys to unfold it.
-- Not built yet: every note shows "Created 16 Dec · Edited 2h ago" under its title. Tapping it opens Note info: created, edited, words, links, and the file path.
+- Every note shows "Created 16 Dec · Edited 2h ago" under its title. Pressing it opens Note info: created, edited, words, links, backlinks and the file path (built on Windows).
 - Not built yet: note lists can sort and group by Created or Edited.
 
 **Setting:** "Record dates in notes", on by default, can be switched off. When off, FoxNotes only reads file times.

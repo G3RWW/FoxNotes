@@ -1037,6 +1037,22 @@ Newest entries go at the bottom. Read from the top to follow the app being made 
 
 **A small fix afterwards:** Windows programs often end a line with two hidden characters, others with one. The editor uses only one while you type, so saving used to change every line of such a note. You couldn't see it, but a sync tool saw a whole new file. Now `save` in [`src-tauri/src/commands.rs`](../../src-tauri/src/commands.rs) looks at the file first and keeps its kind.
 
+## Step 3, dates under the title: when was that?
+
+**What was built:** under a note's title there is now a quiet line, "Created 16 Dec · Edited 2h ago". Press it and "Note info" opens below: the full dates, how many words and links the note has, how many notes link to it, and where the file is.
+
+**Files:**
+
+- [`src-tauri/src/dates.rs`](../../src-tauri/src/dates.rs): picks the date to show, from the note or from its file.
+- [`src/editor/noteDates.ts`](../../src/editor/noteDates.ts): turns a date into words such as "yesterday".
+- [`src/editor/noteCounts.ts`](../../src/editor/noteCounts.ts): counts words and links.
+- [`src/editor/NoteInfo.tsx`](../../src/editor/NoteInfo.tsx): the line and Note info.
+- [`src/App.tsx`](../../src/App.tsx): asks for the dates at the right moments.
+
+**The one new idea:** *give the clock to the function.* "2h ago" depends on what time it is now, which makes it hard to test. So the function doesn't read the clock itself: it is told what "now" is. A test can then say "it is five past midnight on New Year's Day" and check the answer, on any day of the year.
+
+**Look at this file:** [`src/editor/noteDates.ts`](../../src/editor/noteDates.ts), `ago`.
+
 ## Next
 
 Back to the [course start](README.md).

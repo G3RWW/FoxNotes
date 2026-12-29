@@ -159,6 +159,7 @@ pub fn run() {
             commands::backlinks,
             commands::search_notes,
             commands::read_note,
+            commands::note_dates,
             commands::create_note,
             commands::rename_note,
             commands::rename_preview,

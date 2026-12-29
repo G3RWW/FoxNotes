@@ -4,7 +4,7 @@ The single list of every feature idea, its status, and the decisions behind it.
 Read this before working on FoxNotes; update it when a feature or decision changes (see [CLAUDE.md](CLAUDE.md)).
 
 - Design canvas: [FoxNotes app design](https://claude.ai/artifact/Neyih8KJV5qXChYPw44D1C) (pages: Web, Windows 11, Android, Android tablet)
-- Last updated: 2026-12-28 (note dates)
+- Last updated: 2026-12-29 (dates under the title)
 
 Status key: **Built** = code exists (platforms named) · **Designed** = on the design canvas · **Planned** = agreed, not designed yet · **Dropped** = decided against
 
@@ -182,7 +182,7 @@ Notion's features taken on, except collaboration, AI, and relations, rollups and
 | Checklists collected across notes into a Today view, with due dates | Built (Windows: Tasks view grouped Overdue / Today / Upcoming / No date; tick to mark done in the note; `📅 YYYY-MM-DD` read as due; setting a due date not yet) |
 | Reminders and notifications for tasks and daily notes | Designed (Windows, Android phone); build waits on the task due-date question |
 | Natural-language dates in text ("next Monday" becomes a date property) | Designed (Windows, Android phone) |
-| Created and edited dates recorded automatically in every note (`created`, `updated`), shown under the title, Settings › Dates | Built (Windows: written in the same save as the text, with the switch "Record dates in notes"; the properties at the top of a note are folded to one row in the editor); dates shown under the title, choosing the names, and dates for old notes Designed (Windows, Android phone) |
+| Created and edited dates recorded automatically in every note (`created`, `updated`), shown under the title, Settings › Dates | Built (Windows: written in the same save as the text, with the switch "Record dates in notes"; the properties at the top of a note are folded to one row in the editor; the line of dates under the title opens Note info); choosing the names and dates for old notes Designed (Windows, Android phone) |
 | Journal: diary feed of daily notes, week strip, quick-add timestamped line, On this day, yesterday/tomorrow, optional mood | Feed, Yesterday / Tomorrow, quick-add and On this day Built (Windows: newest 30 with date and preview, Write today; day buttons on any daily note; quick-add appends `- HH:MM text` to today; On this day links to the same date in past months and years); week strip and mood Designed (Windows, Android phone, web) |
 | Device calendar events on calendar days (read-only) with "Meeting note" | Calendar screen with events from `.ics` files Built (Windows: month grid with journal dots and events, day panel, repeating events, time zones). "Meeting note", and the notes created or last edited on the day, Built (Windows). Android phone Designed |
 
